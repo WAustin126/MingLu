@@ -545,12 +545,15 @@
     Minglu.speak(text);
   }
 
-  function listenOnce(onText, onFail) {
+  function listenOnce(onText, onFail, ms) {
     startCapture(function (err, text) {
       if (err) { if (onFail) { onFail(err); } return; }
       onText(String(text || "").trim());
-    }, 2600);
+    }, ms || 2600);
   }
+  /* 入口语音问候（wangyi 分支新增）从这里借用录音识别链路：
+     只暴露这一件事，不暴露内部其他状态。 */
+  window.__mlListenOnce = listenOnce;
 
   function wireVoiceControls(f) {
     Array.prototype.forEach.call(document.querySelectorAll(".opt-speak"), function (btn) {
@@ -1135,5 +1138,6 @@
   goStep(1);
 })();
 </script>
+<script src="../shared/greet.js"></script>
 </body>
 </html>
