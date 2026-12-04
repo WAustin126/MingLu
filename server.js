@@ -306,6 +306,7 @@ async function handleLibrarySave(req, res) {
   const read = await readJsonBody(req, PUBLISH_MAX_BODY);
   if (read.error) return json(res, read.code || 400, { error: read.error });
   const schema = read.value && read.value.schema;
+  const fixedIssues = Math.max(0, Number(read.value && read.value.fixedIssues) || 0);
   if (!validSchema(schema)) {
     return json(res, 400, { error: 'schema 不合法：需要 form 和非空的 fields 数组。' });
   }
@@ -317,6 +318,7 @@ async function handleLibrarySave(req, res) {
   if (existing) {
     existing.schema = schema;
     existing.published = true;
+    existing.fixed_issues = fixedIssues;
     existing.updated_at = now;
   } else {
     if (forms.length >= LIBRARY_MAX) {
@@ -324,7 +326,8 @@ async function handleLibrarySave(req, res) {
     }
     forms.push({
       id: 'lib-' + Date.now().toString(36) + Math.floor(Math.random() * 65536).toString(36),
-      title: title, schema: schema, published: true, created_at: now, updated_at: now
+      title: title, schema: schema, published: true, fixed_issues: fixedIssues,
+      created_at: now, updated_at: now
     });
     existing = forms[forms.length - 1];
   }

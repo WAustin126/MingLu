@@ -44,23 +44,33 @@
       <p class="view-desc">机构侧的表单都在这里管：先把表修到无障碍合规，再交付给填表人。</p>
 
       <div class="stat3" role="group" aria-label="关键数字">
-        <div class="cell"><span class="n" id="benchFields">—</span><span class="l">当前表单字段（项）</span></div>
-        <div class="cell"><span class="n" id="benchCats">—</span><span class="l">检出问题类别（类）</span></div>
-        <div class="cell"><span class="n" id="benchInst">—</span><span class="l">问题实例（处）</span></div>
+        <div class="cell"><span class="n" id="ovForms">—</span><span class="l">表单库共（张）</span></div>
+        <div class="cell"><span class="n" id="ovPublished">—</span><span class="l">已发布（张）</span></div>
+        <div class="cell"><span class="n" id="ovFixed">—</span><span class="l">累计修复问题（处）</span></div>
       </div>
-      <p class="view-note" id="benchDataNote">数字来自内置演示表单的确定性扫描报告（data/issues.json）；导入真实表单后，按结构规则对导入的表出现场报告。<span id="benchPassed" hidden></span></p>
+      <p class="view-note" id="ovNote">数字来自服务器表单库；「累计修复问题」按每次发布时记录的修复处数累加。</p>
 
-      <h2 class="view-h2">常用入口</h2>
       <div class="entry-grid">
-        <button type="button" class="entry-tile" data-enter="publish">
-          <span class="entry-tile-title">表格发布</span>
-          <span class="entry-tile-desc">导入表单，做无障碍诊断与修复，复检清零后发布给填表用户</span>
-        </button>
-        <button type="button" class="entry-tile" data-enter="library">
-          <span class="entry-tile-title">表单库</span>
-          <span class="entry-tile-desc">发布过的表都在这里：下架、重新发布、删除</span>
-        </button>
+        <div class="entry-tile">
+          <span class="entry-tile-title">导入发布表格</span>
+          <span class="entry-tile-desc">导入一张现成的表，自动诊断、无障碍修复，复检清零后发布</span>
+          <button type="button" class="btn entry-tile-btn" data-enter="publish">打开一张表</button>
+        </div>
+        <div class="entry-tile">
+          <span class="entry-tile-head">
+            <span class="entry-tile-title">AI 辅助发布</span>
+            <span class="badge new">新功能</span>
+          </span>
+          <span class="entry-tile-desc">不用导入，把需求告诉 AI，AI 生成整张表，您审核后发布</span>
+          <button type="button" class="btn entry-tile-btn" data-enter="ai">开始描述需求</button>
+        </div>
       </div>
+
+      <h2 class="view-h2">表单库</h2>
+      <ul class="lib-preview" id="ovLibList" aria-label="表单库预览">
+        <li class="lib-preview-empty">正在读取表单库…</li>
+      </ul>
+      <button type="button" class="btn secondary" data-enter="library">查看全部表单</button>
     </section>
 
     <!-- ================= 收件箱 ================= -->
@@ -1346,7 +1356,10 @@
       MingluImport.publish(schema);
       MingluImport.clearImported();
       var n = (schema.fields || []).length;
-      return MingluImport.publishToServer(schema).then(function () {
+      var fixedInstances = repairSet().reduce(function (s, it) {
+        return s + (it.instance_count || (it.occurrences && it.occurrences.length) || 1);
+      }, 0);
+      return MingluImport.publishToServer(schema, fixedInstances).then(function () {
         if (typeof renderBench === "function") { renderBench(); }
         $("#publishStatus").innerHTML = '<div class="alert alert-ok">已存入表单库并发布到个人端（服务器）：' + n +
           " 项字段。个人端打开先选表，这张和以前发布过的表都能选、能再调用。 <a href=\"../user/index.html\">去个人端验证 →</a></div>";
@@ -1441,6 +1454,50 @@
   var benchLi = document.querySelector('.stepbar li[data-step="0"]');
   if (benchLi) { benchLi.addEventListener("click", function () { goStep(0); }); }
 
+  /* ---------- 工作台总览：三卡 + 表单库预览（2026-12 追加） ---------- */
+  function renderOverview() {
+    if (!MingluImport.getLibrary) { return; }
+    MingluImport.getLibrary().then(function (lib) {
+      var forms = (lib && lib.forms) || [];
+      var published = forms.filter(function (f) { return f.published; });
+      var fixed = forms.reduce(function (s, f) { return s + (Number(f.fixed_issues) || 0); }, 0);
+      var put = function (id, v) { var el = document.getElementById(id); if (el) { el.textContent = String(v); } };
+      put("ovForms", forms.length);
+      put("ovPublished", published.length);
+      put("ovFixed", fixed);
+
+      var list = document.getElementById("ovLibList");
+      if (!list) { return; }
+      list.innerHTML = "";
+      if (!forms.length) {
+        var li0 = document.createElement("li");
+        li0.className = "lib-preview-empty";
+        li0.textContent = "表单库还是空的：发布第一张表后会出现在这里。";
+        list.appendChild(li0);
+        return;
+      }
+      forms.slice().reverse().slice(0, 5).forEach(function (f) {
+        var n = ((f.schema && f.schema.fields) || []).length;
+        var li = document.createElement("li");
+        li.className = "lib-preview-row";
+        li.setAttribute("tabindex", "0");
+        li.setAttribute("role", "link");
+        li.innerHTML = '<span class="lib-name">《' + esc(f.title) + "》</span>" +
+          '<span class="lib-count">' + n + " 项</span>" +
+          '<span class="lib-tag">' + (f.published ? "已发布" : "已下架") + "</span>";
+        var go = function () { showView("library"); };
+        li.addEventListener("click", go);
+        li.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); }
+        });
+        list.appendChild(li);
+      });
+    }).catch(function () {
+      var list = document.getElementById("ovLibList");
+      if (list) { list.innerHTML = '<li class="lib-preview-empty">表单库读取失败：请确认服务已启动。</li>'; }
+    });
+  }
+
   /* ---------- 左侧导航（2026-12 追加；不改上方任何既有函数） ---------- */
   var VIEW_NAMES = ["overview", "inbox", "publish", "ai", "library", "notice", "stats"];
   function showView(name) {
@@ -1453,7 +1510,7 @@
       a.classList.toggle("active", on);
       if (on) { a.setAttribute("aria-current", "page"); } else { a.removeAttribute("aria-current"); }
     });
-    if (name === "overview") { goStep(0); renderBench(); }
+    if (name === "overview") { goStep(0); renderBench(); renderOverview(); }
     if (name === "publish") {
       var shown = document.querySelector("#panel-1:not([hidden]), #panel-3:not([hidden]), #panel-4:not([hidden])");
       if (!shown) { goStep(1); }
