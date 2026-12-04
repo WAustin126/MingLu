@@ -21,6 +21,9 @@
   --ok-bg: #eaf1e7;
   --focus: #145fca;
   --radius: 20px;
+  /* 表单库管理（2026-12 追加） */
+  --green-deep: #0e4536;
+  --scrim: rgba(27, 49, 43, .4);
 }
 
 html { font-size: var(--base); }
@@ -401,3 +404,62 @@ table.plain th { background: var(--soft); color: var(--green); }
   .ex-grid { grid-template-columns: 1fr; gap: 16px; }
   .extract { padding: 18px; }
 }
+
+/* ============================================================
+   表单库管理（2026-12 追加；色值全部走 :root 变量）
+   ============================================================ */
+.org-h2 { margin-top: 26px; }
+.lib-head { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.lib-total { color: var(--muted); font-size: .92rem; }
+.lib-table-scroll { overflow-x: auto; border-radius: 12px; }
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  font-size: .92rem;
+}
+.data-table th, .data-table td {
+  padding: 12px 14px;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--line);
+}
+.data-table th {
+  background: var(--soft);
+  color: var(--green);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.data-table tbody tr:last-child td { border-bottom: 0; }
+.data-table tbody tr:hover { background: var(--wash); }
+.lib-name { font-weight: 700; overflow-wrap: anywhere; }
+.lib-badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: .8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.lib-badge.on { background: var(--accent); color: var(--green-deep); }
+.lib-badge.off { background: var(--soft); color: var(--muted); }
+.lib-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn.btn-xs { min-height: 38px; padding: 4px 12px; font-size: .82rem; }
+.lib-empty { margin-top: 10px; }
+
+dialog.lib-dialog {
+  max-width: 720px;
+  width: calc(100% - 32px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 26px;
+  background: var(--paper);
+  color: var(--ink);
+}
+dialog.lib-dialog::backdrop { background: var(--scrim); }
+.lib-dialog h2 { font-size: 1.3rem; margin-bottom: 8px; }
+.lib-preview-meta { color: var(--muted); margin: 0 0 12px; }
+.lib-confirm-text { margin: 0 0 8px; }
+.lib-warn { color: var(--error); font-weight: 700; margin: 0; }

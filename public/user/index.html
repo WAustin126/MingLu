@@ -377,6 +377,9 @@
           return e && e.published && usable({ schema: e.schema });
         });
         if (entries.length) { showPicker(entries); return; }
+        /* 表单库存在但没有已发布的表：不拿旧的单张发布记录顶上，
+           否则机构端已下架的表个人端还能选中。 */
+        if (lib) { loadDefaultSchema(); return; }
         serverFallback();
       });
     } else {
