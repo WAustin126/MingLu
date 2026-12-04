@@ -276,8 +276,30 @@
         <h1 class="view-title" id="title-ai" tabindex="-1">AI 辅助发布</h1>
         <span class="view-aside">不用导入，说清需求就行</span>
       </div>
-      <p class="view-desc">用一句话描述要做的表，AI 生成可编辑的字段清单，审核后再发布。</p>
-      <div class="empty-state">内容待补充。</div>
+
+      <div class="card ai-card">
+        <h2 class="ai-h2">把需求告诉 AI</h2>
+        <label class="real-label" for="aiPrompt">用一句话描述要做的表</label>
+        <textarea id="aiPrompt" rows="4" placeholder="例如：做一张社区老年人免费体检预约表，要填姓名、身份证号、联系电话、想预约的日期"></textarea>
+        <div class="ai-actions">
+          <button type="button" class="btn" id="aiGenerate">生成表格</button>
+          <span class="view-note" id="aiHint">也可以接着补充：「再加一项：有没有慢性病」，AI 会改</span>
+        </div>
+        <p class="form-msg" id="aiStatus" role="status" aria-live="polite"></p>
+      </div>
+
+      <div id="aiResult" hidden>
+        <h2 class="view-h2">AI 生成的表（发布前请您审核）</h2>
+        <div class="ai-fields" id="aiFields"></div>
+        <button type="button" class="btn secondary" id="aiAddField">＋ 新增一项</button>
+
+        <div id="aiScan" class="ai-scan" role="status" aria-live="polite"></div>
+
+        <div class="btn-row">
+          <button type="button" class="btn" id="aiPublish" disabled>确认发布</button>
+        </div>
+        <p class="view-note" id="aiPublishNote">发布前不会自动提交；确认发布后才会出现在个人端。</p>
+      </div>
     </section>
 
     <!-- ================= 表单库 ================= -->
@@ -1497,6 +1519,213 @@
   }
   var benchLi = document.querySelector('.stepbar li[data-step="0"]');
   if (benchLi) { benchLi.addEventListener("click", function () { goStep(0); }); }
+
+  /* ---------- AI 辅助发布（2026-12 追加；只做生成与编辑，发布必须人工点） ---------- */
+  var AI_TYPES = [
+    ['text', '文本'], ['textarea', '多行文本'], ['tel', '电话'], ['email', '邮箱'],
+    ['number', '数字'], ['date', '日期'], ['radio', '单选'], ['checkbox', '多选']
+  ];
+  var aiState = { schema: null };
+
+  function aiFieldsOf() { return (aiState.schema && aiState.schema.fields) || []; }
+
+  function aiSetStatus(text, isErr) {
+    var el = document.getElementById("aiStatus");
+    if (!el) { return; }
+    el.textContent = text || "";
+    el.classList.toggle("ok", !isErr && !!text);
+  }
+
+  function aiEnsureOptions(f) {
+    if ((f.type === "radio" || f.type === "checkbox") && (!f.options || f.options.length < 2)) {
+      f.options = [{ value: "是", label: "是" }, { value: "否", label: "否" }];
+    }
+    if (f.type !== "radio" && f.type !== "checkbox") { delete f.options; }
+    if (f.type === "number") {
+      if (f.min === undefined) { f.min = 0; }
+      if (f.max === undefined) { f.max = 9999; }
+      if (f.step === undefined) { f.step = 1; }
+    }
+    f.screen_reader_hint = f.help || f.label || "";
+  }
+
+  function renderAiFields() {
+    var host = document.getElementById("aiFields");
+    if (!host) { return; }
+    host.innerHTML = "";
+    aiFieldsOf().forEach(function (f, i) {
+      var row = document.createElement("div");
+      row.className = "ai-field";
+      row.setAttribute("data-ai-row", String(i));
+
+      var idx = document.createElement("span");
+      idx.className = "ai-field-no";
+      idx.textContent = String(i + 1) + ".";
+      row.appendChild(idx);
+
+      var nameInput = document.createElement("input");
+      nameInput.type = "text";
+      nameInput.className = "ai-in ai-in-name";
+      nameInput.value = f.label || "";
+      nameInput.setAttribute("aria-label", "第 " + (i + 1) + " 项字段名");
+      nameInput.addEventListener("input", function () { f.label = nameInput.value; aiRescan(); });
+      row.appendChild(nameInput);
+
+      var sel = document.createElement("select");
+      sel.className = "ai-in ai-in-type";
+      sel.setAttribute("aria-label", "第 " + (i + 1) + " 项类型");
+      AI_TYPES.forEach(function (p) {
+        var o = document.createElement("option");
+        o.value = p[0]; o.textContent = p[1];
+        if (f.type === p[0]) { o.selected = true; }
+        sel.appendChild(o);
+      });
+      sel.addEventListener("change", function () {
+        f.type = sel.value;
+        aiEnsureOptions(f);
+        renderAiFields();
+        aiRescan();
+      });
+      row.appendChild(sel);
+
+      var reqWrap = document.createElement("label");
+      reqWrap.className = "ai-req";
+      var req = document.createElement("input");
+      req.type = "checkbox";
+      req.checked = !!f.required;
+      req.addEventListener("change", function () { f.required = req.checked; aiRescan(); });
+      reqWrap.appendChild(req);
+      reqWrap.appendChild(document.createTextNode(" 必填"));
+      row.appendChild(reqWrap);
+
+      var helpInput = document.createElement("input");
+      helpInput.type = "text";
+      helpInput.className = "ai-in ai-in-help";
+      helpInput.value = f.help || "";
+      helpInput.setAttribute("aria-label", "第 " + (i + 1) + " 项填写说明");
+      helpInput.addEventListener("input", function () { f.help = helpInput.value; f.screen_reader_hint = helpInput.value; aiRescan(); });
+      row.appendChild(helpInput);
+
+      var del = document.createElement("button");
+      del.type = "button";
+      del.className = "ai-del";
+      del.textContent = "删除";
+      del.setAttribute("aria-label", "删除第 " + (i + 1) + " 项");
+      del.addEventListener("click", function () {
+        aiFieldsOf().splice(i, 1);
+        renderAiFields();
+        aiRescan();
+      });
+      row.appendChild(del);
+
+      host.appendChild(row);
+    });
+  }
+
+  function aiRescan() {
+    var box = document.getElementById("aiScan");
+    var btn = document.getElementById("aiPublish");
+    if (!box || !btn) { return; }
+    var fields = aiFieldsOf();
+    if (!fields.length) {
+      box.textContent = "还没有字段：先让 AI 生成，或点「＋ 新增一项」。";
+      box.classList.remove("ok");
+      btn.disabled = true;
+      return;
+    }
+    var schema = aiState.schema;
+    schema.fields.forEach(aiEnsureOptions);
+    var rep = scanSchema(schema);
+    var n = rep.issues.length;
+    if (n === 0) {
+      box.textContent = "无障碍扫描：0 处问题，可以发布。";
+      box.classList.add("ok");
+      btn.disabled = false;
+    } else {
+      var first = rep.issues[0];
+      box.textContent = "无障碍扫描：" + n + " 类问题，请先修复再发布（例：" + first.title + "）。改完会自动重新扫描。";
+      box.classList.remove("ok");
+      btn.disabled = true;
+    }
+  }
+
+  function aiBuild(instruction) {
+    var payload = { instruction: instruction };
+    if (aiState.schema && aiState.schema.fields && aiState.schema.fields.length) {
+      payload.schema = aiState.schema;
+    }
+    return fetch("../api/build-form", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    }).then(function (r) {
+      return r.json().then(function (d) { return { ok: r.ok, data: d }; });
+    });
+  }
+
+  var aiGenBtn = document.getElementById("aiGenerate");
+  if (aiGenBtn) {
+    aiGenBtn.addEventListener("click", function () {
+      var box = document.getElementById("aiPrompt");
+      var text = box ? box.value.trim() : "";
+      if (!text) { aiSetStatus("请先用一句话说清要做什么表。", true); if (box) { box.focus(); } return; }
+      aiGenBtn.disabled = true;
+      aiSetStatus("正在让 AI 生成…");
+      aiBuild(text).then(function (r) {
+        aiGenBtn.disabled = false;
+        if (!r.ok || !r.data.schema) {
+          aiSetStatus((r.data && r.data.error) || "AI 生成失败，请重试。", true);
+          return;
+        }
+        aiState.schema = r.data.schema;
+        document.getElementById("aiResult").hidden = false;
+        renderAiFields();
+        aiRescan();
+        aiSetStatus("已生成「" + r.data.schema.form.title + "」，共 " + r.data.schema.fields.length + " 项。可以逐项修改，也可以接着补充要求。");
+      }).catch(function () {
+        aiGenBtn.disabled = false;
+        aiSetStatus("连不上 AI 服务：请确认服务已启动并配好模型凭据。", true);
+      });
+    });
+  }
+
+  var aiAddBtn = document.getElementById("aiAddField");
+  if (aiAddBtn) {
+    aiAddBtn.addEventListener("click", function () {
+      if (!aiState.schema) { return; }
+      var n = aiFieldsOf().length + 1;
+      aiFieldsOf().push({ key: "field_" + n, type: "text", label: "新字段 " + n, required: false, help: "", screen_reader_hint: "" });
+      renderAiFields();
+      aiRescan();
+    });
+  }
+
+  var aiPubBtn = document.getElementById("aiPublish");
+  if (aiPubBtn) {
+    aiPubBtn.addEventListener("click", function () {
+      if (aiPubBtn.disabled || !aiState.schema) { return; }
+      var schema = aiState.schema;
+      schema.fields.forEach(aiEnsureOptions);
+      var clean = schema.fields.filter(function (f) { return String(f.label || "").trim(); });
+      if (!clean.length) { aiSetStatus("没有可发布的字段。", true); return; }
+      schema.fields = clean;
+      aiPubBtn.disabled = true;
+      var note = document.getElementById("aiPublishNote");
+      note.textContent = "正在发布…";
+      MingluImport.publishToServer(schema, 0).then(function () {
+        MingluImport.publish(schema);
+        if (typeof renderBench === "function") { renderBench(); }
+        if (typeof renderOverview === "function") { renderOverview(); }
+        note.innerHTML = '已发布「' + esc(schema.form.title) + '」，共 ' + schema.fields.length +
+          ' 项。个人端打开就能选到这张表。 <a href="../user/index.html">去个人端看看 →</a>';
+      }).catch(function () {
+        MingluImport.publish(schema);
+        note.textContent = "已发布到本浏览器，但服务器发布失败：其他浏览器暂时看不到，请检查网络后重试。";
+      }).then(function () {
+        aiPubBtn.disabled = false;
+      });
+    });
+  }
 
   /* ---------- 常用表单模板（2026-12 追加；只产出一份 schema，走原有流程） ---------- */
   var FORM_TEMPLATES = {

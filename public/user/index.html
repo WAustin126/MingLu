@@ -1,90 +1,59 @@
 <!DOCTYPE html>
-<html lang="zh-CN" class="user-side">
+<html lang="zh-CN" class="user-side fs-2">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>个人侧陪填台 · 明路</title>
 <link rel="stylesheet" href="../assets/minglu.css">
-<style>
-  .source-bar { display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin-bottom:16px; }
-  .source-chip {
-    display:inline-flex; align-items:center; gap:8px; padding:8px 14px;
-    background:var(--soft); border:1px solid var(--line); border-radius:10px;
-    font-size:.82rem; color:var(--green); font-weight:700;
-  }
-  .ai-chip { cursor:pointer; text-decoration:none; }
-  .ai-chip.warn { background:#fff6e5; color:#8a6d1d; border-color:#e3cf9a; }
-  .ai-answer {
-    margin-top:16px; padding:16px 18px; border-radius:12px;
-    background:var(--wash); border-left:4px solid var(--green);
-    font-size:.95rem; line-height:1.85; color:var(--ink);
-  }
-  .ai-answer:empty { display:none; }
-  .ai-answer .who { display:block; font-size:.76rem; font-weight:700; color:var(--green); margin-bottom:6px; }
-  dialog.import-dlg { max-width:660px; width:calc(100% - 32px); border:1px solid var(--line); border-radius:20px; padding:26px; background:var(--paper); color:var(--ink); }
-  dialog.import-dlg::backdrop { background:#1b312b66; }
-  dialog.import-dlg h2 { font-size:1.3rem; margin-bottom:8px; }
-  .dlg-tabs { display:flex; gap:8px; margin:16px 0; flex-wrap:wrap; }
-  .dlg-tabs button { padding:9px 14px; border:1px solid var(--line); border-radius:9px; background:var(--paper); font-size:.85rem; font-weight:600; }
-  .dlg-tabs button[aria-selected="true"] { background:var(--green); color:#fff; border-color:var(--green); }
-  .dlg-pane textarea { width:100%; min-height:130px; padding:14px; border:1px solid #8b9e91; border-radius:10px; font-family:inherit; font-size:.92rem; }
-  .dlg-pane input[type="file"] { width:100%; padding:10px; border:1px solid var(--line); border-radius:9px; font-size:.85rem; background:var(--bg); }
-  .shortcut-note { font-size:.76rem; color:var(--muted); margin-top:12px; }
-
-    .opts-tools { margin: 0 0 10px; }
-    .opt-speak { float: right; border: 1px solid #b9cdc9; background: #fff; border-radius: 999px; padding: 2px 10px; font-size: .95rem; cursor: pointer; line-height: 1.5; }
-    .voice-row { margin-top: 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .voice-note { font-size: .9rem; color: #57606a; }
-    #voiceFillBtn { touch-action: none; user-select: none; -webkit-user-select: none; }
-    #voiceFillBtn.recording { background: #b3261e; border-color: #b3261e; color: #fff; }
-    .voice-card { margin-top: 16px; border: 2px solid #0E5C6B; border-radius: 14px; padding: 16px; background: #f2faf8; }
-    .voice-card-title { margin: 0 0 4px; font-size: .95rem; color: #3D4A52; }
-    .voice-card-value { margin: 0 0 10px; font-size: 1.5rem; font-weight: 700; color: #1A2228; word-break: break-all; }
-    .voice-card-warn { margin: 0 0 10px; color: #9a3412; font-size: .92rem; }
-    .voice-card-btns { display: flex; gap: 10px; flex-wrap: wrap; }
-    .voice-card-hint { margin: 10px 0 0; font-size: .85rem; color: #57606a; }
-
-    /* 不断表求助：待问清单、打包问、听回读确认 */
-    .help-card { border: 1px solid #e3cf9a; background: #fffdf6; border-radius: 14px; padding: 18px 20px; margin: 0 0 18px; }
-    .help-card h2 { font-size: 1.08rem; margin: 0 0 6px; }
-    .help-card .cap { font-size: .9rem; color: #6b5b34; line-height: 1.75; margin: 0 0 12px; }
-    .help-card ul { margin: 0 0 14px; padding-left: 20px; }
-    .help-card li { margin: 8px 0; line-height: 1.7; font-size: .95rem; }
-    .help-card .tag-pending { display: inline-block; background: #fff2cf; color: #7a5b12; border: 1px solid #e3cf9a; border-radius: 999px; padding: 1px 10px; font-size: .76rem; font-weight: 700; margin-left: 8px; }
-    .help-link-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 12px 0 6px; }
-    .help-link-row input { flex: 1 1 260px; min-height: 46px; padding: 10px 12px; border: 1px solid #8b9e91; border-radius: 9px; font-size: .92rem; }
-    .help-state { font-size: .92rem; font-weight: 700; color: #7a5b12; margin: 8px 0 0; }
-    .readback { border: 2px solid var(--green); border-radius: 14px; padding: 18px 20px; background: #f2faf8; margin: 14px 0 0; }
-    .readback .who { font-size: .82rem; font-weight: 700; color: var(--green); }
-    .readback .val { font-size: 1.4rem; font-weight: 700; margin: 8px 0 6px; color: #1A2228; word-break: break-all; }
-    .readback .ask { font-size: 1rem; margin: 0 0 14px; }
-    .readback .btns { display: flex; gap: 10px; flex-wrap: wrap; }
-    .done-flag { color: var(--green); font-weight: 700; font-size: .9rem; }
-</style>
 </head>
 <body>
 
-<div class="notice"><span class="notice-dot" aria-hidden="true"></span><strong>演示环境，请勿填写真实个人信息</strong><span>· 填写内容只保存在当前浏览器</span></div>
+<div class="user-app">
 
-<div class="page">
+  <aside class="side" aria-label="个人端功能栏">
+    <div class="side-brand">
+      <span class="side-mark" aria-hidden="true">路</span>
+      <span class="side-name"><strong>明路</strong><small>个人端</small></span>
+    </div>
 
-  <header class="site-head">
-    <a class="brand" href="../index.html">
-      <span class="brand-mark" aria-hidden="true">明</span>
-      <span><strong>明路</strong><small>个人侧陪填台</small></span>
-    </a>
-    <span class="spacer"></span>
-    <div class="toolbox">
+    <nav class="side-nav" aria-label="功能菜单">
+      <a href="#forms" data-view="forms" class="active" aria-current="page">选择表单</a>
+      <a href="#notice" data-view="notice">公告栏<span class="badge" id="noticeBadge">1</span></a>
+      <a href="#tasks" data-view="tasks">我的办件</a>
+      <a href="#access" data-view="access">无障碍设置</a>
+    </nav>
+
+    <button type="button" class="side-help" id="helpBtn">需要帮助</button>
+    <a class="side-logout" href="login.html" id="logoutLink">退出登录</a>
+  </aside>
+
+  <main class="workspace" id="main">
+
+    <div class="work-top">
       <span class="tool-btn ai-chip" id="aiChip" role="status">AI 检测中…</span>
       <button type="button" class="tool-btn" id="pendingChip" hidden style="border-color:#c9a227;color:#7a5b12;background:#fff6e5">待问 0 项</button>
       <span class="tlabel">字号</span>
-      <button type="button" class="tool-btn" id="fontBtn">标准</button>
+      <button type="button" class="tool-btn" id="fontBtn" aria-pressed="true">大</button>
+      <button type="button" class="tool-btn" id="fontBtnLg" aria-pressed="false">更大</button>
       <span class="tlabel">朗读</span>
       <button type="button" class="tool-btn" id="ttsBtn" aria-pressed="false">关闭</button>
-      <a class="tool-btn" href="../index.html">返回首页</a>
     </div>
-  </header>
+
+    <!-- ================= 选择表单（原有选表 + 陪填流程整体归位） ================= -->
+    <section class="view" data-view="forms" aria-labelledby="title-picker">
+
+      <div id="formPicker">
+        <h1 class="view-title" id="title-picker" tabindex="-1">选择表单</h1>
+        <p class="view-desc">这些是机构检查修复后发布的表。选一张，先听整表清单，再一项一项填。</p>
+        <div class="form-grid" id="formCardGrid"></div>
+        <div class="picker-actions">
+          <button type="button" class="btn secondary" id="pickerImport">打开我自己的表</button>
+          <button type="button" class="btn ghost" id="pickerSample">使用示例表</button>
+        </div>
+      </div>
+
+      <div id="fillFlow" hidden>
 
   <ol class="stepbar" id="stepbar" aria-label="流程步骤">
     <li data-step="1" class="active"><span class="no">1</span>读表清单</li>
@@ -94,21 +63,18 @@
     <li data-step="5"><span class="no">5</span>核对提交</li>
   </ol>
 
-  <main id="main">
-
     <!-- ============ 步骤 1：读表清单 ============ -->
     <section class="step-panel" id="panel-1" aria-labelledby="title-1">
       <h1 class="step-title" id="title-1" tabindex="-1">第 1 步：先听这张表要填什么</h1>
 
       <div class="source-bar">
         <span class="source-chip" id="sourceChip">正在读取表单…</span>
-        <button type="button" class="btn secondary" id="openImport" style="min-height:44px;padding:9px 16px;font-size:.85rem">打开一张表</button>
-        <button type="button" class="btn ghost" id="useSample" style="min-height:44px;padding:9px 16px;font-size:.85rem">改用示例表</button>
-        <button type="button" class="btn ghost" id="switchForm" hidden style="min-height:44px;padding:9px 16px;font-size:.85rem">换一张表</button>
+        <button type="button" class="btn secondary btn-sm" id="openImport">打开一张表</button>
+        <button type="button" class="btn ghost btn-sm" id="useSample">改用示例表</button>
+        <button type="button" class="btn ghost btn-sm" id="switchForm" hidden>换一张表</button>
       </div>
 
       <div id="pickerArea" hidden></div>
-      <div id="noticeArea" hidden></div>
       <div id="overviewArea" aria-live="polite"></div>
       <div id="fieldList"></div>
       <div class="btn-row">
@@ -124,19 +90,19 @@
 
       <div class="field-stage" id="fieldStage"></div>
 
-      <div class="btn-row" style="margin-top:16px">
-        <button type="button" class="btn secondary" id="aiExplain" style="min-height:48px">让 AI 讲清这一项</button>
-        <button type="button" class="btn ghost" id="readLocal" style="min-height:48px">听原表说明</button>
+      <div class="btn-row mt-16">
+        <button type="button" class="btn secondary btn-mid" id="aiExplain">让 AI 讲清这一项</button>
+        <button type="button" class="btn ghost btn-mid" id="readLocal">听原表说明</button>
       </div>
-      <p class="progress-note" id="aiNote" hidden style="margin-top:8px">AI 讲解接口已预留，本机未接通；这一项先点「听原表说明」，念的是表单里预先写好的说明。</p>
+      <p class="progress-note mt-8" id="aiNote" hidden>AI 讲解接口已预留，本机未接通；这一项先点「听原表说明」，念的是表单里预先写好的说明。</p>
       <div class="ai-answer" id="aiAnswer" aria-live="polite"></div>
 
       <div class="progress-note" id="progressNote"></div>
-      <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+      <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progressFill"></div></div>
 
       <div class="btn-row">
         <button type="button" class="btn ghost" id="prevField">上一项</button>
-        <button type="button" class="btn secondary" id="deferField" style="min-height:48px;border-color:#c9a227;color:#7a5b12">这项我先放着</button>
+        <button type="button" class="btn secondary btn-defer" id="deferField">这项我先放着</button>
         <button type="button" class="btn" id="nextField">下一项</button>
       </div>
       <p class="shortcut-note">这一项暂时答不上来，就点「这项我先放着」：明路替你记下，先去填下一项，最后一起问。也可以直接说「先放着」。<br>键盘快捷键：Alt + N 下一项，Alt + P 上一项，Alt + D 先放着，Alt + A 让 AI 解释，Alt + R 朗读原表说明。</p>
@@ -149,7 +115,7 @@
 
       <div id="helpArea" hidden></div>
 
-      <div class="btn-row" style="margin-top:0">
+      <div class="btn-row mt-0">
         <button type="button" class="btn" id="doCheck">开始核对</button>
       </div>
       <div id="checkResult" aria-live="polite"></div>
@@ -178,17 +144,51 @@
       </div>
     </section>
 
-  </main>
+  </div><!-- /fillFlow -->
+    </section>
 
-  <footer class="site-foot">
-    明路 · 个人侧陪填台 · 填写内容只保存在当前浏览器内存中，不向任何服务器发送；AI 只在需要时解释字段，不上传你的填写内容。
-  </footer>
+    <!-- ================= 公告栏（机构发布的通知） ================= -->
+    <section class="view" data-view="notice" hidden aria-labelledby="title-notice">
+      <h1 class="view-title" id="title-notice" tabindex="-1">公告栏</h1>
+      <p class="view-desc">这里是与办事机构发布的通知。公告和你要填的表没有关系，看不看都不影响填表。</p>
+      <div id="userNoticeList" aria-live="polite">
+        <div class="empty-state">正在读取公告…</div>
+      </div>
+    </section>
+
+    <!-- ================= 我的办件（空页面，内容后续补） ================= -->
+    <section class="view" data-view="tasks" hidden aria-labelledby="title-tasks">
+      <h1 class="view-title" id="title-tasks" tabindex="-1">我的办件</h1>
+      <div class="empty-state">内容待补充。</div>
+    </section>
+
+    <!-- ================= 无障碍设置（空页面，内容后续补） ================= -->
+    <section class="view" data-view="access" hidden aria-labelledby="title-access">
+      <h1 class="view-title" id="title-access" tabindex="-1">无障碍设置</h1>
+      <div class="empty-state">内容待补充。</div>
+    </section>
+
+    <footer class="site-foot">
+      明路 · 个人端 · 演示环境，请勿填写真实个人信息。填写内容只保存在当前浏览器内存中，不向任何服务器发送；AI 只在需要时解释字段，不上传你的填写内容。
+    </footer>
+
+  </main>
 </div>
+
+<!-- ============ 需要帮助对话框 ============ -->
+<dialog class="help-dlg" id="helpDialog" aria-labelledby="helpTitle">
+  <h2 id="helpTitle">需要帮助</h2>
+  <p class="step-desc">演示环境里遇到问题，可以直接找现场工作人员。</p>
+  <p class="step-desc">如果看不清或听不清，可以先用右上角的「字号」调到「更大」，再打开「朗读」，之后每翻一项都会读给你听。</p>
+  <div class="btn-row mt-0">
+    <button type="button" class="btn" id="helpOk">知道了</button>
+  </div>
+</dialog>
 
 <!-- ============ 导入表格对话框 ============ -->
 <dialog class="import-dlg" id="importDialog" aria-labelledby="importTitle">
   <h2 id="importTitle">打开一张表</h2>
-  <p class="step-desc" style="margin-bottom:0">四种方式任选：上传网页表格文件、粘贴网页源码、粘贴表格文字，或上传表单照片（后两种可让 AI 帮你整理）。</p>
+  <p class="step-desc dlg-lead">四种方式任选：上传网页表格文件、粘贴网页源码、粘贴表格文字，或上传表单照片（后两种可让 AI 帮你整理）。</p>
 
   <div class="dlg-tabs" role="tablist">
     <button type="button" role="tab" aria-selected="true" data-pane="file">上传 .html 文件</button>
@@ -199,20 +199,20 @@
 
   <div class="dlg-pane" id="pane-file">
     <input type="file" id="importFile" accept=".html,.htm">
-    <p class="step-desc" style="font-size:.8em;margin-top:10px">本地解析，不联网，不需要 Key。</p>
+    <p class="step-desc dlg-hint">本地解析，不联网，不需要 Key。</p>
   </div>
   <div class="dlg-pane" id="pane-html" hidden>
     <textarea id="importHtml" placeholder="&lt;form&gt;…&lt;/form&gt;"></textarea>
-    <p class="step-desc" style="font-size:.8em;margin-top:10px">本地解析，不联网，不需要 Key。</p>
+    <p class="step-desc dlg-hint">本地解析，不联网，不需要 Key。</p>
   </div>
   <div class="dlg-pane" id="pane-image" hidden>
     <input type="file" id="importImage" accept="image/*">
-    <p class="step-desc" style="font-size:.8em;margin-top:10px">拍一张空白表单的照片（或截图）上传，AI 帮你整理成可逐项填写的结构。照片只用于这一次解析；请勿上传已经填了真实个人信息的表单。</p>
+    <p class="step-desc dlg-hint">拍一张空白表单的照片（或截图）上传，AI 帮你整理成可逐项填写的结构。照片只用于这一次解析；请勿上传已经填了真实个人信息的表单。</p>
   </div>
 
   <div class="dlg-pane" id="pane-text" hidden>
     <textarea id="importText" placeholder="把表格上的文字按顺序粘贴进来，例如：&#10;姓名（必填）&#10;手机号（必填，11 位）&#10;参加场次：周六上午 / 周六下午"></textarea>
-    <p class="step-desc" style="font-size:.8em;margin-top:10px">需要 AI 解析：会调用百炼，把文字整理成可逐项填写的结构。</p>
+    <p class="step-desc dlg-hint">需要 AI 解析：会调用百炼，把文字整理成可逐项填写的结构。</p>
   </div>
 
   <div id="importMsg" aria-live="polite"></div>
@@ -248,9 +248,20 @@
 
   /* ---------- 头部控件 ---------- */
   var fontBtn = $("#fontBtn");
+  var fontBtnLg = $("#fontBtnLg");
+  function setFontLevel(level) {
+    var h = document.documentElement;
+    h.classList.remove("fs-2", "fs-3");
+    if (level === 2) { h.classList.add("fs-2"); }
+    if (level === 3) { h.classList.add("fs-3"); }
+    fontBtn.setAttribute("aria-pressed", String(level === 2));
+    fontBtnLg.setAttribute("aria-pressed", String(level === 3));
+  }
   fontBtn.addEventListener("click", function () {
-    Minglu.cycleFontSize();
-    fontBtn.textContent = Minglu.fontSizeLabel();
+    setFontLevel(document.documentElement.classList.contains("fs-2") ? 0 : 2);
+  });
+  fontBtnLg.addEventListener("click", function () {
+    setFontLevel(document.documentElement.classList.contains("fs-3") ? 0 : 3);
   });
   var ttsBtn = $("#ttsBtn");
   ttsBtn.addEventListener("click", function () {
@@ -315,7 +326,6 @@
 
   /* 步骤栏可点：只能跳到已经到过的步骤；第 3 步（当场校验）与第 2 步同面板 */
   document.querySelectorAll(".stepbar li").forEach(function (li) {
-    li.style.cursor = "pointer";
     li.addEventListener("click", function () {
       var s = parseInt(li.getAttribute("data-step"), 10);
       if (s === 3) { s = 2; }
@@ -407,82 +417,99 @@
         var entries = ((lib && lib.forms) || []).filter(function (e) {
           return e && e.published && usable({ schema: e.schema });
         });
-        if (entries.length) { showPicker(entries); return; }
-        serverFallback();
-      });
+        showPicker(entries);
+      }).catch(function () { showPicker([]); });
     } else {
-      serverFallback();
+      showPicker([]);
     }
   }
 
-  /* ---------- 表单库选表 ---------- */
+  /* ---------- 表单库选表（卡片列表；点一张再进入原有陪填流程） ---------- */
   var libraryEntries = [];
+  function enterFlow() {
+    $("#formPicker").hidden = true;
+    $("#fillFlow").hidden = false;
+    var sw = $("#switchForm");
+    if (sw) { sw.hidden = false; }
+    goStep(1);
+    window.scrollTo(0, 0);
+  }
+  function formCard(title, meta, pick, badge) {
+    return '<button type="button" class="form-card" data-pick="' + pick + '">' +
+      '<span class="form-card-main">' +
+        '<span class="form-card-badge">' + Minglu.escapeHtml(badge) + "</span>" +
+        '<span class="form-card-title">' + Minglu.escapeHtml(title) + "</span>" +
+        '<span class="form-card-meta">' + Minglu.escapeHtml(meta) + "</span>" +
+      "</span>" +
+      '<span class="form-card-go">开始填写</span>' +
+    "</button>";
+  }
   function showPicker(entries) {
     libraryEntries = entries;
-    var area = $("#pickerArea");
-    var html = '<div class="card"><h2 style="font-size:1.05em;margin-top:0">先选一张要填的表</h2>' +
-      '<p class="fhelp">这些都是机构检查修复后发布过的表，选一张开始填。以前发布过的也都在，一张没丢。</p><ul class="review-list">';
+    var grid = $("#formCardGrid");
+    if (!grid) { return; }
+    var html = "";
     entries.forEach(function (e, i) {
       var f = (e.schema && e.schema.fields) || [];
       var req = f.filter(function (x) { return x.required; }).length;
-      var when = e.updated_at ? new Date(e.updated_at).toLocaleString("zh-CN", { hour12: false }) : "";
-      html += '<li><span class="k">《' + Minglu.escapeHtml(e.title) + '》</span>' +
-        '<span class="v">' + f.length + " 项 · " + req + " 项必填" + (when ? " · " + Minglu.escapeHtml(when) : "") +
-        ' <button type="button" class="btn" data-pick="' + i + '" style="min-height:44px;padding:8px 18px">填这张</button></span></li>';
+      html += formCard("《" + e.title + "》", "共 " + f.length + " 项 · " + req + " 项必填", i, "机构已修复");
     });
-    html += "</ul></div>";
-    area.innerHTML = html;
-    area.hidden = false;
+    /* 自己导入的表、旧版单张发布的表：只要还在本机就也列一张，入口不丢 */
+    try {
+      var imported = MingluImport.getImported();
+      if (imported && imported.schema && Array.isArray(imported.schema.fields)) {
+        html += formCard("《" + imported.schema.form.title + "》",
+          "自己导入 · 未修复版 · 共 " + imported.schema.fields.length + " 项", "imported", "自己导入");
+      }
+    } catch (e1) { /* 本机导入数据坏了就不列 */ }
+    if (!entries.length) {
+      try {
+        var pub = MingluImport.getPublished();
+        if (pub && pub.schema && Array.isArray(pub.schema.fields)) {
+          html += formCard("《" + pub.schema.form.title + "》",
+            "机构发布 · 共 " + pub.schema.fields.length + " 项", "published", "机构已修复");
+        }
+      } catch (e2) { /* 旧版发布数据坏了就不列 */ }
+    }
+    html += formCard("《社区公益活动报名》", "示例表 · 演示用，随时可试", "sample", "示例");
+    grid.innerHTML = html;
+    $("#formPicker").hidden = false;
+    $("#fillFlow").hidden = true;
     $("#overviewArea").innerHTML = "";
     $("#fieldList").innerHTML = "";
     $("#startFill").disabled = true;
     $("#sourceChip").textContent = "表单库 · 先选一张表";
-    Array.prototype.forEach.call(area.querySelectorAll("[data-pick]"), function (b) {
-      b.addEventListener("click", function () {
-        var e = entries[parseInt(b.getAttribute("data-pick"), 10)];
-        if (!e) return;
-        applySchema(e.schema, "published");
-        var sw = $("#switchForm");
-        if (sw) { sw.hidden = entries.length < 2; }
-      });
-    });
-    Minglu.speak("先选一张要填的表，一共 " + entries.length + " 张。");
+    Minglu.speak("先选一张要填的表。");
   }
+  $("#formCardGrid").addEventListener("click", function (e) {
+    var card = e.target.closest("[data-pick]");
+    if (!card) { return; }
+    var key = card.getAttribute("data-pick");
+    if (key === "sample") { loadDefaultSchema().then(enterFlow); return; }
+    if (key === "imported") {
+      try {
+        var imp = MingluImport.getImported();
+        if (imp && imp.schema) { enterFlow(); applySchema(imp.schema, "imported"); }
+      } catch (err) { /* 坏数据不处理 */ }
+      return;
+    }
+    if (key === "published") {
+      try {
+        var pub = MingluImport.getPublished();
+        if (pub && pub.schema) { enterFlow(); applySchema(pub.schema, "published"); }
+      } catch (err) { /* 坏数据不处理 */ }
+      return;
+    }
+    var entry = libraryEntries[parseInt(key, 10)];
+    if (entry) { enterFlow(); applySchema(entry.schema, "published"); }
+  });
+  $("#pickerImport").addEventListener("click", function () { $("#importDialog").showModal(); });
+  $("#pickerSample").addEventListener("click", function () { loadDefaultSchema().then(enterFlow); });
   var switchBtn = $("#switchForm");
   if (switchBtn) {
     switchBtn.addEventListener("click", function () {
-      if (libraryEntries.length) { showPicker(libraryEntries); }
+      showPicker(libraryEntries);
     });
-  }
-
-  /* ---------- 公告栏：机构发布的通知（2026-12 追加） ---------- */
-  function fmtNoticeTime(iso) {
-    if (!iso) { return ""; }
-    try { return new Date(iso).toLocaleString("zh-CN", { hour12: false }); } catch (e) { return String(iso); }
-  }
-
-  function loadNotices() {
-    var area = $("#noticeArea");
-    if (!area) { return; }
-    fetch("../api/announce/public", { cache: "no-store" })
-      .then(function (r) { return r.json(); })
-      .then(function (d) {
-        var items = (d && d.items) || [];
-        if (!items.length) { area.hidden = true; area.innerHTML = ""; return; }
-        var html = '<div class="card" style="border-color:#b9cdc9;background:#f7fbfa">' +
-          '<h2 style="font-size:1.05em;margin-top:0">公告（' + items.length + ' 条）</h2>';
-        items.forEach(function (it) {
-          html += '<div style="padding:12px 0;border-top:1px solid var(--line)">' +
-            '<p style="margin:0;font-weight:700;font-size:1rem">' + Minglu.escapeHtml(it.title) + "</p>" +
-            '<p style="margin:6px 0 0;line-height:1.8;white-space:pre-wrap">' + Minglu.escapeHtml(it.body) + "</p>" +
-            '<p style="margin:6px 0 0;color:var(--muted);font-size:.8rem">发布于 ' +
-            Minglu.escapeHtml(fmtNoticeTime(it.published_at)) + "</p></div>";
-        });
-        html += '<p class="fhelp" style="margin:12px 0 0">公告由办事机构发布，和这张表要填的内容没有关系，看不看都不影响填表。</p></div>';
-        area.innerHTML = html;
-        area.hidden = false;
-      })
-      .catch(function () { area.hidden = true; });
   }
 
   /* ---------- 步骤 1：读表清单 ---------- */
@@ -490,15 +517,15 @@
     var fields = schema.fields || [];
     var ex = MingluExtract.analyze(schema);
     $("#overviewArea").innerHTML =
-      '<div class="big-result ok" style="text-align:left;padding:22px 24px">' +
-        '<div class="num" style="font-size:1.5em">「' + Minglu.escapeHtml(schema.form.title) + "」</div>" +
+      '<div class="big-result ok big-result-left">' +
+        '<div class="num num-sm">「' + Minglu.escapeHtml(schema.form.title) + "」</div>" +
         '<div class="cap">' + Minglu.escapeHtml(schema.form.description || "") + "</div>" +
       "</div>" +
       MingluExtract.render(ex) +
       '<div class="alert alert-info">' + Minglu.escapeHtml(schema.form.privacy || "") + "</div>";
     MingluExtract.bindRead($("#overviewArea"), ex);
 
-    var html = '<div class="card"><h2 style="font-size:1.05em;margin-top:0">字段清单（要您填的）</h2><ul class="review-list">';
+    var html = '<div class="card"><h2 class="card-title-sm">字段清单（要您填的）</h2><ul class="review-list">';
     (state.fields || fields).forEach(function (f) {
       var uncertain = f.uncertain ? ' <span class="sev sev-moderate">待确认</span>' : "";
       html += "<li><span class='k'>" + Minglu.escapeHtml(f.label) +
@@ -534,7 +561,7 @@
 
     var html = '<span class="flabel" id="flabel">' + Minglu.escapeHtml(f.label) + reqMark + "</span>";
     if (f.uncertain) {
-      html += '<div class="alert alert-info" style="margin:0 0 14px;font-size:.85rem">这一项原表没写清楚，标为「待确认」：' + Minglu.escapeHtml(f.uncertain) + "</div>";
+      html += '<div class="alert alert-info alert-inline">这一项原表没写清楚，标为「待确认」：' + Minglu.escapeHtml(f.uncertain) + "</div>";
     }
     if (helpText) { html += '<p class="fhelp">' + Minglu.escapeHtml(helpText) + "</p>"; }
 
@@ -1181,13 +1208,13 @@
     var link = location.origin + siteBase() + "/help/?c=" + encodeURIComponent(help.code);
     var stText = help.state === "answered" ? "家人已经全部答完。" :
       (help.state === "partial" ? "家人答了一部分，还有几项没答。" : "已发出，等家人回答…");
-    var html = '<div class="help-card" style="background:#f7fbfa;border-color:#b9cdc9">' +
+    var html = '<div class="help-card help-card-sent">' +
       "<h2>求助卡已发出：" + Minglu.escapeHtml(help.code) + "</h2>" +
       '<p class="cap">把下面的链接发给家人（微信、短信都可以）。家人打开就能逐项回答。' +
       "卡里只有这 " + pendingList().length + " 项问题和原表要求，没有别的已填内容，也不会发证件号、手机号或照片。</p>" +
       '<div class="help-link-row"><input type="text" readonly value="' + Minglu.escapeHtml(link) + '" id="helpLink" aria-label="求助卡链接">' +
-      '<button type="button" class="btn secondary" id="copyHelpLink" style="min-height:46px">复制链接</button>' +
-      '<a class="btn ghost" href="' + Minglu.escapeHtml(link) + '" target="_blank" rel="noopener" style="min-height:46px;display:inline-flex;align-items:center">打开看看</a></div>' +
+      '<button type="button" class="btn secondary" id="copyHelpLink">复制链接</button>' +
+      '<a class="btn ghost" href="' + Minglu.escapeHtml(link) + '" target="_blank" rel="noopener">打开看看</a></div>' +
       '<p class="help-state" id="helpStateLine">' + stText + "（这张卡 24 小时后自动失效）</p></div>";
     box.innerHTML = html;
     var copyBtn = $("#copyHelpLink");
@@ -1211,9 +1238,9 @@
         '<p class="val">' + Minglu.escapeHtml(shown) + "</p>" +
         '<p class="ask">这一项是「' + Minglu.escapeHtml(pr.p.label) + "」。要填这一项吗？</p>" +
         '<div class="btns">' +
-        '<button type="button" class="btn" id="rbOk" style="min-height:50px">填进去</button>' +
-        '<button type="button" class="btn secondary" id="rbAgain" style="min-height:50px">再听一次</button>' +
-        '<button type="button" class="btn ghost" id="rbNo" style="min-height:50px">先不填</button>' +
+        '<button type="button" class="btn" id="rbOk">填进去</button>' +
+        '<button type="button" class="btn secondary" id="rbAgain">再听一次</button>' +
+        '<button type="button" class="btn ghost" id="rbNo">先不填</button>' +
         "</div></div>");
       speakNow((pr.reply.from || "家人") + "说：" + shown + "。这一项是" + pr.p.label + "，要填这一项吗？");
       $("#rbOk").addEventListener("click", function () { confirmReply(pr.p.key, pr.reply.value, pr.reply.from); });
@@ -1221,7 +1248,6 @@
         speakNow((pr.reply.from || "家人") + "说：" + shown + "。这一项是" + pr.p.label + "，要填这一项吗？");
       });
       $("#rbNo").addEventListener("click", function () {
-        state.help.replies[pr.p.key] = null;
         delete state.help.replies[pr.p.key];
         state.help.skipped = state.help.skipped || {};
         state.help.skipped[pr.p.key] = true;
@@ -1245,11 +1271,11 @@
     var html = "";
     if (state.lastApplied) {
       var la = state.lastApplied;
-      html += '<div class="help-card" style="background:#f2faf8;border-color:#b9cdc9">' +
+      html += '<div class="help-card help-card-sent">' +
         '<p class="cap" style="margin:0">已按' + Minglu.escapeHtml(la.from || "家人") + "的回答填入「" +
         Minglu.escapeHtml(la.label) + "」。如果填错了，可以撤销：</p>" +
-        '<div class="btn-row" style="margin-top:10px"><button type="button" class="btn ghost" id="undoApply" style="min-height:44px">撤销这次填入</button>' +
-        '<button type="button" class="btn ghost" id="keepApply" style="min-height:44px">保留，知道了</button></div></div>';
+        '<div class="btn-row" style="margin-top:10px"><button type="button" class="btn ghost" id="undoApply">撤销这次填入</button>' +
+        '<button type="button" class="btn ghost" id="keepApply">保留，知道了</button></div></div>';
     }
     if (pend.length) {
       html += '<div class="help-card"><h2>还有 ' + pend.length + " 项等问清</h2>" +
@@ -1260,12 +1286,12 @@
         html += "<li>" + Minglu.escapeHtml(p.label) + (f.required ? ' <span class="req-star">*</span>' : "") +
           '<span class="tag-pending">待问</span>' +
           (hasReply ? ' <span class="done-flag">· 家人已答，等你确认</span>' : "") +
-          ' <button type="button" class="btn ghost" data-goto="' + Minglu.escapeHtml(p.key) +
-          '" style="min-height:40px;padding:6px 12px;font-size:.85rem">回去自己填</button></li>';
+          ' <button type="button" class="btn ghost btn-sm" data-goto="' + Minglu.escapeHtml(p.key) +
+          '">回去自己填</button></li>';
       });
       html += "</ul>";
       if (!help || !help.code) {
-        html += '<div class="btn-row" style="margin-top:0"><button type="button" class="btn" id="packAsk" style="min-height:50px">打包问家人（' +
+        html += '<div class="btn-row" style="margin-top:0"><button type="button" class="btn btn-lg" id="packAsk">打包问家人（' +
           pend.length + " 项一起问）</button></div>";
       }
       html += "</div>";
@@ -1397,7 +1423,7 @@
       $("#submitStatus").innerHTML = '<div class="alert alert-err" role="alert">还有 ' +
         pendingList().length + " 项在等问清，处理完才能提交：" +
         Minglu.escapeHtml(pendingList().map(function (p) { return p.label; }).join("、")) +
-        "。点上面的「待问 N 项」就能回到清单。</div>";
+        "。点右上角「待问 N 项」就能回到清单。</div>";
       Minglu.speak("还有 " + pendingList().length + " 项在等问清，先处理完再提交。");
       return;
     }
@@ -1440,6 +1466,7 @@
   function afterImport(schema, msg) {
     MingluImport.saveImported(schema);
     MingluImport.clearPublished();
+    enterFlow();
     applySchema(schema, "imported");
     dlg.close();
     $("#overviewArea").insertAdjacentHTML("afterbegin",
@@ -1554,9 +1581,85 @@
     Minglu.speak("已切回示例表单。");
   });
 
+  /* ---------- 外壳：左侧菜单切换 / 需要帮助 / 退出登录 ---------- */
+  var VIEW_NAMES = ["forms", "notice", "tasks", "access"];
+  /* ---------- 公告栏：机构发布的通知（2026-12 追加） ---------- */
+  function fmtNoticeTime(iso) {
+    if (!iso) { return ""; }
+    try { return new Date(iso).toLocaleString("zh-CN", { hour12: false }); } catch (e) { return String(iso); }
+  }
+
+  function loadUserNotices() {
+    var box = $("#userNoticeList");
+    if (!box) { return; }
+    fetch("../api/announce/public", { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        var items = (d && d.items) || [];
+        var badge = $("#noticeBadge");
+        if (badge) { badge.hidden = !items.length; badge.textContent = items.length; }
+        if (!items.length) {
+          box.innerHTML = '<div class="empty-state">现在还没有公告。机构发布通知后，这里会显示。</div>';
+          return;
+        }
+        var html = "";
+        items.forEach(function (it) {
+          html += '<article class="notice-item">' +
+            "<h2>" + Minglu.escapeHtml(it.title) + "</h2>" +
+            '<p class="notice-body">' + Minglu.escapeHtml(it.body) + "</p>" +
+            '<p class="notice-time">发布于 ' + Minglu.escapeHtml(fmtNoticeTime(it.published_at)) + "</p></article>";
+        });
+        box.innerHTML = html;
+      })
+      .catch(function () {
+        box.innerHTML = '<div class="empty-state">公告读取失败：请确认服务已启动。</div>';
+      });
+  }
+
+  function showView(name) {
+    VIEW_NAMES.forEach(function (v) {
+      var sec = document.querySelector('.view[data-view="' + v + '"]');
+      if (sec) { sec.hidden = v !== name; }
+    });
+    Array.prototype.forEach.call(document.querySelectorAll(".side-nav a[data-view]"), function (a) {
+      var on = a.getAttribute("data-view") === name;
+      a.classList.toggle("active", on);
+      if (on) { a.setAttribute("aria-current", "page"); } else { a.removeAttribute("aria-current"); }
+    });
+    window.scrollTo(0, 0);
+    if (name === "notice") { loadUserNotices(); }
+    var heads = document.querySelectorAll('.view[data-view="' + name + '"] h1');
+    for (var i = 0; i < heads.length; i++) {
+      if (heads[i].offsetParent !== null) { try { heads[i].focus(); } catch (e) {} break; }
+    }
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".side-nav a[data-view]"), function (a) {
+    a.addEventListener("click", function (e) {
+      e.preventDefault();
+      showView(a.getAttribute("data-view"));
+    });
+  });
+  var helpBtn = $("#helpBtn");
+  if (helpBtn) {
+    helpBtn.addEventListener("click", function () { $("#helpDialog").showModal(); });
+  }
+  var helpOk = $("#helpOk");
+  if (helpOk) {
+    helpOk.addEventListener("click", function () { $("#helpDialog").close(); });
+  }
+  var logoutLink = $("#logoutLink");
+  if (logoutLink) {
+    logoutLink.addEventListener("click", function (e) {
+      e.preventDefault();
+      var done = function () { location.href = "login.html"; };
+      if (window.fetch) {
+        fetch("../api/logout", { method: "POST", credentials: "same-origin" }).then(done).catch(done);
+      } else { done(); }
+    });
+  }
+
   initSchema();
-  loadNotices();
-  goStep(1);
+  loadUserNotices();
 })();
 </script>
 </body>
