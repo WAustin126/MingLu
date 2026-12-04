@@ -889,3 +889,13 @@ dialog.info-dialog::backdrop { background: var(--scrim); }
   .prefill-list li { flex-direction: column; gap: 4px; }
   .prefill-val { text-align: left; }
 }
+
+/* ============================================================
+   填表进度快捷播报（2026-12 追加）
+   ============================================================ */
+.progress-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap; margin-top: 20px;
+}
+.progress-head .progress-note { margin-top: 0; }
+.progress-head #readProgressBtn { flex: 0 0 auto; }

@@ -99,14 +99,17 @@
       <p class="progress-note mt-8" id="aiNote" hidden>AI 讲解接口已预留，本机未接通；这一项先点「听原表说明」，念的是表单里预先写好的说明。</p>
       <div class="ai-answer" id="aiAnswer" aria-live="polite"></div>
 
-      <div class="progress-note" id="progressNote"></div>
+      <div class="progress-head">
+        <span class="progress-note" id="progressNote"></span>
+        <button type="button" class="btn ghost btn-sm" id="readProgressBtn" aria-keyshortcuts="Alt+W">播报进度（Alt+W）</button>
+      </div>
       <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progressFill"></div></div>
 
       <div class="btn-row">
         <button type="button" class="btn ghost" id="prevField">上一项</button>
         <button type="button" class="btn" id="nextField">下一项</button>
       </div>
-      <p class="shortcut-note">键盘快捷键：Alt + N 下一项，Alt + P 上一项，Alt + A 让 AI 解释，Alt + R 朗读原表说明。</p>
+      <p class="shortcut-note">键盘快捷键：Alt + N 下一项，Alt + P 上一项，Alt + A 让 AI 解释，Alt + R 朗读原表说明，Alt + W 播报填写进度。</p>
     </section>
 
     <!-- ============ 步骤 4：整表查错 ============ -->
@@ -865,6 +868,43 @@
     wireVoiceControls(f);
   }
 
+  /* ---------- 进度快捷播报（按钮 / Alt+W） ---------- */
+  function filledCount() {
+    var n = 0;
+    var total = state.fields ? state.fields.length : 0;
+    var cur = state.fields && state.idx < total ? state.fields[state.idx] : null;
+    (state.fields || []).forEach(function (f) {
+      var v = state.answers[f.key];
+      if (cur && f.key === cur.key) {
+        try { v = readAnswer(); } catch (e) { /* 读不到就用已保存值 */ }
+      }
+      if (Array.isArray(v) ? v.length > 0 : String(v == null ? "" : v).trim() !== "") { n++; }
+    });
+    return n;
+  }
+  function speakProgress() {
+    if (!state.fields || !state.fields.length) { return; }
+    var total = state.fields.length;
+    var idx = Math.min(state.idx + 1, total);
+    var f = state.fields[state.idx] || {};
+    var filled = filledCount();
+    var parts = ["第 " + idx + " 项，共 " + total + " 项。"];
+    if (idx === total) { parts.push("这是最后一项。"); }
+    parts.push("当前项：" + (f.label || "") + "。");
+    parts.push(f.required ? "必填。" : "选填。");
+    parts.push(filled ? "已经填了 " + filled + " 项。" : "还没开始填。");
+    if (idx === total) {
+      parts.push("按 Alt 加 N 检查整张表，Alt 加 P 回上一项。");
+    } else {
+      parts.push("按 Alt 加 N 到下一项，Alt 加 P 回上一项。");
+    }
+    speakNow(parts.join(""));
+  }
+  var readProgressBtn = $("#readProgressBtn");
+  if (readProgressBtn) {
+    readProgressBtn.addEventListener("click", function () { speakProgress(); });
+  }
+
   /* ---------- 语音填表与选项播报 ---------- */
   var VoiceOK = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && (window.AudioContext || window.webkitAudioContext));
 
@@ -1244,6 +1284,7 @@
     else if (k === "p") { e.preventDefault(); if ($("#panel-2").hidden === false) { $("#prevField").click(); } }
     else if (k === "a") { e.preventDefault(); if ($("#panel-2").hidden === false) { $("#aiExplain").click(); } }
     else if (k === "r") { e.preventDefault(); if ($("#panel-2").hidden === false) { $("#readLocal").click(); } }
+    else if (k === "w") { e.preventDefault(); if ($("#panel-2").hidden === false) { speakProgress(); } }
   });
 
   /* ---------- 步骤 4：整表查错 ---------- */
