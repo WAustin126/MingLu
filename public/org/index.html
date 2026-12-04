@@ -105,46 +105,46 @@
       <p class="step-desc">把要检查的表单放进来：示例、文件、拍照都可以。系统会先把表单读成一份<b>内容清单</b>——每一项填什么、是不是必填，都列清楚。<b>没有这份清单，就不往下修，免得漏掉。</b></p>
 
       <div class="card">
-        <h2data class="u-1"-style-class="u-1">导入方式</h2>
-        <div class="btn-row u-2"data-style-class="u-2">
+        <h2 class="u-1">导入方式</h2>
+        <div class="btn-row u-2">
           <button type="button" class="btn" id="loadSample">使用示例表单</button>
-          <label class="btn secondary u-3" for="fileInput"data-style-class="u-3">上传表单文件（.html）</label>
+          <label class="btn secondary u-3" for="fileInput">上传表单文件（.html）</label>
           <input type="file" id="fileInput" accept=".html,.htm" class="visually-hidden">
-          <label class="btn u-3" for="aiFileInput"data-style-class="u-3">上传照片 / PDF / Word</label>
+          <label class="btn u-3" for="aiFileInput">上传照片 / PDF / Word</label>
           <input type="file" id="aiFileInput" accept="image/*,.pdf,.docx" class="visually-hidden">
         </div>
-        <p class="foot-note u-4"data-style-class="u-4">纸质表拍照、PDF 电子表、Word 文档都可以，AI 会把里面的填写项读出来。下一步会按读出的结构逐项检查这张表自己（标题、必填、类型、分组、说明），修好后发布的就是这张表。导入成功后自动进入下一步。</p>
-        <detailsdata class="u-5"-style-class="u-5">
+        <p class="foot-note u-4">纸质表拍照、PDF 电子表、Word 文档都可以，AI 会把里面的填写项读出来。下一步会按读出的结构逐项检查这张表自己（标题、必填、类型、分组、说明），修好后发布的就是这张表。导入成功后自动进入下一步。</p>
+        <details class="u-5">
           <summary>高级方式（粘贴代码 / 导入千问办公的处理结果）</summary>
-          <divdata class="u-6"-style-class="u-6">
-            <textarea class="u-7" id="pasteArea" rows="6"data-style-class="u-7" placeholder="把表单的 HTML 代码粘贴到这里"></textarea>
-            <button type="button" class="btn secondary u-8" id="loadPaste"data-style-class="u-8">载入粘贴的内容</button>
+          <div class="u-6">
+            <textarea class="u-7" id="pasteArea" rows="6" placeholder="把表单的 HTML 代码粘贴到这里"></textarea>
+            <button type="button" class="btn secondary u-8" id="loadPaste">载入粘贴的内容</button>
           </div>
-          <divdata class="u-9"-style-class="u-9">
-            <p class="foot-note u-2"data-style-class="u-2">在千问办公别处跑完的 <code>form.schema.json</code> + <code>issues.json</code>，可直接拿回来用，不必重跑全流程。导入认不认，看页面显示的文件名和字段数。</p>
+          <div class="u-9">
+            <p class="foot-note u-2">在千问办公别处跑完的 <code>form.schema.json</code> + <code>issues.json</code>，可直接拿回来用，不必重跑全流程。导入认不认，看页面显示的文件名和字段数。</p>
             <div class="btn-row">
-              <label class="btn secondary u-3" for="schemaInput"data-style-class="u-3">选择 form.schema.json</label>
+              <label class="btn secondary u-3" for="schemaInput">选择 form.schema.json</label>
               <input type="file" id="schemaInput" accept=".json,application/json" class="visually-hidden">
-              <label class="btn secondary u-3" for="issuesInput"data-style-class="u-3">选择 issues.json（可选）</label>
+              <label class="btn secondary u-3" for="issuesInput">选择 issues.json（可选）</label>
               <input type="file" id="issuesInput" accept=".json,application/json" class="visually-hidden">
             </div>
-            <button type="button" class="btn u-5" id="applyImport"data-style-class="u-5">导入并设为当前表单</button>
-            <div id="importFileState" class="foot-note u-4"data-style-class="u-4"></div>
+            <button type="button" class="btn u-5" id="applyImport">导入并设为当前表单</button>
+            <div id="importFileState" class="foot-note u-4"></div>
           </div>
         </details>
       </div>
 
-      <div class="u-10" id="importResult" aria-live="polite"data-style-class="u-10"></div>
+      <div class="u-10" id="importResult" aria-live="polite"></div>
 
       <div class="model" id="modelCard" hidden>
-        <h2data class="u-11"-style-class="u-11">这张表的内容清单</h2>
+        <h2 class="u-11">这张表的内容清单</h2>
         <div class="kv">
           <span>要填的项 <b id="mFields">0</b> 项</span>
           <span>必填 <b id="mReq">0</b> 项</span>
           <span>选项组 <b id="mGroups">0</b> 组</span>
           <span>来源 <b id="mSource">—</b></span>
         </div>
-        <p class="foot-note u-12" id="mNote"data-style-class="u-12"></p>
+        <p class="foot-note u-12" id="mNote"></p>
       </div>
 
       <div class="btn-row">
@@ -159,7 +159,7 @@
       <h1 class="step-title" id="title-3" tabindex="-1">第 2 步：修复</h1>
       <p class="step-desc">先看这张表查出的问题，拿不准的项你拍板，然后一键修好。只改表单的<b>结构和标注</b>，不动要填的内容；修好后生成一份新表单，原表不动，不满意可以重来。</p>
 
-      <h2data class="u-13"-style-class="u-13">先看问题</h2>
+      <h2 class="u-13">先看问题</h2>
       <p class="step-desc" id="diagSource"></p>
       <div class="stat3" id="stat3">
         <div class="cell"><span class="n" id="statTotal">0</span><span class="l">问题总数</span></div>
@@ -179,24 +179,24 @@
 
 
       <div class="card">
-        <h2data class="u-14"-style-class="u-14">这次要修的问题</h2>
-        <p class="foot-note u-2"data-style-class="u-2">包含确定有问题的项，和你已确认的项；被忽略的项不修。</p>
+        <h2 class="u-14">这次要修的问题</h2>
+        <p class="foot-note u-2">包含确定有问题的项，和你已确认的项；被忽略的项不修。</p>
         <ul class="fixlog" id="fixScope"></ul>
         <button type="button" class="btn" id="doFix">一键修好</button>
       </div>
 
-      <ul class="fixlog u-10" id="fixlog" aria-live="polite"data-style-class="u-10"></ul>
+      <ul class="fixlog u-10" id="fixlog" aria-live="polite"></ul>
 
-      <div class="u-15" id="compareArea" hiddendata-style-class="u-15">
-        <h2data class="u-13"-style-class="u-13">修复前后对照</h2>
-        <divdata class="u-16"-style-class="u-16">
+      <div class="u-15" id="compareArea" hidden>
+        <h2 class="u-13">修复前后对照</h2>
+        <div class="u-16">
           <div>
-            <p class="foot-note u-17"data-style-class="u-17">修复前（original.html）</p>
-            <iframe class="u-18" title="修复前表单" src="../data/original.html"data-style-class="u-18"></iframe>
+            <p class="foot-note u-17">修复前（original.html）</p>
+            <iframe class="u-18" title="修复前表单" src="../data/original.html"></iframe>
           </div>
           <div>
-            <p class="foot-note u-17"data-style-class="u-17">修复后（fixed.html）</p>
-            <iframe class="u-18" title="修复后表单" src="../data/fixed.html"data-style-class="u-18"></iframe>
+            <p class="foot-note u-17">修复后（fixed.html）</p>
+            <iframe class="u-18" title="修复后表单" src="../data/fixed.html"></iframe>
           </div>
         </div>
       </div>
@@ -217,7 +217,7 @@
       <div id="deliverGate" class="gate"></div>
 
       <div class="card" id="deliverBox">
-        <h2data class="u-1"-style-class="u-1">修好的表单和报告（每件都能复查）</h2>
+        <h2 class="u-1">修好的表单和报告（每件都能复查）</h2>
         <table class="plain">
           <thead><tr><th>产物</th><th>用途</th><th>怎么复查</th></tr></thead>
           <tbody>
@@ -226,17 +226,17 @@
             <tr><td>fixed.html</td><td>修复版表单：可预览、可下载、可发布到个人端</td><td>用同一扫描器复扫验证</td></tr>
           </tbody>
         </table>
-        <div class="btn-row u-19"data-style-class="u-19">
+        <div class="btn-row u-19">
           <button type="button" class="btn secondary" id="dlRecheck">下载复检报告 JSON</button>
           <button type="button" class="btn secondary" id="dlFixed">下载 fixed.html</button>
           <button type="button" class="btn" id="publishBtn" disabled>发布到个人端</button>
         </div>
-        <div class="u-6" id="publishStatus" aria-live="polite"data-style-class="u-6"></div>
+        <div class="u-6" id="publishStatus" aria-live="polite"></div>
       </div>
 
-      <div class="card u-10"data-style-class="u-10">
-        <h2data class="u-14"-style-class="u-14">边界（主动写明，不冒充全能）</h2>
-        <uldata class="u-20"-style-class="u-20">
+      <div class="card u-10">
+        <h2 class="u-14">边界（主动写明，不冒充全能）</h2>
+        <ul class="u-20">
           <li><b>只检结构与格式</b>：标签关联、必填标识、报错说明、字段完整性；<b>不判业务内容真假</b>。</li>
           <li><b>不收集真实个人信息</b>：不收集、不保存；演示与测试数据全部虚构。</li>
           <li><b>拿不准不硬判</b>：无法确定的项标成「需要你拍板」，由机构人员逐项决定，不自动修复。</li>
@@ -249,6 +249,24 @@
       <div class="btn-row">
         <button type="button" class="btn ghost" id="backTo3">上一步</button>
       </div>
+
+      <h2 class="view-h2">常用表单模板</h2>
+      <p class="view-note">选一张模板，字段会带进新建的表里；改完照常走诊断、修复、复检、发布。</p>
+      <div class="tpl-grid" id="tplGrid">
+        <button type="button" class="tpl-card" data-tpl="elder">
+          <span class="tpl-name">高龄津贴申请</span>
+          <span class="tpl-meta">7 项 · 含身份证与银行卡</span>
+        </button>
+        <button type="button" class="tpl-card" data-tpl="disability">
+          <span class="tpl-name">残疾人补贴申请</span>
+          <span class="tpl-meta">7 项 · 含残疾证号与等级</span>
+        </button>
+        <button type="button" class="tpl-card" data-tpl="certificate">
+          <span class="tpl-name">社区证明</span>
+          <span class="tpl-meta">5 项 · 用途单选 + 备注</span>
+        </button>
+      </div>
+      <div id="tplStatus" class="view-note" role="status" aria-live="polite"></div>
     </section>
     </section>
 
@@ -634,7 +652,7 @@
       } catch (err) {
         state.pendingImport.schema = null;
         state.pendingImport.schemaName = f.name;
-        $("#importFileState").innerHTML = '<spandata class="u-21"-style-class="u-21">' + esc(f.name) + "：" + esc(err.message) + "</span>";
+        $("#importFileState").innerHTML = '<span class="u-21">' + esc(f.name) + "：" + esc(err.message) + "</span>";
         return;
       }
       paintImportFileState();
@@ -655,7 +673,7 @@
       } catch (err) {
         state.pendingImport.issues = null;
         state.pendingImport.issuesName = f.name;
-        $("#importFileState").innerHTML = '<spandata class="u-21"-style-class="u-21">' + esc(f.name) + "：" + esc(err.message) + "</span>";
+        $("#importFileState").innerHTML = '<span class="u-21">' + esc(f.name) + "：" + esc(err.message) + "</span>";
         return;
       }
       paintImportFileState();
@@ -1004,7 +1022,7 @@
     guard.innerHTML = left
       ? '<div class="alert alert-warn">有 ' + left + " 项需要你拍板：这些是靠读脚本推断出来的，写法不同可能误判。" +
         "逐项点「确认」或「忽略」都行；未处理前不进修复范围。" +
-        '<divdata class="u-6"-style-class="u-6"><button type="button" class="btn" id="confirmAllPending">全部按建议处理（确认这 ' + left + ' 项）</button>' +
+        '<div class="u-6"><button type="button" class="btn" id="confirmAllPending">全部按建议处理（确认这 ' + left + ' 项）</button>' +
         ' <span class="foot-note">拿不准的先点这个，下面每一项仍然可以单独改。</span></div></div>'
       : (pendingCountOriginal() ? '<div class="alert alert-ok">需要你拍板的项已全部处理，可以一键修好。</div>' : "");
     refreshGates();
@@ -1032,19 +1050,19 @@
     var dec = state.decisions[it.id];
     var loc = "行 " + esc(String(lines));
 
-    var h = '<article class="issue u-22"data-style-class="u-22">' +
+    var h = '<article class="issue u-22">' +
       '<div class="head">' +
         '<span class="sev sev-' + sev + '">' + (SEV_LABEL[sev] || sev) + "</span>" +
         "<span><b>" + esc(it.id) + "</b> · " + esc(it.title) + "</span>" +
         '<span class="loc">' + loc + "</span>" +
         (uncertain
-          ? '<span class="tool-btn u-23"data-style-class="u-23">' +
+          ? '<span class="tool-btn u-23">' +
             (dec === "confirmed" ? "已确认" : dec === "ignored" ? "已忽略" : "待确认") + "</span>"
           : "") +
-        '<span class="spacer u-24"data-style-class="u-24"></span>' +
+        '<span class="spacer u-24"></span>' +
         '<button type="button" class="tool-btn" data-toggle="' + esc(it.id) + '" aria-expanded="false" aria-controls="body-' + esc(it.id) + '">详情</button>' +
       "</div>" +
-      (it.detail ? '<pdata class="u-25"-style-class="u-25">' + esc(it.detail.length > 90 ? it.detail.slice(0, 90) + "…" : it.detail) + "</p>" : "") +
+      (it.detail ? '<p class="u-25">' + esc(it.detail.length > 90 ? it.detail.slice(0, 90) + "…" : it.detail) + "</p>" : "") +
       '<div class="body" id="body-' + esc(it.id) + '" hidden>' +
         "<dl>" +
           "<dt>① 所在行号</dt><dd>" + esc(String(lines)) + "</dd>" +
@@ -1054,7 +1072,7 @@
           "<dt>依据标准</dt><dd>" + esc(it.standard || "—") + "</dd>" +
         "</dl>" +
         (uncertain && !dec
-          ? '<div class="pend-box"><div class="body"><pdata class="u-26"-style-class="u-26">这条属于「脚本推断」，请判断它在这张表上是否真的成立：</p>' +
+          ? '<div class="pend-box"><div class="body"><p class="u-26">这条属于「脚本推断」，请判断它在这张表上是否真的成立：</p>' +
             '<div class="acts">' +
               '<button type="button" class="btn secondary" data-decide="confirmed" data-id="' + esc(it.id) + '">确认是问题</button>' +
               '<button type="button" class="btn ghost" data-decide="ignored" data-id="' + esc(it.id) + '">忽略（误报）</button>' +
@@ -1145,7 +1163,7 @@
           var res = { changes: allChanges };
           if (!state._compareHtml) { state._compareHtml = $("#compareArea").innerHTML; }
           li.innerHTML = "<span class='mark'>✓</span> 修复完成：已按本表报告修好这张导入表单的结构（原导入内容未改动，可重新导入回退）。共 " + res.changes.length + " 处改动。";
-          $("#compareArea").innerHTML = '<h2data class="u-13"-style-class="u-13">修复改动清单（这张导入表）</h2>' +
+          $("#compareArea").innerHTML = '<h2 class="u-13">修复改动清单（这张导入表）</h2>' +
             (res.changes.length
               ? '<ul class="review-list">' + res.changes.map(function (c) { return "<li>" + esc(c) + "</li>"; }).join("") + "</ul>"
               : '<p class="foot-note">本轮没有实际改动。</p>');
@@ -1262,7 +1280,7 @@
         $("#recheckResult").innerHTML =
           '<div class="big-result bad"><div class="num">修复后仍剩 ' + remaining.length + " 类 / " + remInst + " 处</div>" +
           '<div class="cap">结构复扫未清零，按设计不发布。还剩的问题列在下面，回到修复步处理。</div></div>';
-        $("#recheckDetail").innerHTML = '<div class="alert alert-warn">还没清掉的问题：<uldata class="u-12"-style-class="u-12">' +
+        $("#recheckDetail").innerHTML = '<div class="alert alert-warn">还没清掉的问题：<ul class="u-12">' +
           remaining.map(function (it) {
             return "<li><b>" + esc(it.title) + "</b>（" + (it.occurrences || []).map(function (x) { return esc(x.note || ""); }).join("；") + "）</li>";
           }).join("") + "</ul></div>";
@@ -1453,6 +1471,92 @@
   }
   var benchLi = document.querySelector('.stepbar li[data-step="0"]');
   if (benchLi) { benchLi.addEventListener("click", function () { goStep(0); }); }
+
+  /* ---------- 常用表单模板（2026-12 追加；只产出一份 schema，走原有流程） ---------- */
+  var FORM_TEMPLATES = {
+    elder: {
+      title: "高龄津贴申请",
+      fields: [
+        { key: "name", type: "text", label: "申请人姓名", required: true, help: "填写身份证上的姓名。", screen_reader_hint: "必填。申请人的真实姓名。" },
+        { key: "idcard", type: "text", label: "身份证号", required: true, help: "18 位，末位可能是 X。", screen_reader_hint: "必填。18 位身份证号。" },
+        { key: "phone", type: "tel", label: "联系电话", required: true, help: "11 位手机号。", screen_reader_hint: "必填。11 位手机号，用于联系。" },
+        { key: "birth", type: "date", label: "出生日期", required: true, help: "例如 1940-05-20。", screen_reader_hint: "必填。出生年月日。" },
+        { key: "address", type: "text", label: "户籍地址", required: true, help: "写到门牌号。", screen_reader_hint: "必填。户籍所在地址。" },
+        { key: "bank", type: "text", label: "领取补贴的银行账号", required: true, help: "本人名下的银行卡号。", screen_reader_hint: "必填。本人银行卡号。" },
+        { key: "agent", type: "text", label: "代办人姓名", required: false, help: "没有代办人可以留空。", screen_reader_hint: "选填。如有代办人请写姓名。" }
+      ]
+    },
+    disability: {
+      title: "残疾人补贴申请",
+      fields: [
+        { key: "name", type: "text", label: "申请人姓名", required: true, help: "填写身份证上的姓名。", screen_reader_hint: "必填。申请人的真实姓名。" },
+        { key: "idcard", type: "text", label: "身份证号", required: true, help: "18 位，末位可能是 X。", screen_reader_hint: "必填。18 位身份证号。" },
+        { key: "cert", type: "text", label: "残疾人证号", required: true, help: "证件上的编号。", screen_reader_hint: "必填。残疾人证上的编号。" },
+        { key: "level", type: "radio", label: "残疾等级", required: true, legend: "残疾等级（单选，必答）",
+          help: "按证件上的等级选。", screen_reader_hint: "必答。在四个等级中选一个。",
+          options: [{ value: "一级", label: "一级" }, { value: "二级", label: "二级" },
+                    { value: "三级", label: "三级" }, { value: "四级", label: "四级" }] },
+        { key: "phone", type: "tel", label: "联系电话", required: true, help: "11 位手机号。", screen_reader_hint: "必填。11 位手机号。" },
+        { key: "bank", type: "text", label: "领取补贴的银行账号", required: true, help: "本人名下的银行卡号。", screen_reader_hint: "必填。本人银行卡号。" },
+        { key: "address", type: "text", label: "现住址", required: true, help: "写到门牌号。", screen_reader_hint: "必填。现在居住的地址。" }
+      ]
+    },
+    certificate: {
+      title: "社区证明",
+      fields: [
+        { key: "name", type: "text", label: "申请人姓名", required: true, help: "填写身份证上的姓名。", screen_reader_hint: "必填。申请人的真实姓名。" },
+        { key: "idcard", type: "text", label: "身份证号", required: true, help: "18 位，末位可能是 X。", screen_reader_hint: "必填。18 位身份证号。" },
+        { key: "usage", type: "radio", label: "证明用途", required: true, legend: "证明用途（单选，必答）",
+          help: "按实际用途选。", screen_reader_hint: "必答。在三个用途中选一个。",
+          options: [{ value: "居住证明", label: "居住证明" }, { value: "收入证明", label: "收入证明" },
+                    { value: "其他", label: "其他" }] },
+        { key: "phone", type: "tel", label: "联系电话", required: true, help: "11 位手机号。", screen_reader_hint: "必填。11 位手机号。" },
+        { key: "note", type: "textarea", label: "补充说明", required: false, help: "选填，可以写清楚需要证明的具体事项。", screen_reader_hint: "选填。需要补充说明的事项。" }
+      ]
+    }
+  };
+
+  function buildTemplateSchema(id) {
+    var tpl = FORM_TEMPLATES[id];
+    if (!tpl) { return null; }
+    return {
+      schema_version: "2.0",
+      _constructed: false,
+      _provenance: "由「常用表单模板 · " + tpl.title + "」新建",
+      form: {
+        id: "tpl-" + id + "-" + Date.now().toString(36),
+        title: tpl.title,
+        description: "按模板新建的表单，字段可继续调整。",
+        safety_notice: "演示环境，请勿填写真实个人信息",
+        privacy: "本页不向任何服务器发送数据；草稿只存在本机浏览器。"
+      },
+      fields: tpl.fields.map(function (f) { return JSON.parse(JSON.stringify(f)); }),
+      crossChecks: []
+    };
+  }
+
+  function applyTemplate(id) {
+    var schema = buildTemplateSchema(id);
+    if (!schema) { return; }
+    state.schema = schema;
+    state.schemaSource = "模板：" + schema.form.title;
+    state.html = null;
+    state.report = null;
+    state.decisions = {};
+    state.fixedDone = false;
+    state.recheck = null;
+    renderModel();
+    var st = document.getElementById("tplStatus");
+    if (st) { st.textContent = "已按「" + schema.form.title + "」新建一张表，共 " + schema.fields.length + " 项；字段已带入，接下来照常诊断与修复。"; }
+    loadReport().then(function () {
+      renderFixScope();
+      goStep(3);
+    });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll("[data-tpl]"), function (b) {
+    b.addEventListener("click", function () { applyTemplate(b.getAttribute("data-tpl")); });
+  });
 
   /* ---------- 工作台总览：三卡 + 表单库预览（2026-12 追加） ---------- */
   function renderOverview() {
