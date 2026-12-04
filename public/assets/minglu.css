@@ -1020,41 +1020,8 @@ dialog.import-dlg h2 { font-size: 1.3rem; margin-bottom: 8px; }
 }
 
 /* ============================================================
-   不断表求助 + 公告栏（2026-12 追加）
+   公告栏（2026-12 追加）
    ============================================================ */
-.btn-defer { border-color: #c9a227; color: #7a5b12; background: #fffdf3; }
-.btn-defer:hover { background: #fff6e5; border-color: #b08c1c; }
-
-.help-card {
-  border: 1px solid #e3cf9a; background: #fffdf6;
-  border-radius: 14px; padding: 18px 20px; margin: 0 0 18px;
-}
-.help-card h2 { font-size: 1.08rem; margin: 0 0 6px; }
-.help-card .cap { font-size: .92rem; color: #6b5b34; line-height: 1.75; margin: 0 0 12px; }
-.help-card ul { margin: 0 0 14px; padding-left: 20px; }
-.help-card li { margin: 9px 0; line-height: 1.7; font-size: .96rem; }
-.help-card .tag-pending {
-  display: inline-block; background: #fff2cf; color: #7a5b12; border: 1px solid #e3cf9a;
-  border-radius: 999px; padding: 1px 10px; font-size: .76rem; font-weight: 700; margin-left: 8px;
-}
-.help-card .done-flag { color: var(--green); font-weight: 700; font-size: .9rem; }
-.help-card-sent { background: #f7fbfa; border-color: #b9cdc9; }
-.help-link-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 12px 0 6px; }
-.help-link-row input {
-  flex: 1 1 260px; min-height: 48px; padding: 10px 12px;
-  border: 1px solid #8b9e91; border-radius: 9px; font-size: .92rem;
-}
-.help-state { font-size: .92rem; font-weight: 700; color: #7a5b12; margin: 8px 0 0; }
-
-.readback {
-  border: 2px solid var(--green); border-radius: 14px;
-  padding: 18px 20px; background: #f2faf8; margin: 14px 0 0;
-}
-.readback .who { font-size: .82rem; font-weight: 700; color: var(--green); }
-.readback .val { font-size: 1.4rem; font-weight: 700; margin: 8px 0 6px; word-break: break-all; }
-.readback .ask { font-size: 1rem; margin: 0 0 14px; }
-.readback .btns { display: flex; gap: 10px; flex-wrap: wrap; }
-
 .notice-item {
   border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px;
   background: var(--paper); margin-bottom: 14px;

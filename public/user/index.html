@@ -32,7 +32,6 @@
 
     <div class="work-top">
       <span class="tool-btn ai-chip" id="aiChip" role="status">AI 检测中…</span>
-      <button type="button" class="tool-btn" id="pendingChip" hidden style="border-color:#c9a227;color:#7a5b12;background:#fff6e5">待问 0 项</button>
       <span class="tlabel">字号</span>
       <button type="button" class="tool-btn" id="fontBtn" aria-pressed="true">大</button>
       <button type="button" class="tool-btn" id="fontBtnLg" aria-pressed="false">更大</button>
@@ -102,18 +101,15 @@
 
       <div class="btn-row">
         <button type="button" class="btn ghost" id="prevField">上一项</button>
-        <button type="button" class="btn secondary btn-defer" id="deferField">这项我先放着</button>
         <button type="button" class="btn" id="nextField">下一项</button>
       </div>
-      <p class="shortcut-note">这一项暂时答不上来，就点「这项我先放着」：明路替你记下，先去填下一项，最后一起问。也可以直接说「先放着」。<br>键盘快捷键：Alt + N 下一项，Alt + P 上一项，Alt + D 先放着，Alt + A 让 AI 解释，Alt + R 朗读原表说明。</p>
+      <p class="shortcut-note">键盘快捷键：Alt + N 下一项，Alt + P 上一项，Alt + A 让 AI 解释，Alt + R 朗读原表说明。</p>
     </section>
 
     <!-- ============ 步骤 4：整表查错 ============ -->
     <section class="step-panel" id="panel-4" hidden aria-labelledby="title-4">
       <h1 class="step-title" id="title-4" tabindex="-1">第 4 步：提交前核对</h1>
       <p class="step-desc">点下面的按钮，把你填的内容整体核对一遍：有没有漏填、填错。发现问题可以直接跳回去改。（这里核对的是你填的内容，不是表本身的问题。）</p>
-
-      <div id="helpArea" hidden></div>
 
       <div class="btn-row mt-0">
         <button type="button" class="btn" id="doCheck">开始核对</button>
@@ -240,8 +236,6 @@
     answers: {},
     idx: 0,
     source: "default",     // default | published | imported
-    pending: [],           // 待问清单（先放着的项）
-    help: null,            // 当前求助卡 { code, keys, replies, state }
     submitted: false
   };
   window.__ml = state; // 测试钩子
@@ -321,7 +315,6 @@
     state.maxStep = Math.max(state.maxStep || 1, n);
     document.getElementById("title-" + n).focus();
     window.scrollTo(0, 0);
-    if (n === 4) { renderHelpPanel(); }
   }
 
   /* 步骤栏可点：只能跳到已经到过的步骤；第 3 步（当场校验）与第 2 步同面板 */
@@ -358,12 +351,6 @@
     state.answers = {};
     state.idx = 0;
     state.source = source;
-    state.pending = [];
-    state.help = null;
-    state.lastApplied = null;
-    updatePendingChip();
-    var ha = $("#helpArea");
-    if (ha) { ha.hidden = true; ha.innerHTML = ""; }
 
     var chip = $("#sourceChip");
     var labelMap = {
@@ -566,10 +553,6 @@
     if (helpText) { html += '<p class="fhelp">' + Minglu.escapeHtml(helpText) + "</p>"; }
 
     var val = state.answers[f.key];
-    if (isPending(f.key)) {
-      html += '<div class="alert alert-info" style="margin:0 0 14px;font-size:.88rem">这一项标了「待问」：可以先不填，最后一起问家人；也可以现在自己填。</div>';
-    }
-
     if (f.type === "text" || f.type === "email" || f.type === "number" || f.type === "tel" || f.type === "date") {
       html += '<input type="' + f.type + '" id="answer" aria-labelledby="flabel"' +
         (f.placeholder ? ' placeholder="' + Minglu.escapeHtml(f.placeholder) + '"' : "") +
@@ -821,12 +804,6 @@
   function processTranscript(f, text) {
     var note = $("#voiceNote");
     if (!text) { if (note) { note.textContent = "没有听清，点一下再说一次。"; } return; }
-    // 语音指令：说「先放着」= 这一项先不问，记下来继续
-    if (/^(先放着|这项先放着|先放一放|放一边|回头再填|这项不会|不会填)[。！!]?$/.test(String(text).trim())) {
-      if (note) { note.textContent = ""; }
-      deferCurrent();
-      return;
-    }
     if (note) { note.textContent = "听到了，正在整理成能填的格式……"; }
     MingluAI.voiceFill(f, text).then(function (r) {
       if (note) { note.textContent = ""; }
@@ -970,9 +947,7 @@
   function advance() {
     var f = currentField();
     var v = readAnswer();
-    var wasPending = isPending(f.key);
-    // 已经标了「待问」且还没填的项，不拦着，继续往下走
-    var msg = (wasPending && !valueFilled(v)) ? null : Minglu.validateField(f, v);
+    var msg = Minglu.validateField(f, v);
     if (msg) {
       $("#fieldAlert").innerHTML = '<div class="alert alert-err" role="alert">' + Minglu.escapeHtml(msg) + "</div>";
       Minglu.speak("这一项不能通过。" + msg);
@@ -981,12 +956,6 @@
       return;
     }
     state.answers[f.key] = v;
-    // 自己把待问项填上了，就不用再问家人
-    if (wasPending && valueFilled(v)) {
-      state.pending = pendingList().filter(function (p) { return p.key !== f.key; });
-      if (state.help && state.help.replies) { delete state.help.replies[f.key]; }
-      updatePendingChip();
-    }
     $("#fieldAlert").innerHTML = '<div class="alert alert-ok" role="status">这一项没问题。</div>';
     // 长号码只念后四位
     var spoken = String(v);
@@ -1008,333 +977,6 @@
     if (state.idx > 0) { state.idx--; renderField(); }
   });
 
-  /* ============================================================
-     不断表求助：先放着 → 打包问 → 听回读确认
-     口径见《不断表求助功能简版方案》：
-     - 任何一项都能暂缓，流程继续，不报错不责备
-     - 所有疑问到最后一次打包，只发待问字段本身，不发其它已填内容
-     - 回复只是建议：逐项回读来源和内容，本人确认才写入，不设「一键全部接受」
-     ============================================================ */
-  function siteBase() { return location.pathname.replace(/\/(?:user|org)\/.*$/, ""); }
-  function pendingList() { if (!state.pending) { state.pending = []; } return state.pending; }
-  function isPending(key) { return pendingList().some(function (p) { return p.key === key; }); }
-  function fieldByKey(key) {
-    return (state.fields || []).filter(function (f) { return f.key === key; })[0];
-  }
-
-  function updatePendingChip() {
-    var chip = $("#pendingChip");
-    var n = pendingList().length;
-    if (!chip) { return; }
-    chip.hidden = n === 0;
-    chip.textContent = "待问 " + n + " 项";
-  }
-  $("#pendingChip").addEventListener("click", function () {
-    goStep(4);
-    renderHelpPanel();
-    if (pendingList().length) { Minglu.speak("还有 " + pendingList().length + " 项等问清。"); }
-  });
-
-  function valueFilled(v) {
-    if (Array.isArray(v)) { return v.length > 0; }
-    return String(v == null ? "" : v).trim() !== "";
-  }
-
-  /* 动作一：这项我先放着 —— 记下上下文，直接进下一项 */
-  function deferCurrent() {
-    var f = currentField();
-    if (!f) { return; }
-    var v = readAnswer();
-    if (valueFilled(v)) { state.answers[f.key] = v; }
-    if (!isPending(f.key)) {
-      pendingList().push({
-        key: f.key, label: f.label, help: f.help || "",
-        type: f.type, options: (f.options || []).map(function (o) { return o.label; })
-      });
-    }
-    updatePendingChip();
-    var tip = "好的，我替你记下，继续下一项。";
-    if (state.idx === state.fields.length - 1) {
-      goStep(4);
-      renderHelpPanel();
-      speakNow(tip);
-      return;
-    }
-    state.idx++;
-    renderField();
-    $("#fieldAlert").innerHTML = '<div class="alert alert-ok" role="status">' +
-      "好的，我替你记下，继续下一项。这一项标成「待问」，最后一起问。</div>";
-    speakNow(tip + currentField().label + "。");
-  }
-  $("#deferField").addEventListener("click", deferCurrent);
-
-  /* 问题与风险提示：从原表里已有的说明和校验规则整理，不凭空编 */
-  function buildQuestion(p) {
-    if (p.type === "radio" && p.options && p.options.length) {
-      return "「" + p.label + "」应该选哪一项？（" + p.options.join(" / ") + "）";
-    }
-    if (p.type === "date") { return "「" + p.label + "」是哪一天？要写清年月日。"; }
-    if (p.type === "number") { return "「" + p.label + "」应该填多少？"; }
-    return "「" + p.label + "」这一项应该填什么？";
-  }
-  function buildRisk(p) {
-    var f = fieldByKey(p.key) || {};
-    var out = [];
-    (f.validation || []).forEach(function (r) {
-      if (r.rule === "pattern" && r.message) {
-        out.push(String(r.message).replace(/\{value\}/g, "……").trim());
-      }
-      if (r.rule === "range") { out.push("只能填 " + f.min + " 到 " + f.max + " 之间的数字"); }
-    });
-    if (!out.length && p.type === "radio") { out.push("按原表给的选项选，不要自己另写"); }
-    if (!out.length && p.type === "number") { out.push("只填数字，不要带单位"); }
-    if (!out.length && p.type === "date") { out.push("按原表要求的日期格式填"); }
-    return out.join("；");
-  }
-
-  /* 动作二：打包问 —— 一次把待问项问完 */
-  function packAsk() {
-    var pend = pendingList();
-    if (!pend.length) { return; }
-    var items = pend.map(function (p) {
-      return {
-        label: p.label,
-        help: p.help,
-        question: buildQuestion(p),
-        risk: buildRisk(p),
-        type: p.type === "radio" ? "radio" : (p.type === "number" ? "number" : (p.type === "date" ? "date" : "text")),
-        options: p.options || []
-      };
-    });
-    var btn = $("#packAsk");
-    if (btn) { btn.disabled = true; btn.textContent = "正在打包…"; }
-    fetch(siteBase() + "/api/help/create", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ formTitle: (state.schema && state.schema.form && state.schema.form.title) || "一张表", items: items })
-    }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
-      .then(function (res) {
-        if (!res.ok || !res.d.code) {
-          if (btn) { btn.disabled = false; btn.textContent = "打包问家人（" + pend.length + " 项一起问）"; }
-          $("#fieldAlert").innerHTML = '<div class="alert alert-err">' + Minglu.escapeHtml(res.d.error || "打包没成功，请再试一次。") + "</div>";
-          return;
-        }
-        state.help = { code: res.d.code, keys: pend.map(function (p) { return p.key; }), replies: {}, state: "pending" };
-        renderHelpPanel();
-        speakNow("打包好了。可以把链接发给家人，等他们回答。");
-        startHelpPoll();
-      })
-      .catch(function () {
-        if (btn) { btn.disabled = false; btn.textContent = "打包问家人（" + pend.length + " 项一起问）"; }
-        $("#fieldAlert").innerHTML = '<div class="alert alert-err">网络没通，打包没成功，请再试一次。</div>';
-      });
-  }
-
-  var helpTimer = null;
-  function startHelpPoll() {
-    if (helpTimer) { return; }
-    helpTimer = setInterval(function () {
-      if (!state.help || !state.help.code) { clearInterval(helpTimer); helpTimer = null; return; }
-      var p2 = $("#panel-4");
-      if (p2 && p2.hidden) { return; }
-      fetch(siteBase() + "/api/help/status?c=" + encodeURIComponent(state.help.code), { cache: "no-store" })
-        .then(function (r) { return r.json(); })
-        .then(function (d) {
-          if (!d || !d.items) { return; }
-          var changed = false;
-          d.items.forEach(function (it, i) {
-            var key = state.help.keys[i];
-            if (!key) { return; }
-            if (it.reply && !state.help.replies[key]) {
-              state.help.replies[key] = it.reply;
-              changed = true;
-            }
-          });
-          state.help.state = d.state;
-          if (changed) {
-            renderHelpPanel();
-            Minglu.speak("家人回复了。请听一遍，再决定填不填。");
-          } else {
-            var st = $("#helpStateLine");
-            if (st) { st.textContent = state.help.state === "partial" ? "家人答了一部分，还有几项没答。" : (state.help.state === "answered" ? "家人已经全部答完。" : "已发出，等家人回答…"); }
-          }
-        })
-        .catch(function () { /* 网络抖动就等下一轮 */ });
-    }, 4000);
-  }
-
-  /* 动作三：听回读确认 —— 逐项播报来源与内容，本人点头才写入 */
-  function pendingReply() {
-    if (!state.help) { return null; }
-    var pend = pendingList();
-    for (var i = 0; i < pend.length; i++) {
-      var r = state.help.replies[pend[i].key];
-      if (r) { return { p: pend[i], reply: r }; }
-    }
-    return null;
-  }
-
-  function confirmReply(key, value, from) {
-    var f = fieldByKey(key);
-    if (!f) { return; }
-    var v = value;
-    if (f.type === "radio") {
-      var hit = (f.options || []).filter(function (o) { return o.label === value || o.value === value; })[0];
-      if (hit) { v = hit.value; }
-    }
-    var problem = Minglu.validateField(f, v);
-    if (problem) {
-      $("#fieldAlert").innerHTML = '<div class="alert alert-err" role="alert">家人说的答案和这张表的要求对不上：' +
-        Minglu.escapeHtml(problem) + "。先没有写进去，建议再问一次，或到窗口问工作人员。</div>";
-      speakNow("这个答案和原表要求对不上，我没有写进去。建议再问一次，或者问工作人员。");
-      return;
-    }
-    state.lastApplied = { key: key, prev: state.answers[key], label: f.label, value: v, from: from };
-    state.answers[key] = v;
-    state.pending = pendingList().filter(function (p) { return p.key !== key; });
-    if (state.help && state.help.replies) { delete state.help.replies[key]; }
-    updatePendingChip();
-    renderHelpPanel();
-    $("#fieldAlert").innerHTML = '<div class="alert alert-ok" role="status">已填进去。' +
-      "要改回来，可以在待问清单里点「撤销这次填入」。</div>";
-    speakNow("已填进去：" + displayValue(f, v) + "。");
-  }
-
-  function renderHelpStatus() {
-    var box = $("#helpStatus");
-    if (!box) { return; }
-    var help = state.help;
-    if (!help || !help.code) { box.innerHTML = ""; return; }
-    var link = location.origin + siteBase() + "/help/?c=" + encodeURIComponent(help.code);
-    var stText = help.state === "answered" ? "家人已经全部答完。" :
-      (help.state === "partial" ? "家人答了一部分，还有几项没答。" : "已发出，等家人回答…");
-    var html = '<div class="help-card help-card-sent">' +
-      "<h2>求助卡已发出：" + Minglu.escapeHtml(help.code) + "</h2>" +
-      '<p class="cap">把下面的链接发给家人（微信、短信都可以）。家人打开就能逐项回答。' +
-      "卡里只有这 " + pendingList().length + " 项问题和原表要求，没有别的已填内容，也不会发证件号、手机号或照片。</p>" +
-      '<div class="help-link-row"><input type="text" readonly value="' + Minglu.escapeHtml(link) + '" id="helpLink" aria-label="求助卡链接">' +
-      '<button type="button" class="btn secondary" id="copyHelpLink">复制链接</button>' +
-      '<a class="btn ghost" href="' + Minglu.escapeHtml(link) + '" target="_blank" rel="noopener">打开看看</a></div>' +
-      '<p class="help-state" id="helpStateLine">' + stText + "（这张卡 24 小时后自动失效）</p></div>";
-    box.innerHTML = html;
-    var copyBtn = $("#copyHelpLink");
-    if (copyBtn) {
-      copyBtn.addEventListener("click", function () {
-        var inp = $("#helpLink");
-        if (!inp) { return; }
-        inp.select();
-        try { document.execCommand("copy"); copyBtn.textContent = "已复制"; } catch (e) {}
-        if (navigator.clipboard) { navigator.clipboard.writeText(inp.value).catch(function () {}); }
-        speakNow("链接已复制，可以发给家人。");
-      });
-    }
-
-    var pr = pendingReply();
-    if (pr) {
-      var shown = displayValue(fieldByKey(pr.p.key), pr.reply.value);
-      box.insertAdjacentHTML("beforeend",
-        '<div class="readback" role="group" aria-label="回读家人回答">' +
-        '<span class="who">' + Minglu.escapeHtml(pr.reply.from || "家人") + "说</span>" +
-        '<p class="val">' + Minglu.escapeHtml(shown) + "</p>" +
-        '<p class="ask">这一项是「' + Minglu.escapeHtml(pr.p.label) + "」。要填这一项吗？</p>" +
-        '<div class="btns">' +
-        '<button type="button" class="btn" id="rbOk">填进去</button>' +
-        '<button type="button" class="btn secondary" id="rbAgain">再听一次</button>' +
-        '<button type="button" class="btn ghost" id="rbNo">先不填</button>' +
-        "</div></div>");
-      speakNow((pr.reply.from || "家人") + "说：" + shown + "。这一项是" + pr.p.label + "，要填这一项吗？");
-      $("#rbOk").addEventListener("click", function () { confirmReply(pr.p.key, pr.reply.value, pr.reply.from); });
-      $("#rbAgain").addEventListener("click", function () {
-        speakNow((pr.reply.from || "家人") + "说：" + shown + "。这一项是" + pr.p.label + "，要填这一项吗？");
-      });
-      $("#rbNo").addEventListener("click", function () {
-        delete state.help.replies[pr.p.key];
-        state.help.skipped = state.help.skipped || {};
-        state.help.skipped[pr.p.key] = true;
-        renderHelpPanel();
-        speakNow("好，这项先不填。可以再问一次，或者到窗口问工作人员。");
-      });
-    }
-  }
-
-  function renderHelpPanel() {
-    var area = $("#helpArea");
-    if (!area) { return; }
-    var pend = pendingList();
-    var help = state.help;
-    if (!pend.length && !(help && help.code) && !state.lastApplied) {
-      area.hidden = true;
-      area.innerHTML = "";
-      return;
-    }
-    area.hidden = false;
-    var html = "";
-    if (state.lastApplied) {
-      var la = state.lastApplied;
-      html += '<div class="help-card help-card-sent">' +
-        '<p class="cap" style="margin:0">已按' + Minglu.escapeHtml(la.from || "家人") + "的回答填入「" +
-        Minglu.escapeHtml(la.label) + "」。如果填错了，可以撤销：</p>" +
-        '<div class="btn-row" style="margin-top:10px"><button type="button" class="btn ghost" id="undoApply">撤销这次填入</button>' +
-        '<button type="button" class="btn ghost" id="keepApply">保留，知道了</button></div></div>';
-    }
-    if (pend.length) {
-      html += '<div class="help-card"><h2>还有 ' + pend.length + " 项等问清</h2>" +
-        '<p class="cap">这些是你点了「先放着」的项。能填的都已经填完，剩下的可以一次打包问家人，不用自己记住问什么。</p><ul>';
-      pend.forEach(function (p) {
-        var f = fieldByKey(p.key) || {};
-        var hasReply = help && help.replies && help.replies[p.key];
-        html += "<li>" + Minglu.escapeHtml(p.label) + (f.required ? ' <span class="req-star">*</span>' : "") +
-          '<span class="tag-pending">待问</span>' +
-          (hasReply ? ' <span class="done-flag">· 家人已答，等你确认</span>' : "") +
-          ' <button type="button" class="btn ghost btn-sm" data-goto="' + Minglu.escapeHtml(p.key) +
-          '">回去自己填</button></li>';
-      });
-      html += "</ul>";
-      if (!help || !help.code) {
-        html += '<div class="btn-row" style="margin-top:0"><button type="button" class="btn btn-lg" id="packAsk">打包问家人（' +
-          pend.length + " 项一起问）</button></div>";
-      }
-      html += "</div>";
-    }
-    html += '<div id="helpStatus"></div>';
-    area.innerHTML = html;
-
-    var pk = $("#packAsk");
-    if (pk) { pk.addEventListener("click", packAsk); }
-    Array.prototype.forEach.call(area.querySelectorAll("[data-goto]"), function (b) {
-      b.addEventListener("click", function () {
-        var key = b.getAttribute("data-goto");
-        var i = state.fields.findIndex(function (f) { return f.key === key; });
-        if (i >= 0) { state.idx = i; renderField(); goStep(2); }
-      });
-    });
-    var undo = $("#undoApply");
-    if (undo) {
-      undo.addEventListener("click", function () {
-        var la2 = state.lastApplied;
-        if (!la2) { return; }
-        if (la2.prev == null || la2.prev === "") { delete state.answers[la2.key]; }
-        else { state.answers[la2.key] = la2.prev; }
-        var f2 = fieldByKey(la2.key);
-        if (f2 && !isPending(la2.key)) {
-          pendingList().push({ key: f2.key, label: f2.label, help: f2.help || "", type: f2.type, options: (f2.options || []).map(function (o) { return o.label; }) });
-        }
-        state.lastApplied = null;
-        updatePendingChip();
-        renderHelpPanel();
-        speakNow("已经撤销，这一项又变回待问了。");
-      });
-    }
-    var keep = $("#keepApply");
-    if (keep) {
-      keep.addEventListener("click", function () {
-        state.lastApplied = null;
-        renderHelpPanel();
-      });
-    }
-    renderHelpStatus();
-  }
-
   /* ---------- 快捷键 ---------- */
   document.addEventListener("keydown", function (e) {
     if (!e.altKey) { return; }
@@ -1343,31 +985,22 @@
     else if (k === "p") { e.preventDefault(); if ($("#panel-2").hidden === false) { $("#prevField").click(); } }
     else if (k === "a") { e.preventDefault(); if ($("#panel-2").hidden === false) { $("#aiExplain").click(); } }
     else if (k === "r") { e.preventDefault(); if ($("#panel-2").hidden === false) { $("#readLocal").click(); } }
-    else if (k === "d") { e.preventDefault(); if ($("#panel-2").hidden === false) { deferCurrent(); } }
   });
 
   /* ---------- 步骤 4：整表查错 ---------- */
   function getValueByKey(key) { return state.answers[key]; }
 
   $("#doCheck").addEventListener("click", function () {
-    var problems = Minglu.checkAll(state.fields, getValueByKey).filter(function (p) {
-      return !isPending(p.key); // 待问项不算「漏填」，由求助卡负责
-    });
+    var problems = Minglu.checkAll(state.fields, getValueByKey);
     var uncertain = state.fields.filter(function (f) { return f.uncertain; });
-    var waiting = pendingList();
-    var waitNote = waiting.length
-      ? '<div class="alert alert-info">还有 ' + waiting.length + " 项在等问清（" +
-        waiting.map(function (p) { return Minglu.escapeHtml(p.label); }).join("、") +
-        "）。可以继续核对其它项，这些项在提交前必须处理完。</div>"
-      : "";
     if (problems.length === 0) {
-      $("#checkResult").innerHTML = waitNote +
+      $("#checkResult").innerHTML =
         '<div class="big-result ok"><div class="num">全部通过</div>' +
         '<div class="cap">共检查 ' + state.fields.length + " 项，没有发现问题。" +
         (uncertain.length ? "有 " + uncertain.length + " 项标为「待确认」，请在提交前自己再确认一遍。" : "") +
         "</div></div>";
-      $("#toReview").disabled = waiting.length > 0;
-      Minglu.speak("检查完成，全部通过。" + (waiting.length ? "还有 " + waiting.length + " 项在等问清，处理完才能提交。" : ""));
+      $("#toReview").disabled = false;
+      Minglu.speak("检查完成，全部通过。" + (uncertain.length ? "有 " + uncertain.length + " 项需要你自己确认。" : ""));
     } else {
       var html = '<div class="alert alert-err" role="alert">发现 ' + problems.length +
         " 处需要修改，点任意一条可以直接跳回去改：</div><ul class='check-list'>";
@@ -1419,14 +1052,6 @@
   }
 
   $("#finalSubmit").addEventListener("click", function () {
-    if (pendingList().length) {
-      $("#submitStatus").innerHTML = '<div class="alert alert-err" role="alert">还有 ' +
-        pendingList().length + " 项在等问清，处理完才能提交：" +
-        Minglu.escapeHtml(pendingList().map(function (p) { return p.label; }).join("、")) +
-        "。点右上角「待问 N 项」就能回到清单。</div>";
-      Minglu.speak("还有 " + pendingList().length + " 项在等问清，先处理完再提交。");
-      return;
-    }
     var problems = Minglu.checkAll(state.fields, getValueByKey);
     if (problems.length > 0) {
       $("#submitStatus").innerHTML = '<div class="alert alert-err" role="alert">还有 ' +
