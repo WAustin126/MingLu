@@ -923,3 +923,31 @@ dialog.info-dialog::backdrop { background: var(--scrim); }
 }
 .sim-list li.done { color: var(--muted); }
 .sim-foot { margin: 12px 0 0; font-size: .9rem; }
+
+/* ============================================================
+   表单库批量发布 / 批量下架（2026-12 追加；色值走 :root 变量）
+   ============================================================ */
+.lib-batch {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  margin: 14px 0 6px;
+}
+.lib-batch-count { font-weight: 700; color: var(--green); }
+.lib-batch-note { margin: 0 0 12px; }
+.lib-check-col { width: 44px; text-align: center; }
+.lib-check-col input {
+  width: 20px; height: 20px;
+  accent-color: var(--green);
+  cursor: pointer;
+}
+.lib-batch-result { margin: 12px 0; }
+.lib-batch-result:empty { display: none; }
+.lib-result-list { list-style: none; padding: 0; margin: 8px 0 0; }
+.lib-result-list li {
+  padding: 10px 14px; margin-bottom: 8px;
+  border: 1px solid var(--line); border-radius: 10px;
+  background: var(--paper); font-size: .92rem;
+}
+.lib-result-list li b { margin-right: 6px; }
+.lib-result-ok { border-left: 4px solid var(--green); }
+.lib-result-fail { border-left: 4px solid var(--error); background: var(--error-bg); }
+.lib-result-skip { border-left: 4px solid var(--muted); background: var(--soft); color: var(--muted); }

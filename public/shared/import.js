@@ -333,6 +333,14 @@
       body: JSON.stringify({ id: id })
     }).then(function (r) { if (!r.ok) { throw new Error("HTTP " + r.status); } return r.json(); });
   };
+  /* 批量发布 / 批量下架：一次请求处理多张（2026-12） */
+  Import.libraryBatch = function (ids, published) {
+    return fetch("../api/library/batch", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids: ids, published: !!published })
+    }).then(function (r) { if (!r.ok) { throw new Error("HTTP " + r.status); } return r.json(); });
+  };
 
   Import.getPublished = function () {
     try {

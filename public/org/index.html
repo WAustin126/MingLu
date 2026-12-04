@@ -118,10 +118,19 @@
         <div class="cell"><span class="n" id="libStatOff">—</span><span class="l">未发布（张）</span></div>
       </div>
 
+      <div class="lib-batch" id="libBatchBar">
+        <span class="lib-batch-count" id="libBatchCount">已选 0 张</span>
+        <button type="button" class="btn" id="libBatchPublish" disabled>批量检查并发布</button>
+        <button type="button" class="btn secondary" id="libBatchUnpublish" disabled>批量下架</button>
+        <button type="button" class="btn ghost" id="libBatchClear" disabled>清除选择</button>
+      </div>
+      <p class="foot-note lib-batch-note">批量发布前会做结构预检（表单名、字段标签、选项），不是完整无障碍扫描；完整诊断仍以每张表的报告为准。</p>
+
       <div class="lib-table-scroll">
         <table class="data-table">
           <thead>
             <tr>
+              <th scope="col" class="lib-check-col"><input type="checkbox" id="libCheckAll" aria-label="全选表单"></th>
               <th scope="col">表单</th>
               <th scope="col">字段项数</th>
               <th scope="col">必填项数</th>
@@ -133,6 +142,8 @@
           <tbody id="benchLibBody"></tbody>
         </table>
       </div>
+
+      <div class="lib-batch-result" id="libBatchResult" aria-live="polite"></div>
 
       <p class="foot-note lib-empty" id="benchLibEmpty" hidden>表单库还是空的：在「完成发布」里发布一张表，就会出现在这里。</p>
 
@@ -1552,6 +1563,7 @@
   /* ---------- 表单库管理：列表 / 查看预览 / 下架与重新发布 / 删除（2026-12） ---------- */
   var libById = {};
   var libPendingId = null;
+  var libSelected = {};
 
   function fmtTime(iso) {
     if (!iso) { return "—"; }
@@ -1594,6 +1606,8 @@
       var when = f.published ? fmtTime(f.updated_at) : "—";
       var tr = document.createElement("tr");
       tr.innerHTML =
+        "<td class='lib-check-col'><input type='checkbox' class='lib-check' data-libcheck='" +
+          esc(f.id) + "' aria-label='选择《" + esc(f.title) + "》'></td>" +
         "<td class='lib-name'>《" + esc(f.title) + "》</td>" +
         "<td>" + flds.length + " 项</td>" +
         "<td>" + req + " 项</td>" +
@@ -1606,7 +1620,9 @@
         "</div></td>";
       body.appendChild(tr);
     });
+    libSelected = {};
     setLibStats(forms);
+    updateBatchBar();
   }
   function refreshLibrary() {
     return MingluImport.getLibrary().then(function (lib) {
@@ -1729,6 +1745,177 @@
   }
   var benchLi = document.querySelector('.stepbar li[data-step="0"]');
   if (benchLi) { benchLi.addEventListener("click", function () { goStep(0); }); }
+
+  /* ---------- 表单库：批量选择 / 批量检查并发布 / 批量下架（2026-12） ---------- */
+  function selectedIds() {
+    return Object.keys(libSelected).filter(function (id) { return libSelected[id]; });
+  }
+  function updateBatchBar() {
+    var ids = selectedIds();
+    var n = ids.length;
+    var pub = $("#libBatchPublish"), unpub = $("#libBatchUnpublish");
+    var clr = $("#libBatchClear"), cnt = $("#libBatchCount");
+    if (cnt) { cnt.textContent = "已选 " + n + " 张"; }
+    if (pub) { pub.disabled = n === 0; }
+    if (unpub) { unpub.disabled = n === 0; }
+    if (clr) { clr.disabled = n === 0; }
+    var all = document.getElementById("libCheckAll");
+    if (all) {
+      var total = document.querySelectorAll("#benchLibBody .lib-check").length;
+      all.checked = n > 0 && n === total;
+      all.indeterminate = n > 0 && n < total;
+    }
+  }
+  /* 发布前的结构预检：只查“读屏读不出来/填不了”的结构问题，不替代完整无障碍扫描 */
+  function precheckSchema(schema) {
+    var issues = [];
+    if (!schema || !schema.form || !String(schema.form.title || "").trim()) {
+      issues.push({ level: "error", text: "缺少表单名称" });
+    }
+    var flds = (schema && schema.fields) || [];
+    if (!flds.length) { issues.push({ level: "error", text: "没有字段" }); }
+    var seenKey = {}, seenLabel = {};
+    flds.forEach(function (f, i) {
+      var lab = String(f.label || "").trim();
+      if (!lab) {
+        issues.push({ level: "error", text: "第 " + (i + 1) + " 项没有标签" });
+      } else {
+        if (seenLabel[lab]) { issues.push({ level: "warn", text: "字段标签重复：" + lab }); }
+        seenLabel[lab] = 1;
+      }
+      var key = String(f.key || "");
+      if (key) {
+        if (seenKey[key]) { issues.push({ level: "warn", text: "字段标识重复：" + key }); }
+        seenKey[key] = 1;
+      }
+      if ((f.type === "radio" || f.type === "checkbox") && (!f.options || !f.options.length)) {
+        issues.push({ level: "error", text: "「" + (lab || "未命名字段") + "」没有选项" });
+      }
+    });
+    return issues;
+  }
+  function libBatchResultHtml(summary, rows) {
+    var box = $("#libBatchResult");
+    if (!box) { return; }
+    var html = '<div class="alert alert-info">' + esc(summary) + "</div>";
+    if (rows && rows.length) {
+      html += '<ul class="lib-result-list">';
+      rows.forEach(function (r) {
+        html += "<li class='lib-result-" + r.status + "'><b>《" + esc(r.title) + "》</b>" + esc(r.text) + "</li>";
+      });
+      html += "</ul>";
+    }
+    box.innerHTML = html;
+  }
+  function setBatchBusy(on) {
+    ["libBatchPublish", "libBatchUnpublish", "libBatchClear"].forEach(function (id) {
+      var b = document.getElementById(id);
+      if (b) { b.disabled = on || selectedIds().length === 0; }
+    });
+  }
+
+  var libCheckAll = $("#libCheckAll");
+  if (libCheckAll) {
+    libCheckAll.addEventListener("change", function () {
+      libSelected = {};
+      Array.prototype.forEach.call(document.querySelectorAll("#benchLibBody .lib-check"), function (cb) {
+        cb.checked = libCheckAll.checked;
+        libSelected[cb.getAttribute("data-libcheck")] = libCheckAll.checked;
+      });
+      updateBatchBar();
+    });
+  }
+  var libBodyEl2 = document.getElementById("benchLibBody");
+  if (libBodyEl2) {
+    libBodyEl2.addEventListener("change", function (ev) {
+      var cb = ev.target && ev.target.closest ? ev.target.closest("[data-libcheck]") : null;
+      if (!cb) { return; }
+      libSelected[cb.getAttribute("data-libcheck")] = cb.checked;
+      updateBatchBar();
+    });
+  }
+  var libBatchClear = $("#libBatchClear");
+  if (libBatchClear) {
+    libBatchClear.addEventListener("click", function () {
+      libSelected = {};
+      Array.prototype.forEach.call(document.querySelectorAll("#benchLibBody .lib-check"), function (cb) { cb.checked = false; });
+      updateBatchBar();
+    });
+  }
+
+  var libBatchPublish = $("#libBatchPublish");
+  if (libBatchPublish) {
+    libBatchPublish.addEventListener("click", function () {
+      var ids = selectedIds();
+      if (!ids.length) { return; }
+      var targets = ids.map(function (id) { return libById[id]; }).filter(Boolean);
+      var rows = [], toPublish = [];
+      var already = 0, failed = 0, warned = 0;
+      targets.forEach(function (f) {
+        if (f.published) {
+          already++;
+          rows.push({ title: f.title, status: "skip", text: "已是发布状态，跳过。" });
+          return;
+        }
+        var issues = precheckSchema(f.schema);
+        var errors = issues.filter(function (x) { return x.level === "error"; });
+        var warns = issues.filter(function (x) { return x.level === "warn"; });
+        if (errors.length) {
+          failed++;
+          rows.push({ title: f.title, status: "fail", text: "未发布：" +
+            errors.map(function (x) { return x.text; }).join("；") + "。" });
+          return;
+        }
+        toPublish.push(f.id);
+        if (warns.length) { warned++; }
+        rows.push({ title: f.title, status: "ok", text: warns.length
+          ? "已发布，但有结构提醒：" + warns.map(function (x) { return x.text; }).join("；") + "。"
+          : "已发布。" });
+      });
+      if (!toPublish.length) {
+        libBatchResultHtml("已选 " + targets.length + " 张：没有需要发布的新表（已发布 " + already +
+          " 张，未通过 " + failed + " 张）。", rows);
+        return;
+      }
+      setBatchBusy(true);
+      MingluImport.libraryBatch(toPublish, true).then(function (r) {
+        libBatchResultHtml("已选 " + targets.length + " 张：发布成功 " + (r.updated || 0) +
+          " 张，跳过 " + already + " 张（已发布），未通过 " + failed + " 张" +
+          (warned ? "，另有 " + warned + " 张带结构提醒" : "") + "。", rows);
+        refreshLibrary();
+        updateBatchBar();
+      }).catch(function () {
+        libBatchResultHtml("批量发布失败：服务端没有响应。选中的表没有被改动，可以稍后重试。", rows);
+      }).then(function () { setBatchBusy(false); });
+    });
+  }
+
+  var libBatchUnpublish = $("#libBatchUnpublish");
+  if (libBatchUnpublish) {
+    libBatchUnpublish.addEventListener("click", function () {
+      var ids = selectedIds();
+      if (!ids.length) { return; }
+      var targets = ids.map(function (id) { return libById[id]; }).filter(Boolean);
+      var pubIds = targets.filter(function (f) { return f.published; }).map(function (f) { return f.id; });
+      var rows = targets.map(function (f) {
+        return { title: f.title, status: f.published ? "ok" : "skip",
+          text: f.published ? "已下架，个人端选不到。" : "本来就未发布，跳过。" };
+      });
+      if (!pubIds.length) {
+        libBatchResultHtml("已选 " + targets.length + " 张：没有需要下架的表。", rows);
+        return;
+      }
+      setBatchBusy(true);
+      MingluImport.libraryBatch(pubIds, false).then(function (r) {
+        libBatchResultHtml("已选 " + targets.length + " 张：下架成功 " + (r.updated || 0) +
+          " 张，跳过 " + (targets.length - pubIds.length) + " 张（本来就未发布）。", rows);
+        refreshLibrary();
+        updateBatchBar();
+      }).catch(function () {
+        libBatchResultHtml("批量下架失败：服务端没有响应。选中的表没有被改动，可以稍后重试。", rows);
+      }).then(function () { setBatchBusy(false); });
+    });
+  }
 
   /* ---------- 启动 ---------- */
   goStep(0);
