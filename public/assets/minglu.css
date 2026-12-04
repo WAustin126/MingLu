@@ -20,6 +20,9 @@
   --error-bg: #fff3f0;
   --ok-bg: #eaf1e7;
   --focus: #145fca;
+  --error-strong: #8a0000;
+  --warn-strong: #8a6d1d;
+  --green-deep: #0e4536;
   --radius: 20px;
 }
 
@@ -494,3 +497,214 @@ table.plain th { background: var(--soft); color: var(--green); }
   .entry-main { padding: 40px 20px 32px; }
   .login-wrap { padding: 32px 20px 48px; }
 }
+
+/* ===== 以下两块由 org/index.html 的内联样式迁入（2026-12） ===== */
+  /* 本页新增块：三数卡、影响分组、待确认、字段模型。只在本页生效，不改共享样式。 */
+  .stat3 { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin:18px 0; }
+  .stat3 .cell { border:2px solid var(--line); border-radius:10px; padding:14px 16px; background:var(--paper); }
+  .stat3 .n { display:block; font-size:34px; font-weight:800; line-height:1.15; }
+  .stat3 .l { display:block; font-size:.92em; color:var(--muted); }
+  .stat3 .cell.sev .n { color:var(--error-strong); }
+  .stat4 { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin:18px 0; }
+  .stat4 .cell { border:2px solid var(--line); border-radius:10px; padding:14px 16px; background:var(--paper); }
+  .stat4 .n { display:block; font-size:34px; font-weight:800; line-height:1.15; }
+  .stat4 .l { display:block; font-size:.92em; color:var(--muted); }
+  .bench-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:14px; margin:14px 0; }
+  .bench-card { border:2px solid var(--line); border-radius:10px; padding:16px 18px; background:var(--paper); }
+  .bench-card h3 { margin:0 0 6px; font-size:1.05em; }
+  .bench-card p { margin:0 0 12px; color:var(--muted); }
+  .stepbar li[data-step="0"] { cursor:pointer; }
+  @media (max-width:760px){ .stat4{grid-template-columns:repeat(2,1fr);} .bench-grid{grid-template-columns:1fr;} }
+  .stat3 .cell.pend .n { color:var(--warn-strong); }
+  .grp { margin:22px 0; }
+  .grp > h2 { font-size:1.06em; margin:0 0 4px; }
+  .grp > .gdesc { font-size:.9em; color:var(--muted); margin:0 0 10px; }
+  .issue .head { display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:12px 14px; border-bottom:1px solid var(--line); }
+  .issue .head .loc { font-size:.86em; color:var(--muted); }
+  .issue .body { padding:12px 14px; }
+  .issue .body dl { margin:0; }
+  .issue .body dt { font-weight:700; margin-top:8px; font-size:.9em; }
+  .issue .body dd { margin:2px 0 0; font-size:.94em; }
+  .issue .body code { font-size:.86em; word-break:break-all; }
+  .pend-box { border:2px dashed var(--line); border-radius:10px; margin-top:10px; }
+  .pend-box .acts { display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; }
+  .pend-box .acts .btn { min-height:44px; }
+  .model { border:2px solid var(--line); border-radius:10px; padding:14px 16px; margin:14px 0; background:var(--paper); }
+  .model .kv { display:flex; gap:22px; flex-wrap:wrap; font-size:.95em; }
+  .model .kv b { font-size:1.15em; }
+  .gate { margin:12px 0; }
+  .foot-note { font-size:.88em; color:var(--muted); }
+
+/* ============================================================
+   机构端左侧功能栏外壳（2026-12 追加；既有规则一律未动）
+   色值全部走 :root 变量；本段不含任何内联样式
+   ============================================================ */
+
+.org-app {
+  display: grid;
+  grid-template-columns: 268px minmax(0, 1fr);
+  min-height: 100vh;
+  background: var(--bg);
+}
+
+/* ---------- 左侧功能栏 ---------- */
+.side {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100vh;
+  background: var(--green);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  padding: 26px 16px 22px;
+}
+.side-brand { display: flex; align-items: center; gap: 12px; padding: 0 10px 30px; }
+.side-mark {
+  width: 52px; height: 52px; flex: 0 0 auto;
+  background: var(--paper); color: var(--green);
+  border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.6rem; font-weight: 900; line-height: 1;
+}
+.side-name { display: flex; flex-direction: column; line-height: 1.3; }
+.side-name strong { font-size: 1.28rem; letter-spacing: .06em; }
+.side-name small { font-size: .85rem; color: var(--accent); }
+
+.side-nav { display: flex; flex-direction: column; gap: 4px; }
+.side-nav a {
+  display: flex; align-items: center; gap: 10px;
+  min-height: 54px; padding: 0 14px;
+  border-radius: 10px;
+  color: var(--wash);
+  text-decoration: none;
+  font-size: 1.02rem;
+  border-left: 4px solid transparent;
+}
+.side-nav a:hover, .side-nav a:focus-visible {
+  background: rgba(255, 255, 255, .10);
+  color: #fff;
+}
+.side-nav a:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.side-nav a.active {
+  background: var(--green-hover);
+  border-left-color: var(--accent);
+  color: #fff;
+  font-weight: 800;
+}
+.side-nav .badge {
+  margin-left: auto;
+  background: var(--accent); color: var(--green-deep);
+  font-size: .85rem; font-weight: 800;
+  min-width: 26px; padding: 2px 8px; border-radius: 999px;
+  text-align: center;
+}
+.side-nav .badge.new { font-size: .78rem; padding: 2px 9px; }
+.side-logout {
+  margin-top: auto;
+  display: flex; align-items: center;
+  min-height: 50px; padding: 0 14px;
+  border-radius: 10px;
+  color: var(--wash);
+  text-decoration: none;
+  font-size: 1rem;
+}
+.side-logout:hover, .side-logout:focus-visible { background: rgba(255, 255, 255, .10); color: #fff; }
+
+/* ---------- 右侧内容区 ---------- */
+.workspace { padding: 40px 44px 64px; min-width: 0; }
+.view { max-width: 1080px; }
+.view[hidden] { display: none; }
+.view-title { font-size: 2rem; font-weight: 900; margin: 0 0 8px; }
+.view-head { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.view-aside { color: var(--muted); font-size: .98rem; }
+.view-desc { color: var(--muted); margin: 0 0 22px; }
+.view-note { color: var(--muted); font-size: .9rem; margin: 0 0 8px; }
+.view-h2 { font-size: 1.1rem; margin: 28px 0 12px; }
+.empty-state {
+  border: 2px dashed var(--line);
+  border-radius: var(--radius);
+  padding: 28px;
+  color: var(--muted);
+  background: var(--soft);
+}
+
+/* 总览：三张数据卡 + 两个入口卡 */
+.stat3 .cell { background: var(--paper); }
+.entry-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 8px; }
+.entry-tile {
+  display: flex; flex-direction: column; gap: 8px;
+  text-align: left;
+  font: inherit;
+  padding: 22px 24px;
+  background: var(--paper);
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.entry-tile:hover, .entry-tile:focus-visible { border-color: var(--green); background: var(--wash); }
+.entry-tile:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.entry-tile-title { font-size: 1.18rem; font-weight: 900; color: var(--ink); }
+.entry-tile-desc { color: var(--muted); font-size: .95rem; line-height: 1.7; }
+
+/* 表格发布：原有步骤条与状态行 */
+.stepbar li[data-step="0"] { display: none; }
+.publish-status { margin: 14px 0 4px; }
+.publish-status .view-note:empty { display: none; }
+
+@media (max-width: 980px) {
+  .org-app { grid-template-columns: 96px minmax(0, 1fr); }
+  .side { padding: 20px 10px; }
+  .side-name, .side-nav a .badge, .side-logout { display: none; }
+  .side-nav a { justify-content: center; padding: 0 8px; font-size: .8rem; text-align: center; }
+  .workspace { padding: 28px 20px 48px; }
+  .entry-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+  .org-app { grid-template-columns: 1fr; }
+  .side { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .side-brand { padding: 0 8px 0 0; }
+  .side-nav { flex-direction: row; overflow-x: auto; }
+  .side-nav a { min-height: 46px; white-space: nowrap; }
+}
+
+/* ===== 原内联样式迁入（2026-12）：作用域工具类 ===== */
+.org-app .u-1 { font-size:1.05em;margin-top:0 }
+.org-app .u-2 { margin-top:0 }
+.org-app .u-3 { cursor:pointer }
+.org-app .u-4 { margin-top:8px }
+.org-app .u-5 { margin-top:12px }
+.org-app .u-6 { margin-top:10px }
+.org-app .u-7 { width:100%;font-family:monospace;font-size:.85em;padding:10px }
+.org-app .u-8 { margin-top:10px;min-height:44px }
+.org-app .u-9 { margin-top:16px;border-top:1px dashed #c9cdc4;padding-top:12px }
+.org-app .u-10 { margin-top:16px }
+.org-app .u-11 { font-size:1.02em;margin:0 0 8px }
+.org-app .u-12 { margin:8px 0 0 }
+.org-app .u-13 { font-size:1.05em }
+.org-app .u-14 { font-size:1.02em;margin-top:0 }
+.org-app .u-15 { margin-top:18px }
+.org-app .u-16 { display:grid;grid-template-columns:1fr 1fr;gap:14px }
+.org-app .u-17 { margin:0 0 6px }
+.org-app .u-18 { width:100%;height:420px;border:2px solid var(--line);border-radius:10px;background:#fff }
+.org-app .u-19 { margin-top:14px }
+.org-app .u-20 { margin:0;padding-left:1.2em;font-size:.94em;line-height:1.9 }
+.org-app .u-21 { color:#8a0000 }
+.org-app .u-22 { margin-bottom:12px }
+.org-app .u-23 { cursor:default }
+.org-app .u-24 { flex:1 }
+.org-app .u-25 { margin:6px 0 0;font-size:.94em }
+.org-app .u-26 { margin:0 }
+
+/* 内容区顶部工具条（原页眉迁入，2026-12） */
+.work-top {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  justify-content: flex-end;
+  padding-bottom: 18px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.tool-btn.warn { color: var(--warn-strong); }
+
+/* 内容区显式底色（全局规范：右侧内容区 #F6F7F2） */
+.workspace { background: var(--bg); }

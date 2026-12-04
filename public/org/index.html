@@ -5,118 +5,89 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>机构侧工作台 · 明路</title>
 <link rel="stylesheet" href="../assets/minglu.css">
-<style>
-  /* 本页新增块：三数卡、影响分组、待确认、字段模型。只在本页生效，不改共享样式。 */
-  .stat3 { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin:18px 0; }
-  .stat3 .cell { border:2px solid var(--line); border-radius:10px; padding:14px 16px; background:#fff; }
-  .stat3 .n { display:block; font-size:34px; font-weight:800; line-height:1.15; }
-  .stat3 .l { display:block; font-size:.92em; color:var(--ink-2); }
-  .stat3 .cell.sev .n { color:#8a0000; }
-  .stat4 { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin:18px 0; }
-  .stat4 .cell { border:2px solid var(--line); border-radius:10px; padding:14px 16px; background:#fff; }
-  .stat4 .n { display:block; font-size:34px; font-weight:800; line-height:1.15; }
-  .stat4 .l { display:block; font-size:.92em; color:var(--ink-2); }
-  .bench-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:14px; margin:14px 0; }
-  .bench-card { border:2px solid var(--line); border-radius:10px; padding:16px 18px; background:#fff; }
-  .bench-card h3 { margin:0 0 6px; font-size:1.05em; }
-  .bench-card p { margin:0 0 12px; color:var(--ink-2); }
-  .stepbar li[data-step="0"] { cursor:pointer; }
-  @media (max-width:760px){ .stat4{grid-template-columns:repeat(2,1fr);} .bench-grid{grid-template-columns:1fr;} }
-  .stat3 .cell.pend .n { color:#8a6d1d; }
-  .grp { margin:22px 0; }
-  .grp > h2 { font-size:1.06em; margin:0 0 4px; }
-  .grp > .gdesc { font-size:.9em; color:var(--ink-2); margin:0 0 10px; }
-  .issue .head { display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:12px 14px; border-bottom:1px solid var(--line); }
-  .issue .head .loc { font-size:.86em; color:var(--ink-2); }
-  .issue .body { padding:12px 14px; }
-  .issue .body dl { margin:0; }
-  .issue .body dt { font-weight:700; margin-top:8px; font-size:.9em; }
-  .issue .body dd { margin:2px 0 0; font-size:.94em; }
-  .issue .body code { font-size:.86em; word-break:break-all; }
-  .pend-box { border:2px dashed var(--line); border-radius:10px; margin-top:10px; }
-  .pend-box .acts { display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; }
-  .pend-box .acts .btn { min-height:44px; }
-  .model { border:2px solid var(--line); border-radius:10px; padding:14px 16px; margin:14px 0; background:#fff; }
-  .model .kv { display:flex; gap:22px; flex-wrap:wrap; font-size:.95em; }
-  .model .kv b { font-size:1.15em; }
-  .gate { margin:12px 0; }
-  .foot-note { font-size:.88em; color:var(--ink-2); }
-</style>
 </head>
 <body>
 
-<div class="notice"><span class="notice-dot" aria-hidden="true"></span><strong>演示环境，请勿填写真实个人信息</strong><span>· 机构侧工作台：导入 → 修复 → 发布</span></div>
+<div class="org-app">
 
-<div class="page page-wide">
+  <aside class="side" aria-label="机构端功能栏">
+    <div class="side-brand">
+      <span class="side-mark" aria-hidden="true">路</span>
+      <span class="side-name"><strong>明路</strong><small>机构端</small></span>
+    </div>
 
-  <header class="site-head">
-    <a class="brand" href="../index.html">
-      <span class="brand-mark" aria-hidden="true">明</span>
-      <span><strong>明路</strong><small>机构侧工作台</small></span>
-    </a>
-    <span class="spacer"></span>
-    <div class="toolbox">
+    <nav class="side-nav" aria-label="功能菜单">
+      <a href="#overview" data-view="overview" class="active" aria-current="page">工作台总览</a>
+      <a href="#inbox" data-view="inbox">收件箱<span class="badge" id="inboxBadge">3</span></a>
+      <a href="#publish" data-view="publish">表格发布</a>
+      <a href="#ai" data-view="ai">AI 辅助发布<span class="badge new">新</span></a>
+      <a href="#library" data-view="library">表单库</a>
+      <a href="#notice" data-view="notice">公告栏</a>
+      <a href="#stats" data-view="stats">数据统计</a>
+    </nav>
+
+    <a class="side-logout" href="../index.html" id="logoutLink">退出登录</a>
+  </aside>
+
+  <main class="workspace" id="main">
+
+    <div class="work-top">
       <span class="tool-btn" id="aiChip" role="status">AI 检测中…</span>
       <a class="tool-btn" href="../settings.html" id="adminLink" hidden>管理配置</a>
       <span class="tlabel">字号</span>
       <button type="button" class="tool-btn" id="fontBtn">标准</button>
-      <a class="tool-btn" href="../index.html">返回首页</a>
     </div>
-  </header>
-
-  <ol class="stepbar" id="stepbar" aria-label="流程步骤">
-    <li data-step="0"><span class="no">⌂</span>工作台总览</li>
-    <li data-step="1"><span class="no">1</span>导入表单</li>
-    <li data-step="3"><span class="no">2</span>修复</li>
-    <li data-step="4"><span class="no">3</span>完成发布</li>
-  </ol>
-
-  <main id="main">
 
     <!-- ================= 工作台总览 ================= -->
-    <section class="step-panel" id="panel-0" aria-labelledby="title-0">
-      <h1 class="step-title" id="title-0" tabindex="-1">工作台总览</h1>
-      <p class="step-desc">机构侧的表单都在这里管：<b>先把表修到无障碍合规，再交付给填表人</b>。下面是当前这张表走完整条流水线的真实状态，点任意一步的按钮就能进去干活。</p>
+    <section class="view" id="panel-0" data-view="overview" aria-labelledby="title-0">
+      <h1 class="view-title" id="title-0" tabindex="-1">工作台总览</h1>
+      <p class="view-desc">机构侧的表单都在这里管：先把表修到无障碍合规，再交付给填表人。</p>
 
-      <div class="stat4" role="group" aria-label="关键数字">
+      <div class="stat3" role="group" aria-label="关键数字">
         <div class="cell"><span class="n" id="benchFields">—</span><span class="l">当前表单字段（项）</span></div>
         <div class="cell"><span class="n" id="benchCats">—</span><span class="l">检出问题类别（类）</span></div>
         <div class="cell"><span class="n" id="benchInst">—</span><span class="l">问题实例（处）</span></div>
-        <div class="cell"><span class="n" id="benchPassed">—</span><span class="l">已通过检查（项）</span></div>
       </div>
-      <p class="foot-note" id="benchDataNote">数字来自内置演示表单的确定性扫描报告（data/issues.json）；导入真实表单后，按结构规则对导入的表出现场报告，修复与发布都作用于导入的表本身。</p>
+      <p class="view-note" id="benchDataNote">数字来自内置演示表单的确定性扫描报告（data/issues.json）；导入真实表单后，按结构规则对导入的表出现场报告。<span id="benchPassed" hidden></span></p>
 
-      <h2 style="margin-top:26px">处理流水线</h2>
-      <div class="bench-grid">
-        <div class="bench-card">
-          <h3>1 · 导入表单</h3>
-          <p id="benchS1">示例、文件、拍照、JSON，四种方式把表读成内容清单。</p>
-          <button type="button" class="btn" data-goto="1">进入导入</button>
-        </div>
-        <div class="bench-card">
-          <h3>2 · 修复（先看问题，再一键修好）</h3>
-          <p id="benchS2">导入后直接看问题清单：能自动修的一键修，拿不准的先请你拍板。</p>
-          <p id="benchS3"></p>
-          <button type="button" class="btn" data-goto="3">进入修复</button>
-        </div>
-        <div class="bench-card">
-          <h3>3 · 完成发布</h3>
-          <p id="benchS4">修复版再扫一遍，清零了才发布到个人端。</p>
-          <button type="button" class="btn" data-goto="4">进入发布</button>
-          <a class="btn secondary" href="../user/index.html" style="margin-left:8px">打开个人端</a>
-        </div>
+      <h2 class="view-h2">常用入口</h2>
+      <div class="entry-grid">
+        <button type="button" class="entry-tile" data-enter="publish">
+          <span class="entry-tile-title">表格发布</span>
+          <span class="entry-tile-desc">导入表单，做无障碍诊断与修复，复检清零后发布给填表用户</span>
+        </button>
+        <button type="button" class="entry-tile" data-enter="library">
+          <span class="entry-tile-title">表单库</span>
+          <span class="entry-tile-desc">发布过的表都在这里：下架、重新发布、删除</span>
+        </button>
       </div>
-
-      <h2 style="margin-top:26px">表单库</h2>
-      <table class="data-table" style="width:100%">
-        <thead><tr><th>表单</th><th>来源</th><th>状态</th><th>操作</th></tr></thead>
-        <tbody id="benchLibBody">
-          <tr id="benchLibDemoRow"><td id="benchLibDemo">演示表单</td><td>内置示例（data/form.schema.json）</td><td id="benchLibDemoState">已完成诊断</td><td>—</td></tr>
-          <tr><td id="benchLibImp">个人端导入的表单</td><td>个人端「打开一张表」</td><td id="benchLibImpState">暂无</td><td>—</td></tr>
-        </tbody>
-      </table>
-      <p class="foot-note">发布过的表都存进服务器表单库，一张都不会被覆盖掉：随时下架、重新发布或删除；个人端打开先从已发布的表里选一张再填。个人端自己导入的表仍只存在当前浏览器里。</p>
     </section>
+
+    <!-- ================= 收件箱 ================= -->
+    <section class="view" data-view="inbox" hidden aria-labelledby="title-inbox">
+      <h1 class="view-title" id="title-inbox" tabindex="-1">收件箱</h1>
+      <p class="view-desc">填表用户提交上来的表单会进入这里办理。当前待办 <span id="inboxCountText">3</span> 条（演示数据）。</p>
+      <div class="empty-state">内容待补充。</div>
+    </section>
+
+    <!-- ================= 表格发布（原有流程整体搬入） ================= -->
+    <section class="view" data-view="publish" hidden aria-labelledby="title-publish">
+      <h1 class="view-title" id="title-publish" tabindex="-1">表格发布</h1>
+      <p class="view-desc">导入表单，做无障碍诊断与修复，复检清零后发布给填表用户。</p>
+
+      <ol class="stepbar" id="stepbar" aria-label="流程步骤">
+        <li data-step="0"><span class="no">⌂</span>工作台总览</li>
+        <li data-step="1"><span class="no">1</span>导入表单</li>
+        <li data-step="3"><span class="no">2</span>修复</li>
+        <li data-step="4"><span class="no">3</span>完成发布</li>
+      </ol>
+
+      <div class="publish-status">
+        <p id="benchS1" class="view-note">示例、文件、拍照、JSON，四种方式把表读成内容清单。</p>
+        <p id="benchS2" class="view-note">导入后直接看问题清单：能自动修的一键修，拿不准的先请你拍板。</p>
+        <p id="benchS3" class="view-note"></p>
+        <p id="benchS4" class="view-note">修复版再扫一遍，清零了才发布到个人端。</p>
+      </div>
 
     <!-- ================= 第 1 步：导入 ================= -->
     <section class="step-panel" id="panel-1" aria-labelledby="title-1">
@@ -124,46 +95,46 @@
       <p class="step-desc">把要检查的表单放进来：示例、文件、拍照都可以。系统会先把表单读成一份<b>内容清单</b>——每一项填什么、是不是必填，都列清楚。<b>没有这份清单，就不往下修，免得漏掉。</b></p>
 
       <div class="card">
-        <h2 style="font-size:1.05em;margin-top:0">导入方式</h2>
-        <div class="btn-row" style="margin-top:0">
+        <h2data class="u-1"-style-class="u-1">导入方式</h2>
+        <div class="btn-row u-2"data-style-class="u-2">
           <button type="button" class="btn" id="loadSample">使用示例表单</button>
-          <label class="btn secondary" for="fileInput" style="cursor:pointer">上传表单文件（.html）</label>
+          <label class="btn secondary u-3" for="fileInput"data-style-class="u-3">上传表单文件（.html）</label>
           <input type="file" id="fileInput" accept=".html,.htm" class="visually-hidden">
-          <label class="btn" for="aiFileInput" style="cursor:pointer">上传照片 / PDF / Word</label>
+          <label class="btn u-3" for="aiFileInput"data-style-class="u-3">上传照片 / PDF / Word</label>
           <input type="file" id="aiFileInput" accept="image/*,.pdf,.docx" class="visually-hidden">
         </div>
-        <p class="foot-note" style="margin-top:8px">纸质表拍照、PDF 电子表、Word 文档都可以，AI 会把里面的填写项读出来。下一步会按读出的结构逐项检查这张表自己（标题、必填、类型、分组、说明），修好后发布的就是这张表。导入成功后自动进入下一步。</p>
-        <details style="margin-top:12px">
+        <p class="foot-note u-4"data-style-class="u-4">纸质表拍照、PDF 电子表、Word 文档都可以，AI 会把里面的填写项读出来。下一步会按读出的结构逐项检查这张表自己（标题、必填、类型、分组、说明），修好后发布的就是这张表。导入成功后自动进入下一步。</p>
+        <detailsdata class="u-5"-style-class="u-5">
           <summary>高级方式（粘贴代码 / 导入千问办公的处理结果）</summary>
-          <div style="margin-top:10px">
-            <textarea id="pasteArea" rows="6" style="width:100%;font-family:monospace;font-size:.85em;padding:10px" placeholder="把表单的 HTML 代码粘贴到这里"></textarea>
-            <button type="button" class="btn secondary" id="loadPaste" style="margin-top:10px;min-height:44px">载入粘贴的内容</button>
+          <divdata class="u-6"-style-class="u-6">
+            <textarea class="u-7" id="pasteArea" rows="6"data-style-class="u-7" placeholder="把表单的 HTML 代码粘贴到这里"></textarea>
+            <button type="button" class="btn secondary u-8" id="loadPaste"data-style-class="u-8">载入粘贴的内容</button>
           </div>
-          <div style="margin-top:16px;border-top:1px dashed #c9cdc4;padding-top:12px">
-            <p class="foot-note" style="margin-top:0">在千问办公别处跑完的 <code>form.schema.json</code> + <code>issues.json</code>，可直接拿回来用，不必重跑全流程。导入认不认，看页面显示的文件名和字段数。</p>
+          <divdata class="u-9"-style-class="u-9">
+            <p class="foot-note u-2"data-style-class="u-2">在千问办公别处跑完的 <code>form.schema.json</code> + <code>issues.json</code>，可直接拿回来用，不必重跑全流程。导入认不认，看页面显示的文件名和字段数。</p>
             <div class="btn-row">
-              <label class="btn secondary" for="schemaInput" style="cursor:pointer">选择 form.schema.json</label>
+              <label class="btn secondary u-3" for="schemaInput"data-style-class="u-3">选择 form.schema.json</label>
               <input type="file" id="schemaInput" accept=".json,application/json" class="visually-hidden">
-              <label class="btn secondary" for="issuesInput" style="cursor:pointer">选择 issues.json（可选）</label>
+              <label class="btn secondary u-3" for="issuesInput"data-style-class="u-3">选择 issues.json（可选）</label>
               <input type="file" id="issuesInput" accept=".json,application/json" class="visually-hidden">
             </div>
-            <button type="button" class="btn" id="applyImport" style="margin-top:12px">导入并设为当前表单</button>
-            <div id="importFileState" class="foot-note" style="margin-top:8px"></div>
+            <button type="button" class="btn u-5" id="applyImport"data-style-class="u-5">导入并设为当前表单</button>
+            <div id="importFileState" class="foot-note u-4"data-style-class="u-4"></div>
           </div>
         </details>
       </div>
 
-      <div id="importResult" aria-live="polite" style="margin-top:16px"></div>
+      <div class="u-10" id="importResult" aria-live="polite"data-style-class="u-10"></div>
 
       <div class="model" id="modelCard" hidden>
-        <h2 style="font-size:1.02em;margin:0 0 8px">这张表的内容清单</h2>
+        <h2data class="u-11"-style-class="u-11">这张表的内容清单</h2>
         <div class="kv">
           <span>要填的项 <b id="mFields">0</b> 项</span>
           <span>必填 <b id="mReq">0</b> 项</span>
           <span>选项组 <b id="mGroups">0</b> 组</span>
           <span>来源 <b id="mSource">—</b></span>
         </div>
-        <p class="foot-note" id="mNote" style="margin:8px 0 0"></p>
+        <p class="foot-note u-12" id="mNote"data-style-class="u-12"></p>
       </div>
 
       <div class="btn-row">
@@ -178,7 +149,7 @@
       <h1 class="step-title" id="title-3" tabindex="-1">第 2 步：修复</h1>
       <p class="step-desc">先看这张表查出的问题，拿不准的项你拍板，然后一键修好。只改表单的<b>结构和标注</b>，不动要填的内容；修好后生成一份新表单，原表不动，不满意可以重来。</p>
 
-      <h2 style="font-size:1.05em">先看问题</h2>
+      <h2data class="u-13"-style-class="u-13">先看问题</h2>
       <p class="step-desc" id="diagSource"></p>
       <div class="stat3" id="stat3">
         <div class="cell"><span class="n" id="statTotal">0</span><span class="l">问题总数</span></div>
@@ -198,24 +169,24 @@
 
 
       <div class="card">
-        <h2 style="font-size:1.02em;margin-top:0">这次要修的问题</h2>
-        <p class="foot-note" style="margin-top:0">包含确定有问题的项，和你已确认的项；被忽略的项不修。</p>
+        <h2data class="u-14"-style-class="u-14">这次要修的问题</h2>
+        <p class="foot-note u-2"data-style-class="u-2">包含确定有问题的项，和你已确认的项；被忽略的项不修。</p>
         <ul class="fixlog" id="fixScope"></ul>
         <button type="button" class="btn" id="doFix">一键修好</button>
       </div>
 
-      <ul class="fixlog" id="fixlog" aria-live="polite" style="margin-top:16px"></ul>
+      <ul class="fixlog u-10" id="fixlog" aria-live="polite"data-style-class="u-10"></ul>
 
-      <div id="compareArea" hidden style="margin-top:18px">
-        <h2 style="font-size:1.05em">修复前后对照</h2>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+      <div class="u-15" id="compareArea" hiddendata-style-class="u-15">
+        <h2data class="u-13"-style-class="u-13">修复前后对照</h2>
+        <divdata class="u-16"-style-class="u-16">
           <div>
-            <p class="foot-note" style="margin:0 0 6px">修复前（original.html）</p>
-            <iframe title="修复前表单" src="../data/original.html" style="width:100%;height:420px;border:2px solid var(--line);border-radius:10px;background:#fff"></iframe>
+            <p class="foot-note u-17"data-style-class="u-17">修复前（original.html）</p>
+            <iframe class="u-18" title="修复前表单" src="../data/original.html"data-style-class="u-18"></iframe>
           </div>
           <div>
-            <p class="foot-note" style="margin:0 0 6px">修复后（fixed.html）</p>
-            <iframe title="修复后表单" src="../data/fixed.html" style="width:100%;height:420px;border:2px solid var(--line);border-radius:10px;background:#fff"></iframe>
+            <p class="foot-note u-17"data-style-class="u-17">修复后（fixed.html）</p>
+            <iframe class="u-18" title="修复后表单" src="../data/fixed.html"data-style-class="u-18"></iframe>
           </div>
         </div>
       </div>
@@ -236,7 +207,7 @@
       <div id="deliverGate" class="gate"></div>
 
       <div class="card" id="deliverBox">
-        <h2 style="font-size:1.05em;margin-top:0">修好的表单和报告（每件都能复查）</h2>
+        <h2data class="u-1"-style-class="u-1">修好的表单和报告（每件都能复查）</h2>
         <table class="plain">
           <thead><tr><th>产物</th><th>用途</th><th>怎么复查</th></tr></thead>
           <tbody>
@@ -245,17 +216,17 @@
             <tr><td>fixed.html</td><td>修复版表单：可预览、可下载、可发布到个人端</td><td>用同一扫描器复扫验证</td></tr>
           </tbody>
         </table>
-        <div class="btn-row" style="margin-top:14px">
+        <div class="btn-row u-19"data-style-class="u-19">
           <button type="button" class="btn secondary" id="dlRecheck">下载复检报告 JSON</button>
           <button type="button" class="btn secondary" id="dlFixed">下载 fixed.html</button>
           <button type="button" class="btn" id="publishBtn" disabled>发布到个人端</button>
         </div>
-        <div id="publishStatus" aria-live="polite" style="margin-top:10px"></div>
+        <div class="u-6" id="publishStatus" aria-live="polite"data-style-class="u-6"></div>
       </div>
 
-      <div class="card" style="margin-top:16px">
-        <h2 style="font-size:1.02em;margin-top:0">边界（主动写明，不冒充全能）</h2>
-        <ul style="margin:0;padding-left:1.2em;font-size:.94em;line-height:1.9">
+      <div class="card u-10"data-style-class="u-10">
+        <h2data class="u-14"-style-class="u-14">边界（主动写明，不冒充全能）</h2>
+        <uldata class="u-20"-style-class="u-20">
           <li><b>只检结构与格式</b>：标签关联、必填标识、报错说明、字段完整性；<b>不判业务内容真假</b>。</li>
           <li><b>不收集真实个人信息</b>：不收集、不保存；演示与测试数据全部虚构。</li>
           <li><b>拿不准不硬判</b>：无法确定的项标成「需要你拍板」，由机构人员逐项决定，不自动修复。</li>
@@ -268,6 +239,46 @@
       <div class="btn-row">
         <button type="button" class="btn ghost" id="backTo3">上一步</button>
       </div>
+    </section>
+    </section>
+
+    <!-- ================= AI 辅助发布 ================= -->
+    <section class="view" data-view="ai" hidden aria-labelledby="title-ai">
+      <div class="view-head">
+        <h1 class="view-title" id="title-ai" tabindex="-1">AI 辅助发布</h1>
+        <span class="view-aside">不用导入，说清需求就行</span>
+      </div>
+      <p class="view-desc">用一句话描述要做的表，AI 生成可编辑的字段清单，审核后再发布。</p>
+      <div class="empty-state">内容待补充。</div>
+    </section>
+
+    <!-- ================= 表单库 ================= -->
+    <section class="view" data-view="library" hidden aria-labelledby="title-library">
+      <h1 class="view-title" id="title-library" tabindex="-1">表单库</h1>
+      <p class="view-desc">发布过的表都存进服务器表单库，一张都不会被覆盖掉：随时下架、重新发布或删除。</p>
+
+      <table class="data-table">
+        <thead><tr><th>表单</th><th>来源</th><th>状态</th><th>操作</th></tr></thead>
+        <tbody id="benchLibBody">
+          <tr id="benchLibDemoRow"><td id="benchLibDemo">演示表单</td><td>内置示例（data/form.schema.json）</td><td id="benchLibDemoState">已完成诊断</td><td>—</td></tr>
+          <tr><td id="benchLibImp">个人端导入的表单</td><td>个人端「打开一张表」</td><td id="benchLibImpState">暂无</td><td>—</td></tr>
+        </tbody>
+      </table>
+      <p class="view-note">个人端打开先从已发布的表里选一张再填；个人端自己导入的表仍只存在当前浏览器里。</p>
+    </section>
+
+    <!-- ================= 公告栏 ================= -->
+    <section class="view" data-view="notice" hidden aria-labelledby="title-notice">
+      <h1 class="view-title" id="title-notice" tabindex="-1">公告栏</h1>
+      <p class="view-desc">给填表用户看的通知会在这里发布。</p>
+      <div class="empty-state">内容待补充。</div>
+    </section>
+
+    <!-- ================= 数据统计 ================= -->
+    <section class="view" data-view="stats" hidden aria-labelledby="title-stats">
+      <h1 class="view-title" id="title-stats" tabindex="-1">数据统计</h1>
+      <p class="view-desc">表单的发布量、填写量与无障碍修复情况会在这里汇总。</p>
+      <div class="empty-state">内容待补充。</div>
     </section>
 
   </main>
@@ -359,7 +370,7 @@
   });
   (function paintAi() {
     var chip = $("#aiChip");
-    function set(text, ok) { chip.textContent = text; chip.style.color = ok ? "" : "#8a6d1d"; }
+    function set(text, ok) { chip.textContent = text; chip.classList.toggle("warn", !ok); }
     var s = MingluAI.getSettings();
     if (s.mode === "off") { set("AI 已关闭 · 本地规则", false); return; }
     if (s.mode === "direct") { set(s.key ? "AI 已就绪" : "AI 未配置 · 本地规则", !!s.key); return; }
@@ -613,7 +624,7 @@
       } catch (err) {
         state.pendingImport.schema = null;
         state.pendingImport.schemaName = f.name;
-        $("#importFileState").innerHTML = '<span style="color:#8a0000">' + esc(f.name) + "：" + esc(err.message) + "</span>";
+        $("#importFileState").innerHTML = '<spandata class="u-21"-style-class="u-21">' + esc(f.name) + "：" + esc(err.message) + "</span>";
         return;
       }
       paintImportFileState();
@@ -634,7 +645,7 @@
       } catch (err) {
         state.pendingImport.issues = null;
         state.pendingImport.issuesName = f.name;
-        $("#importFileState").innerHTML = '<span style="color:#8a0000">' + esc(f.name) + "：" + esc(err.message) + "</span>";
+        $("#importFileState").innerHTML = '<spandata class="u-21"-style-class="u-21">' + esc(f.name) + "：" + esc(err.message) + "</span>";
         return;
       }
       paintImportFileState();
@@ -983,7 +994,7 @@
     guard.innerHTML = left
       ? '<div class="alert alert-warn">有 ' + left + " 项需要你拍板：这些是靠读脚本推断出来的，写法不同可能误判。" +
         "逐项点「确认」或「忽略」都行；未处理前不进修复范围。" +
-        '<div style="margin-top:10px"><button type="button" class="btn" id="confirmAllPending">全部按建议处理（确认这 ' + left + ' 项）</button>' +
+        '<divdata class="u-6"-style-class="u-6"><button type="button" class="btn" id="confirmAllPending">全部按建议处理（确认这 ' + left + ' 项）</button>' +
         ' <span class="foot-note">拿不准的先点这个，下面每一项仍然可以单独改。</span></div></div>'
       : (pendingCountOriginal() ? '<div class="alert alert-ok">需要你拍板的项已全部处理，可以一键修好。</div>' : "");
     refreshGates();
@@ -1011,19 +1022,19 @@
     var dec = state.decisions[it.id];
     var loc = "行 " + esc(String(lines));
 
-    var h = '<article class="issue" style="margin-bottom:12px">' +
+    var h = '<article class="issue u-22"data-style-class="u-22">' +
       '<div class="head">' +
         '<span class="sev sev-' + sev + '">' + (SEV_LABEL[sev] || sev) + "</span>" +
         "<span><b>" + esc(it.id) + "</b> · " + esc(it.title) + "</span>" +
         '<span class="loc">' + loc + "</span>" +
         (uncertain
-          ? '<span class="tool-btn" style="cursor:default">' +
+          ? '<span class="tool-btn u-23"data-style-class="u-23">' +
             (dec === "confirmed" ? "已确认" : dec === "ignored" ? "已忽略" : "待确认") + "</span>"
           : "") +
-        '<span class="spacer" style="flex:1"></span>' +
+        '<span class="spacer u-24"data-style-class="u-24"></span>' +
         '<button type="button" class="tool-btn" data-toggle="' + esc(it.id) + '" aria-expanded="false" aria-controls="body-' + esc(it.id) + '">详情</button>' +
       "</div>" +
-      (it.detail ? '<p style="margin:6px 0 0;font-size:.94em">' + esc(it.detail.length > 90 ? it.detail.slice(0, 90) + "…" : it.detail) + "</p>" : "") +
+      (it.detail ? '<pdata class="u-25"-style-class="u-25">' + esc(it.detail.length > 90 ? it.detail.slice(0, 90) + "…" : it.detail) + "</p>" : "") +
       '<div class="body" id="body-' + esc(it.id) + '" hidden>' +
         "<dl>" +
           "<dt>① 所在行号</dt><dd>" + esc(String(lines)) + "</dd>" +
@@ -1033,7 +1044,7 @@
           "<dt>依据标准</dt><dd>" + esc(it.standard || "—") + "</dd>" +
         "</dl>" +
         (uncertain && !dec
-          ? '<div class="pend-box"><div class="body"><p style="margin:0">这条属于「脚本推断」，请判断它在这张表上是否真的成立：</p>' +
+          ? '<div class="pend-box"><div class="body"><pdata class="u-26"-style-class="u-26">这条属于「脚本推断」，请判断它在这张表上是否真的成立：</p>' +
             '<div class="acts">' +
               '<button type="button" class="btn secondary" data-decide="confirmed" data-id="' + esc(it.id) + '">确认是问题</button>' +
               '<button type="button" class="btn ghost" data-decide="ignored" data-id="' + esc(it.id) + '">忽略（误报）</button>' +
@@ -1124,7 +1135,7 @@
           var res = { changes: allChanges };
           if (!state._compareHtml) { state._compareHtml = $("#compareArea").innerHTML; }
           li.innerHTML = "<span class='mark'>✓</span> 修复完成：已按本表报告修好这张导入表单的结构（原导入内容未改动，可重新导入回退）。共 " + res.changes.length + " 处改动。";
-          $("#compareArea").innerHTML = '<h2 style="font-size:1.05em">修复改动清单（这张导入表）</h2>' +
+          $("#compareArea").innerHTML = '<h2data class="u-13"-style-class="u-13">修复改动清单（这张导入表）</h2>' +
             (res.changes.length
               ? '<ul class="review-list">' + res.changes.map(function (c) { return "<li>" + esc(c) + "</li>"; }).join("") + "</ul>"
               : '<p class="foot-note">本轮没有实际改动。</p>');
@@ -1241,7 +1252,7 @@
         $("#recheckResult").innerHTML =
           '<div class="big-result bad"><div class="num">修复后仍剩 ' + remaining.length + " 类 / " + remInst + " 处</div>" +
           '<div class="cap">结构复扫未清零，按设计不发布。还剩的问题列在下面，回到修复步处理。</div></div>';
-        $("#recheckDetail").innerHTML = '<div class="alert alert-warn">还没清掉的问题：<ul style="margin:8px 0 0">' +
+        $("#recheckDetail").innerHTML = '<div class="alert alert-warn">还没清掉的问题：<uldata class="u-12"-style-class="u-12">' +
           remaining.map(function (it) {
             return "<li><b>" + esc(it.title) + "</b>（" + (it.occurrences || []).map(function (x) { return esc(x.note || ""); }).join("；") + "）</li>";
           }).join("") + "</ul></div>";
@@ -1430,8 +1441,47 @@
   var benchLi = document.querySelector('.stepbar li[data-step="0"]');
   if (benchLi) { benchLi.addEventListener("click", function () { goStep(0); }); }
 
+  /* ---------- 左侧导航（2026-12 追加；不改上方任何既有函数） ---------- */
+  var VIEW_NAMES = ["overview", "inbox", "publish", "ai", "library", "notice", "stats"];
+  function showView(name) {
+    VIEW_NAMES.forEach(function (v) {
+      var sec = document.querySelector('.view[data-view="' + v + '"]');
+      if (sec) { sec.hidden = (v !== name); }
+    });
+    Array.prototype.forEach.call(document.querySelectorAll(".side-nav a[data-view]"), function (a) {
+      var on = a.getAttribute("data-view") === name;
+      a.classList.toggle("active", on);
+      if (on) { a.setAttribute("aria-current", "page"); } else { a.removeAttribute("aria-current"); }
+    });
+    if (name === "overview") { goStep(0); renderBench(); }
+    if (name === "publish") {
+      var shown = document.querySelector("#panel-1:not([hidden]), #panel-3:not([hidden]), #panel-4:not([hidden])");
+      if (!shown) { goStep(1); }
+    }
+    window.scrollTo(0, 0);
+    var h = document.querySelector('.view[data-view="' + name + '"] h1');
+    if (h) { try { h.focus(); } catch (e) {} }
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".side-nav a[data-view]"), function (a) {
+    a.addEventListener("click", function (e) {
+      e.preventDefault();
+      showView(a.getAttribute("data-view"));
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-enter]"), function (b) {
+    b.addEventListener("click", function () { showView(b.getAttribute("data-enter")); });
+  });
+  var logoutLink = document.getElementById("logoutLink");
+  if (logoutLink) {
+    logoutLink.addEventListener("click", function (e) {
+      e.preventDefault();
+      var done = function () { location.href = "../index.html"; };
+      if (window.Minglu && Minglu.auth) { Minglu.auth.logout().then(done).catch(done); } else { done(); }
+    });
+  }
+
   /* ---------- 启动 ---------- */
-  goStep(0);
+  showView("overview");
   refreshGates();
 })();
 </script>
