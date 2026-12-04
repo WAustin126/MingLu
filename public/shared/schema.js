@@ -130,5 +130,44 @@
     }, 500);
   };
 
+  /* ---------- 登录会话（2026-12 追加；不改上方任何既有函数） ----------
+     与 server.js 的 /api/me /api/login /api/logout 对接。
+     接口基址按页面实际位置推导（入口页在根或 /minglu/ 下都成立），
+     不依赖 config.js 的 proxyUrl——那个值面向 AI 代理，两种部署写法不一。
+     file:// 打开时 fetch 会失败，调用方须提示「请用 HTTP 打开」。 */
+  Minglu.auth = (function () {
+    function base() {
+      // 站点根：入口页 / 或 /minglu/；登录页在 org/ 或 user/ 下一层，要多剥一层
+      var p = location.pathname;
+      var m = p.match(/^(.*?)\/(?:org|user)\/login\.html$/);
+      if (m) { return m[1]; }                       // "/minglu" 或 ""
+      return p.replace(/\/index\.html$/, "").replace(/\/+$/, "");
+    }
+    return {
+      base: base,
+      me: function () {
+        return fetch(base() + "/api/me", { cache: "no-store", credentials: "same-origin" })
+          .then(function (r) {
+            if (!r.ok) { throw new Error("HTTP " + r.status); }
+            return r.json();
+          });
+      },
+      login: function (user, pass) {
+        return fetch(base() + "/api/login", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ user: user, pass: pass })
+        }).then(function (r) {
+          return r.json().then(function (d) { return { ok: r.ok, data: d }; });
+        });
+      },
+      logout: function () {
+        return fetch(base() + "/api/logout", { method: "POST", credentials: "same-origin" })
+          .then(function (r) { return r.json(); });
+      }
+    };
+  })();
+
   global.Minglu = Minglu;
 })(window);

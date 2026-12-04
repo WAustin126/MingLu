@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>机构端登录 · 明路</title>
+<link rel="stylesheet" href="../assets/minglu.css">
+</head>
+<body class="login-page">
+
+<main class="login-wrap">
+  <a class="back-link" href="../index.html"><span aria-hidden="true">←</span> 返回入口页</a>
+
+  <h1 class="login-title">机构端登录</h1>
+
+  <form class="login-form" id="loginForm" novalidate>
+    <div class="field">
+      <label for="account">手机号 / 账号</label>
+      <input type="text" id="account" name="account" autocomplete="username" required>
+    </div>
+
+    <div class="field">
+      <label for="password">密码</label>
+      <input type="password" id="password" name="password" autocomplete="current-password" required>
+    </div>
+
+    <p class="form-msg" id="formMsg" role="status" aria-live="polite"></p>
+
+    <button type="submit" class="btn btn-block btn-lg" id="submitBtn">登录，进入工作台</button>
+  </form>
+
+  <p class="login-note">没有账号？请联系管理员开通</p>
+
+  <button type="button" class="btn outline btn-block btn-lg" id="demoBtn">演示账号一键进入</button>
+</main>
+
+<script src="../config.js"></script>
+<script src="../shared/schema.js"></script>
+<script>
+(function () {
+  var form = document.getElementById("loginForm");
+  var msg = document.getElementById("formMsg");
+  var btn = document.getElementById("submitBtn");
+  var demo = document.getElementById("demoBtn");
+
+  function go() { location.href = "index.html"; }
+
+  function submit(user, pass) {
+    btn.disabled = true;
+    msg.textContent = "正在登录…";
+    Minglu.auth.login(user, pass).then(function (r) {
+      btn.disabled = false;
+      if (r.ok && r.data.loggedIn) { go(); return; }
+      msg.textContent = (r.data && r.data.error) || "登录失败，请重试。";
+      document.getElementById("password").focus();
+    }).catch(function () {
+      btn.disabled = false;
+      msg.textContent = "连不上登录服务：请通过 HTTP 打开本站，并确认服务已启动。";
+    });
+  }
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var u = document.getElementById("account").value.trim();
+    var p = document.getElementById("password").value;
+    if (!u || !p) { msg.textContent = "请输入账号和密码。"; return; }
+    submit(u, p);
+  });
+
+  // 演示账号一键进入：走同一个登录接口，不是绕过校验
+  demo.addEventListener("click", function () {
+    submit("minglu", "minglu2026");
+  });
+})();
+</script>
+</body>
+</html>

@@ -971,7 +971,13 @@ async function handleParseForm(req, res) {
 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url || '/', 'http://localhost');
-  const pathname = url.pathname;
+  // 部署前缀（2026-12 追加）：挂子路径时设 MINGLU_BASE_PATH=/minglu，
+  // 路由与静态托管都先剥掉前缀；默认空 = 根路径部署，行为与从前完全一致。
+  const BASE_PATH = String(process.env.MINGLU_BASE_PATH || '').replace(/\/+$/, '');
+  let pathname = url.pathname;
+  if (BASE_PATH && (pathname === BASE_PATH || pathname.startsWith(BASE_PATH + '/'))) {
+    pathname = pathname.slice(BASE_PATH.length) || '/';
+  }
   const method = req.method || 'GET';
 
   // 前端 ai.js 探测用的是 /health；动态版返回同源状态，页面据此决定是否显示 AI 按钮
@@ -1071,10 +1077,121 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // 登录会话路由（纯追加；handleAuth 定义见文件尾部追加段）
+  if (pathname === '/api/me' || pathname === '/api/login' ||
+      pathname === '/api/logout' || pathname === '/api/sms/send') {
+    handleAuth(req, res, pathname, method);
+    return;
+  }
+
   if (pathname.startsWith('/api/')) return notFound(res);
   if (method !== 'GET' && method !== 'HEAD') return json(res, 405, { error: 'method not allowed' });
   return serveStatic(req, res, pathname);
 });
+
+/* ============================================================
+   登录会话（2026-12 追加）
+   - 内存会话 + HttpOnly cookie；重启即失效，演示够用，不建数据库
+   - 机构端：账号 + 密码（MINGLU_LOGIN_USER / MINGLU_LOGIN_PASS 可覆盖）
+   - 个人端：手机号 + 短信验证码（演示环境直接回传验证码，页面上如实标注）
+   - 只挡门不分级：登录后机构端/个人端都可进（按用户确认的口径）
+   - 本段为纯追加，不改动上方任何既有路由与逻辑
+   ============================================================ */
+const crypto = require('node:crypto');
+const LOGIN_USER = process.env.MINGLU_LOGIN_USER || 'minglu';
+const LOGIN_PASS = process.env.MINGLU_LOGIN_PASS || 'minglu2026';
+const SESSION_COOKIE = 'ml_session';
+const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
+const SESSION_PATH = String(process.env.MINGLU_BASE_PATH || '').replace(/\/+$/, '') + '/';
+const sessions = new Map(); // token -> { user, role, expires }
+const smsCodes = new Map(); // phone -> { code, expires }
+
+function getSession(req) {
+  const raw = String(req.headers.cookie || '');
+  const m = raw.match(/(?:^|;\s*)ml_session=([A-Za-z0-9]+)/);
+  if (!m) return null;
+  const s = sessions.get(m[1]);
+  if (!s) return null;
+  if (Date.now() > s.expires) { sessions.delete(m[1]); return null; }
+  return { token: m[1], user: s.user, role: s.role };
+}
+
+function issueSession(res, user, role) {
+  const token = crypto.randomBytes(24).toString('hex');
+  sessions.set(token, { user, role, expires: Date.now() + SESSION_TTL_MS });
+  return json(res, 200, { loggedIn: true, user, role }, {
+    'Set-Cookie': SESSION_COOKIE + '=' + token + '; Path=' + SESSION_PATH +
+      '; HttpOnly; SameSite=Lax; Max-Age=' + (SESSION_TTL_MS / 1000)
+  });
+}
+
+function handleAuth(req, res, pathname, method) {
+  if (pathname === '/api/me') {
+    if (method !== 'GET' && method !== 'HEAD') return json(res, 405, { error: 'method not allowed' });
+    const s = getSession(req);
+    return json(res, 200, { loggedIn: !!s, user: s ? s.user : null, role: s ? s.role : null });
+  }
+
+  // 演示用短信验证码：正式环境应调用短信服务，且绝不把验证码回传给前端
+  if (pathname === '/api/sms/send') {
+    if (method !== 'POST') return json(res, 405, { error: 'method not allowed' });
+    readJsonBody(req, 2048).then((r) => {
+      if (r.error) return json(res, r.code || 400, { error: r.error });
+      const phone = String(r.value.phone || '').trim();
+      if (!/^1\d{10}$/.test(phone)) return json(res, 400, { error: '手机号应为 11 位数字、以 1 开头。' });
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      smsCodes.set(phone, { code, expires: Date.now() + 5 * 60 * 1000 });
+      console.log('[sms] 演示验证码已生成 phone=' + phone.slice(0, 3) + '****' + phone.slice(-4));
+      return json(res, 200, { ok: true, demoCode: code, note: '演示环境直接回传验证码；正式环境须走短信通道，不回传。' });
+    });
+    return true;
+  }
+
+  if (pathname === '/api/login') {
+    if (method !== 'POST') return json(res, 405, { error: 'method not allowed' });
+    readJsonBody(req, 4096).then((r) => {
+      if (r.error) return json(res, r.code || 400, { error: r.error });
+
+      // 个人端：手机号 + 验证码
+      const phone = String(r.value.phone || '').trim();
+      if (phone) {
+        const code = String(r.value.code || '').trim();
+        if (!/^1\d{10}$/.test(phone)) return json(res, 400, { error: '手机号应为 11 位数字、以 1 开头。' });
+        if (!/^\d{6}$/.test(code)) return json(res, 400, { error: '验证码应为 6 位数字。' });
+        const rec = smsCodes.get(phone);
+        if (!rec || Date.now() > rec.expires) return json(res, 401, { error: '验证码已过期，请重新获取。' });
+        if (rec.code !== code) return json(res, 401, { error: '验证码不正确，请核对后重试。' });
+        smsCodes.delete(phone);
+        const masked = phone.slice(0, 3) + '****' + phone.slice(-4);
+        return issueSession(res, masked, 'user');
+      }
+
+      // 机构端：账号 + 密码
+      const user = String(r.value.user || '').trim();
+      const pass = String(r.value.pass || '');
+      if (!user || !pass) return json(res, 400, { error: '请输入账号和密码。' });
+      const okUser = crypto.timingSafeEqual(
+        crypto.createHash('sha256').update(user).digest(),
+        crypto.createHash('sha256').update(LOGIN_USER).digest());
+      const okPass = crypto.timingSafeEqual(
+        crypto.createHash('sha256').update(pass).digest(),
+        crypto.createHash('sha256').update(LOGIN_PASS).digest());
+      if (!okUser || !okPass) return json(res, 401, { error: '账号或密码不正确，请重试。' });
+      return issueSession(res, user, 'org');
+    });
+    return true;
+  }
+
+  if (pathname === '/api/logout') {
+    if (method !== 'POST') return json(res, 405, { error: 'method not allowed' });
+    const s = getSession(req);
+    if (s) sessions.delete(s.token);
+    return json(res, 200, { loggedIn: false }, {
+      'Set-Cookie': SESSION_COOKIE + '=; Path=' + SESSION_PATH + '; HttpOnly; SameSite=Lax; Max-Age=0'
+    });
+  }
+  return false;
+}
 
 server.requestTimeout = 30000;
 server.headersTimeout = 32000;
