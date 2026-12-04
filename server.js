@@ -365,6 +365,115 @@ async function handleLibraryFlag(req, res, mode) {
   return json(res, 200, { ok: true, id: id, published: forms[idx].published });
 }
 
+/* ---------- 公告栏：机构发布，个人端可见（2026-12 追加） ----------
+   - 存 public/data/announcements.json，与表单库同一套读写方式
+   - 发布 / 编辑后重新发布 / 撤回；个人端只拿得到已发布的
+   - 本段为纯追加，不改动上方任何既有逻辑
+   --------------------------------------------------------------- */
+var ANNOUNCE_FILE = path.join(PUBLIC_DIR, 'data', 'announcements.json');
+var ANNOUNCE_MAX = 100;
+
+function readAnnouncements() {
+  try {
+    var raw = fs.readFileSync(ANNOUNCE_FILE, 'utf8');
+    var data = JSON.parse(raw);
+    if (data && Array.isArray(data.items)) return data.items;
+  } catch (e) { /* 还没有公告文件 */ }
+  return [];
+}
+
+function writeAnnouncements(items) {
+  var payload = { items: items, updated_at: new Date().toISOString() };
+  fs.writeFileSync(ANNOUNCE_FILE + '.tmp', JSON.stringify(payload, null, 2));
+  fs.renameSync(ANNOUNCE_FILE + '.tmp', ANNOUNCE_FILE);
+}
+
+function announceSort(items) {
+  return items.slice().sort(function (a, b) {
+    return String(b.published_at || b.updated_at || "").localeCompare(String(a.published_at || a.updated_at || ""));
+  });
+}
+
+async function handleAnnounce(req, res, pathname, method) {
+  /* 个人端：只拿已发布的 */
+  if (pathname === '/api/announce/public') {
+    if (method !== 'GET' && method !== 'HEAD') return json(res, 405, { error: 'method not allowed' });
+    var pub = announceSort(readAnnouncements().filter(function (it) { return it.status === 'published'; }));
+    return json(res, 200, {
+      items: pub.slice(0, 20).map(function (it) {
+        return { id: it.id, title: it.title, body: it.body, published_at: it.published_at };
+      })
+    });
+  }
+
+  /* 机构端：全部公告（含已撤回） */
+  if (pathname === '/api/announce') {
+    if (method !== 'GET' && method !== 'HEAD') return json(res, 405, { error: 'method not allowed' });
+    var items = announceSort(readAnnouncements());
+    return json(res, 200, { items: items, total: items.length });
+  }
+
+  /* 发布 / 编辑后重新发布 */
+  if (pathname === '/api/announce/publish') {
+    if (method !== 'POST') return json(res, 405, { error: 'method not allowed' });
+    const read = await readJsonBody(req, 16 * 1024);
+    if (read.error) return json(res, read.code || 400, { error: read.error });
+    var body = read.value || {};
+    var title = clip(body.title, 60).trim();
+    var text = clip(body.body, 2000).trim();
+    if (!title) return json(res, 400, { error: '公告标题不能为空。' });
+    if (!text) return json(res, 400, { error: '公告正文不能为空。' });
+    var list = readAnnouncements();
+    var now = new Date().toISOString();
+    var id = String(body.id || '').trim();
+    var target = null;
+    if (id) { list.forEach(function (it) { if (it.id === id) target = it; }); }
+    if (target) {
+      // 编辑后重新发布：保留首次发布时间，刷新本次发布时间
+      target.title = title;
+      target.body = text;
+      target.status = 'published';
+      target.updated_at = now;
+      target.published_at = now;
+      target.revisions = (Number(target.revisions) || 0) + 1;
+    } else {
+      if (list.length >= ANNOUNCE_MAX) {
+        return json(res, 400, { error: '公告最多保留 ' + ANNOUNCE_MAX + ' 条，请先撤回并清理旧公告。' });
+      }
+      target = {
+        id: 'ann-' + Date.now().toString(36) + Math.floor(Math.random() * 65536).toString(36),
+        title: title, body: text, status: 'published',
+        created_at: now, updated_at: now, published_at: now, revisions: 0
+      };
+      list.push(target);
+    }
+    writeAnnouncements(list);
+    console.log('[announce] ' + (id ? '重新发布' : '发布') + '公告：' + title);
+    return json(res, 200, { ok: true, item: target });
+  }
+
+  /* 撤回 */
+  if (pathname === '/api/announce/withdraw') {
+    if (method !== 'POST') return json(res, 405, { error: 'method not allowed' });
+    const read2 = await readJsonBody(req, 2048);
+    if (read2.error) return json(res, read2.code || 400, { error: read2.error });
+    var wid = String((read2.value && read2.value.id) || '').trim();
+    if (!wid) return json(res, 400, { error: '缺少公告 id。' });
+    var list2 = readAnnouncements();
+    var hit = null;
+    list2.forEach(function (it) { if (it.id === wid) hit = it; });
+    if (!hit) return json(res, 404, { error: '没有这条公告。' });
+    hit.status = 'withdrawn';
+    hit.updated_at = new Date().toISOString();
+    hit.withdrawn_at = hit.updated_at;
+    writeAnnouncements(list2);
+    console.log('[announce] 已撤回：' + hit.title);
+    return json(res, 200, { ok: true, item: hit });
+  }
+
+  return false;
+}
+
 async function handleExplain(req, res) {
   if (!API_KEY) {
     return json(res, 503, {
@@ -1240,6 +1349,16 @@ const server = http.createServer((req, res) => {
       pathname === '/api/help/answer' || pathname === '/api/help/status' ||
       pathname === '/api/help/close') {
     handleHelp(req, res, pathname, method);
+    return;
+  }
+
+  // 公告栏路由（纯追加；handleAnnounce 定义见上方追加段）
+  if (pathname === '/api/announce' || pathname === '/api/announce/public' ||
+      pathname === '/api/announce/publish' || pathname === '/api/announce/withdraw') {
+    handleAnnounce(req, res, pathname, method).catch((e) => {
+      console.error('[announce] handler error ' + (e && e.name));
+      if (!res.headersSent) json(res, 500, { error: '服务端内部错误，本次公告操作没有保存。' });
+    });
     return;
   }
 
