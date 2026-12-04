@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="user-side">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>个人端登录 · 明路</title>
+<link rel="stylesheet" href="../assets/minglu.css">
+</head>
+<body class="login-page">
+
+<main class="login-wrap">
+  <a class="back-link" href="../index.html"><span aria-hidden="true">←</span> 返回入口页</a>
+
+  <h1 class="login-title">个人端登录</h1>
+
+  <form class="login-form" id="loginForm" novalidate>
+    <div class="field">
+      <label for="phone">手机号</label>
+      <input type="tel" id="phone" name="phone" inputmode="numeric" autocomplete="tel" required>
+    </div>
+
+    <div class="field">
+      <label for="code">短信验证码</label>
+      <div class="field-row">
+        <input type="text" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" required>
+        <button type="button" class="btn outline" id="sendBtn">获取验证码</button>
+      </div>
+    </div>
+
+    <p class="form-msg" id="formMsg" role="status" aria-live="polite"></p>
+
+    <button type="submit" class="btn btn-block btn-lg" id="submitBtn">登录，开始填表</button>
+  </form>
+
+  <button type="button" class="btn outline btn-block btn-lg" id="skipBtn">先不登录，直接填表</button>
+
+  <p class="login-note">登录只是为了保存进度，下次打开可以接着填</p>
+</main>
+
+<script src="../config.js"></script>
+<script src="../shared/schema.js"></script>
+<script>
+(function () {
+  var msg = document.getElementById("formMsg");
+  var sendBtn = document.getElementById("sendBtn");
+  var submitBtn = document.getElementById("submitBtn");
+  var timer = null;
+
+  function apiBase() {
+    // 统一由 Minglu.auth 推导站点根（兼容根路径与 /minglu 子路径）
+    return Minglu.auth.base();
+  }
+
+  function countdown(sec) {
+    sendBtn.disabled = true;
+    sendBtn.textContent = sec + " 秒后重发";
+    timer = setInterval(function () {
+      sec -= 1;
+      if (sec <= 0) {
+        clearInterval(timer);
+        sendBtn.disabled = false;
+        sendBtn.textContent = "获取验证码";
+        return;
+      }
+      sendBtn.textContent = sec + " 秒后重发";
+    }, 1000);
+  }
+
+  // 获取验证码：演示环境服务端直接回传验证码，页面如实标注「演示」
+  sendBtn.addEventListener("click", function () {
+    var phone = document.getElementById("phone").value.trim();
+    if (!/^1\d{10}$/.test(phone)) {
+      msg.textContent = "手机号应为 11 位数字、以 1 开头，请检查后再获取验证码。";
+      document.getElementById("phone").focus();
+      return;
+    }
+    sendBtn.disabled = true;
+    msg.textContent = "正在发送…";
+    fetch(apiBase() + "/api/sms/send", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ phone: phone })
+    }).then(function (r) {
+      return r.json().then(function (d) { return { ok: r.ok, data: d }; });
+    }).then(function (r) {
+      if (!r.ok) {
+        sendBtn.disabled = false;
+        msg.textContent = (r.data && r.data.error) || "验证码发送失败，请重试。";
+        return;
+      }
+      if (r.data.demoCode) {
+        msg.textContent = "演示环境：验证码是 " + r.data.demoCode + "（正式环境会发短信，不显示）";
+      } else {
+        msg.textContent = "验证码已发送，请查看短信。";
+      }
+      countdown(60);
+    }).catch(function () {
+      sendBtn.disabled = false;
+      msg.textContent = "连不上服务：请通过 HTTP 打开本站，并确认服务已启动。";
+    });
+  });
+
+  document.getElementById("loginForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var phone = document.getElementById("phone").value.trim();
+    var code = document.getElementById("code").value.trim();
+    if (!/^1\d{10}$/.test(phone)) {
+      msg.textContent = "手机号应为 11 位数字、以 1 开头。";
+      document.getElementById("phone").focus();
+      return;
+    }
+    if (!/^\d{6}$/.test(code)) {
+      msg.textContent = "验证码应为 6 位数字。";
+      document.getElementById("code").focus();
+      return;
+    }
+    submitBtn.disabled = true;
+    msg.textContent = "正在登录…";
+    fetch(apiBase() + "/api/login", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ phone: phone, code: code })
+    }).then(function (r) {
+      return r.json().then(function (d) { return { ok: r.ok, data: d }; });
+    }).then(function (r) {
+      submitBtn.disabled = false;
+      if (r.ok && r.data.loggedIn) {
+        location.href = "index.html?resume=1";
+        return;
+      }
+      msg.textContent = (r.data && r.data.error) || "登录失败，请重试。";
+    }).catch(function () {
+      submitBtn.disabled = false;
+      msg.textContent = "连不上登录服务：请通过 HTTP 打开本站，并确认服务已启动。";
+    });
+  });
+
+  // 先不登录直接填表：不写任何会话，只是跳转
+  document.getElementById("skipBtn").addEventListener("click", function () {
+    location.href = "index.html";
+  });
+})();
+</script>
+</body>
+</html>

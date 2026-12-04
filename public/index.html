@@ -4,84 +4,51 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>明路 · 无障碍填表助手</title>
+<title>明路 · 无障碍政务填表</title>
 <link rel="stylesheet" href="assets/minglu.css">
 </head>
-<body>
+<body class="entry-page">
 
-<div class="notice"><span class="notice-dot" aria-hidden="true"></span><strong>演示环境，请勿填写真实个人信息</strong><span>· 内容仅在当前浏览器暂存</span></div>
-
-<div class="page">
-
-  <header class="site-head">
-    <span class="brand">
-      <span class="brand-mark" aria-hidden="true">明</span>
-      <span><strong>明路</strong><small>无障碍填表助手</small></span>
-    </span>
-    <span class="spacer"></span>
-    <div class="toolbox">
-      <a class="tool-btn" href="settings.html" id="adminLink" hidden>管理配置</a>
-      <span class="tlabel">Aa</span>
-      <button type="button" class="tool-btn" id="fontBtn">标准</button>
+<!-- 顶部条：产品名 + 场景 + 无障碍服务标识 -->
+<header class="entry-top">
+  <div class="entry-top-inner">
+    <div class="entry-brand">
+      <strong>明路政务服务</strong>
+      <span class="entry-scene">· 演示机构政务服务中心</span>
     </div>
-  </header>
+    <span class="entry-badge">无障碍服务</span>
+  </div>
+</header>
 
-  <main id="main">
-    <section class="hero">
-      <p class="eyebrow">无障碍，从一张表单开始</p>
-      <h1 id="heroTitle">把每一步，<br><em>讲明白。</em></h1>
-      <div class="hero-copy">
-        <p>机构先把表单修到无障碍合规，填表用户再在修好的表上独立完成填写——看懂要填什么，知道哪里需要修改，从第一项到最后确认，按自己的节奏完成。</p>
-      </div>
-    </section>
+<main class="entry-main">
 
-    <div class="mode-grid">
-      <a class="mode-card" href="org/index.html">
-        <span class="who">我是机构人员</span>
-        <span class="what">导入我的表单，做无障碍诊断，一键修复，复检清零后交付给填表用户。</span>
-        <span class="go">进入机构侧工作台 →</span>
-      </a>
-      <a class="mode-card alt" href="user/index.html">
-        <span class="who">我是填表用户</span>
-        <span class="what">让表单读给我听：先听整表清单，再一项一项带我填，填错当场告诉我。</span>
-        <span class="go">进入个人侧陪填台 →</span>
-      </a>
-    </div>
+  <div class="entry-mark" aria-hidden="true">路</div>
+  <h1 class="entry-title">明路</h1>
+  <p class="entry-tagline">让表单可理解，让选择由自己完成</p>
+  <p class="entry-sub">无障碍填表助手 · 请先选择您的身份</p>
 
-    <div class="trust-strip">
-      <div class="trust-item">
-        <span class="icon-box" aria-hidden="true">☰</span>
-        <span><strong>逐项引导</strong><small>大段表单，拆成清楚的小步骤</small></span>
-      </div>
-      <div class="trust-item">
-        <span class="icon-box" aria-hidden="true">⌨</span>
-        <span><strong>键盘可操作</strong><small>输入、选择、修改都有明确焦点</small></span>
-      </div>
-      <div class="trust-item">
-        <span class="icon-box" aria-hidden="true">✓</span>
-        <span><strong>自己核对与决定</strong><small>保留选择权，最后一步再确认</small></span>
-      </div>
-    </div>
-  </main>
+  <div class="entry-cards">
+    <a class="entry-card" href="org/login.html">
+      <span class="entry-card-bar" aria-hidden="true"></span>
+      <span class="entry-card-body">
+        <span class="entry-card-title">我是机构人员</span>
+        <span class="entry-card-desc">导入表单，做无障碍诊断和修复，发布给填表用户</span>
+        <span class="btn entry-card-btn">进入机构端 <span aria-hidden="true">→</span></span>
+      </span>
+    </a>
 
-  <footer class="site-foot">
-    <strong>明路</strong> 让表单可理解，让选择由自己完成。· 无需注册 · 本地演示 · 不代替你提交
-  </footer>
-</div>
+    <a class="entry-card alt" href="user/login.html">
+      <span class="entry-card-bar" aria-hidden="true"></span>
+      <span class="entry-card-body">
+        <span class="entry-card-title">我是填表用户</span>
+        <span class="entry-card-desc">让表单读给我听，一项一项带我填</span>
+        <span class="btn entry-card-btn">进入个人端 <span aria-hidden="true">→</span></span>
+      </span>
+    </a>
+  </div>
 
-<script src="config.js"></script>
-<script src="shared/schema.js"></script>
-<script src="shared/ai.js"></script>
-<script>
-  var fontBtn = document.getElementById("fontBtn");
-  fontBtn.addEventListener("click", function () {
-    Minglu.cycleFontSize();
-    fontBtn.textContent = Minglu.fontSizeLabel();
-  });
-  // 仅部署人员本机调试时，把 config.js 的 showAdminEntry 设为 true 才会出现入口
-  if (MingluAI.showAdminEntry()) {
-    document.getElementById("adminLink").hidden = false;
-  }
-</script>
+  <p class="entry-foot">演示环境，请勿填写真实个人信息</p>
+</main>
+
 </body>
 </html>

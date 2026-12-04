@@ -291,11 +291,11 @@
     return payload;
   };
   /* 服务器发布：存入服务器表单库并发布，发布过的表都留着、可再调用（2026-11-28） */
-  Import.publishToServer = function (schema) {
+  Import.publishToServer = function (schema, fixedIssues) {
     return fetch("../api/library", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ schema: schema })
+      body: JSON.stringify({ schema: schema, fixedIssues: Number(fixedIssues) || 0 })
     }).then(function (r) {
       if (!r.ok) { throw new Error("HTTP " + r.status); }
       return r.json();
