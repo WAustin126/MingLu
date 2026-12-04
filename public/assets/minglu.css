@@ -24,6 +24,13 @@
   /* 表单库管理（2026-12 追加） */
   --green-deep: #0e4536;
   --scrim: rgba(27, 49, 43, .4);
+  /* 新版个人端外壳（2026-12 从 Wangzitai 移植） */
+  --warn-bg: #fff6e5;
+  --warn-line: #e3cf9a;
+  --warn-ink: #9a3412;
+  --teal: #0e5c6b;
+  --teal-bg: #f2faf8;
+  --user-nav-size: 1.16rem;
 }
 
 html { font-size: var(--base); }
@@ -463,3 +470,331 @@ dialog.lib-dialog::backdrop { background: var(--scrim); }
 .lib-preview-meta { color: var(--muted); margin: 0 0 12px; }
 .lib-confirm-text { margin: 0 0 8px; }
 .lib-warn { color: var(--error); font-weight: 700; margin: 0; }
+
+/* ============================================================
+   新版个人端外壳所需样式（2026-12 从 Wangzitai 移植；机构端页面未改）
+   ============================================================ */
+
+/* ============================================================
+   机构端左侧功能栏外壳（2026-12 追加；既有规则一律未动）
+   色值全部走 :root 变量；本段不含任何内联样式
+   ============================================================ */
+
+.org-app {
+  display: grid;
+  grid-template-columns: 268px minmax(0, 1fr);
+  min-height: 100vh;
+  background: var(--bg);
+}
+
+/* ---------- 左侧功能栏 ---------- */
+.side {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100vh;
+  background: var(--green);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  padding: 26px 16px 22px;
+}
+.side-brand { display: flex; align-items: center; gap: 12px; padding: 0 10px 30px; }
+.side-mark {
+  width: 52px; height: 52px; flex: 0 0 auto;
+  background: var(--paper); color: var(--green);
+  border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.6rem; font-weight: 900; line-height: 1;
+}
+.side-name { display: flex; flex-direction: column; line-height: 1.3; }
+.side-name strong { font-size: 1.28rem; letter-spacing: .06em; }
+.side-name small { font-size: .85rem; color: var(--accent); }
+
+.side-nav { display: flex; flex-direction: column; gap: 4px; }
+.side-nav a {
+  display: flex; align-items: center; gap: 10px;
+  min-height: 54px; padding: 0 14px;
+  border-radius: 10px;
+  color: var(--wash);
+  text-decoration: none;
+  font-size: 1.02rem;
+  border-left: 4px solid transparent;
+}
+.side-nav a:hover, .side-nav a:focus-visible {
+  background: rgba(255, 255, 255, .10);
+  color: #fff;
+}
+.side-nav a:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.side-nav a.active {
+  background: var(--green-hover);
+  border-left-color: var(--accent);
+  color: #fff;
+  font-weight: 800;
+}
+.side-nav .badge {
+  margin-left: auto;
+  background: var(--accent); color: var(--green-deep);
+  font-size: .85rem; font-weight: 800;
+  min-width: 26px; padding: 2px 8px; border-radius: 999px;
+  text-align: center;
+}
+.side-nav .badge.new { font-size: .78rem; padding: 2px 9px; }
+.side-logout {
+  margin-top: auto;
+  display: flex; align-items: center;
+  min-height: 50px; padding: 0 14px;
+  border-radius: 10px;
+  color: var(--wash);
+  text-decoration: none;
+  font-size: 1rem;
+}
+.side-logout:hover, .side-logout:focus-visible { background: rgba(255, 255, 255, .10); color: #fff; }
+
+/* ---------- 右侧内容区 ---------- */
+.workspace { padding: 40px 44px 64px; min-width: 0; }
+.view { max-width: 1080px; }
+.view[hidden] { display: none; }
+.view-title { font-size: 2rem; font-weight: 900; margin: 0 0 8px; }
+.view-head { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.view-aside { color: var(--muted); font-size: .98rem; }
+.view-desc { color: var(--muted); margin: 0 0 22px; }
+.view-note { color: var(--muted); font-size: .9rem; margin: 0 0 8px; }
+.view-h2 { font-size: 1.1rem; margin: 28px 0 12px; }
+.empty-state {
+  border: 2px dashed var(--line);
+  border-radius: var(--radius);
+  padding: 28px;
+  color: var(--muted);
+  background: var(--soft);
+}
+
+
+/* 内容区顶部工具条（原页眉迁入，2026-12） */
+.work-top {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  justify-content: flex-end;
+  padding-bottom: 18px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.tool-btn.warn { color: var(--warn-strong); }
+
+/* 内容区显式底色（全局规范：右侧内容区 #F6F7F2） */
+.workspace { background: var(--bg); }
+
+/* ============================================================
+   个人端左侧功能栏外壳（2026-12 追加）
+   沿用机构端 .side / .workspace 规范；个人端字号比机构端大一号
+   色值全部走 :root 变量，本段不含任何内联样式
+   ============================================================ */
+.user-app {
+  display: grid;
+  grid-template-columns: 292px minmax(0, 1fr);
+  min-height: 100vh;
+  background: var(--bg);
+}
+.user-app .side { padding: 26px 18px 22px; }
+.user-app .side-nav a { font-size: var(--user-nav-size); min-height: 58px; }
+.user-app .side-name strong { font-size: 1.4rem; }
+.user-app .side-name small { font-size: .92rem; }
+.user-app .side-logout { margin-top: 14px; font-size: 1.06rem; }
+.user-app .workspace { padding: 30px 44px 56px; }
+.user-app .work-top { gap: 10px; }
+
+/* 「需要帮助」：菜单下方、退出登录上方的大按钮 */
+.side-help {
+  margin-top: auto;
+  width: 100%;
+  min-height: 60px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: 1.12rem;
+  font-weight: 800;
+  color: var(--green-deep);
+  background: var(--accent);
+  border: 0;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.side-help:hover, .side-help:focus-visible { background: var(--paper); }
+.side-help:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- 选择表单：卡片列表 ---------- */
+.form-grid { display: grid; gap: 16px; margin: 22px 0 18px; }
+.form-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  width: 100%;
+  padding: 24px 28px;
+  text-align: left;
+  font: inherit;
+  color: var(--ink);
+  background: var(--paper);
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.form-card:hover, .form-card:focus-visible { border-color: var(--green); background: var(--wash); }
+.form-card:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.form-card-main { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.form-card-badge {
+  align-self: flex-start;
+  background: var(--accent);
+  color: var(--green-deep);
+  font-size: .85rem;
+  font-weight: 800;
+  padding: 2px 12px;
+  border-radius: 999px;
+}
+.form-card-title {
+  font-size: 1.32rem;
+  font-weight: 900;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.form-card-meta { color: var(--muted); font-size: .98rem; }
+.form-card-go {
+  flex: 0 0 auto;
+  background: var(--green);
+  color: var(--paper);
+  font-size: 1.05rem;
+  font-weight: 800;
+  padding: 14px 26px;
+  border-radius: 12px;
+}
+.form-card:hover .form-card-go,
+.form-card:focus-visible .form-card-go { background: var(--green-hover); }
+.picker-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
+
+/* ---------- 需要帮助对话框 ---------- */
+dialog.help-dlg {
+  max-width: 620px;
+  width: calc(100% - 32px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 28px;
+  background: var(--paper);
+  color: var(--ink);
+}
+dialog.help-dlg::backdrop { background: var(--scrim); }
+dialog.help-dlg h2 { font-size: 1.3rem; margin-bottom: 8px; }
+
+/* ---------- 原 user/index.html 内联样式迁入（2026-12） ---------- */
+.source-bar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+.source-chip {
+  display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px;
+  background: var(--soft); border: 1px solid var(--line); border-radius: 10px;
+  font-size: .82rem; color: var(--green); font-weight: 700;
+}
+.ai-chip { cursor: pointer; text-decoration: none; }
+.ai-chip.warn { background: var(--warn-bg); color: var(--warn-ink); border-color: var(--warn-line); }
+.ai-answer {
+  margin-top: 16px; padding: 16px 18px; border-radius: 12px;
+  background: var(--wash); border-left: 4px solid var(--green);
+  font-size: .95rem; line-height: 1.85; color: var(--ink);
+}
+.ai-answer:empty { display: none; }
+.ai-answer .who { display: block; font-size: .76rem; font-weight: 700; color: var(--green); margin-bottom: 6px; }
+dialog.import-dlg {
+  max-width: 660px; width: calc(100% - 32px);
+  border: 1px solid var(--line); border-radius: var(--radius); padding: 26px;
+  background: var(--paper); color: var(--ink);
+}
+dialog.import-dlg::backdrop { background: var(--scrim); }
+dialog.import-dlg h2 { font-size: 1.3rem; margin-bottom: 8px; }
+.dlg-tabs { display: flex; gap: 8px; margin: 16px 0; flex-wrap: wrap; }
+.dlg-tabs button {
+  padding: 9px 14px; border: 1px solid var(--line); border-radius: 9px;
+  background: var(--paper); color: var(--ink); font-size: .85rem; font-weight: 600;
+}
+.dlg-tabs button[aria-selected="true"] { background: var(--green); color: var(--paper); border-color: var(--green); }
+.dlg-pane textarea {
+  width: 100%; min-height: 130px; padding: 14px;
+  border: 1px solid var(--muted); border-radius: 10px;
+  font-family: inherit; font-size: .92rem;
+  color: var(--ink); background: var(--paper);
+}
+.dlg-pane input[type="file"] {
+  width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 9px;
+  font-size: .85rem; background: var(--bg);
+}
+.shortcut-note { font-size: .76rem; color: var(--muted); margin-top: 12px; }
+.opts-tools { margin: 0 0 10px; }
+.opt-speak {
+  float: right; border: 1px solid var(--line); background: var(--paper);
+  color: var(--ink); border-radius: 999px; padding: 2px 10px;
+  font-size: .95rem; cursor: pointer; line-height: 1.5;
+}
+.voice-row { margin-top: 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.voice-note { font-size: .9rem; color: var(--muted); }
+#voiceFillBtn { touch-action: none; user-select: none; -webkit-user-select: none; }
+#voiceFillBtn.recording { background: var(--error); border-color: var(--error); color: var(--paper); }
+.voice-card { margin-top: 16px; border: 2px solid var(--teal); border-radius: 14px; padding: 16px; background: var(--teal-bg); }
+.voice-card-title { margin: 0 0 4px; font-size: .95rem; color: var(--ink); }
+.voice-card-value { margin: 0 0 10px; font-size: 1.5rem; font-weight: 700; color: var(--ink); word-break: break-all; }
+.voice-card-warn { margin: 0 0 10px; color: var(--warn-ink); font-size: .92rem; }
+.voice-card-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+.voice-card-hint { margin: 10px 0 0; font-size: .85rem; color: var(--muted); }
+
+/* ---------- 原内联样式对应的工具类（仅个人端） ---------- */
+.user-side .btn-sm { min-height: 44px; padding: 9px 16px; font-size: .85rem; }
+.user-side .btn-mid { min-height: 48px; }
+.user-side .mt-0 { margin-top: 0; }
+.user-side .mt-8 { margin-top: 8px; }
+.user-side .mt-16 { margin-top: 16px; }
+.user-side .card-title-sm { font-size: 1.05em; margin-top: 0; }
+.user-side .num-sm { font-size: 1.5em; }
+.user-side .big-result-left { text-align: left; padding: 22px 24px; }
+.user-side .alert-inline { margin: 0 0 14px; font-size: .85rem; }
+.user-side .dlg-hint { font-size: .8em; margin-top: 10px; }
+.user-side .dlg-lead { margin-bottom: 0; }
+.user-side .progress-fill { width: 0; }
+.user-side .stepbar li { cursor: pointer; }
+
+/* ---------- 个人端响应式 ---------- */
+@media (max-width: 980px) {
+  .user-app { grid-template-columns: 96px minmax(0, 1fr); }
+  .user-app .side { padding: 20px 10px; }
+  .user-app .side-name,
+  .user-app .side-nav a .badge,
+  .user-app .side-logout { display: none; }
+  .user-app .side-nav a {
+    justify-content: center; padding: 0 6px;
+    font-size: .78rem; text-align: center;
+  }
+  .user-app .side-help { font-size: .78rem; padding: 0 4px; min-height: 54px; }
+  .user-app .workspace { padding: 26px 20px 48px; }
+}
+@media (max-width: 720px) {
+  .user-app { grid-template-columns: 1fr; }
+  .user-app .side {
+    position: static; height: auto;
+    flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px;
+    padding: 14px 16px;
+  }
+  .user-app .side-brand { padding: 0 8px 0 0; }
+  .user-app .side-nav { flex-direction: row; flex-wrap: wrap; }
+  .user-app .side-nav a { min-height: 46px; white-space: nowrap; font-size: .95rem; }
+  .user-app .side-nav a .badge { display: inline-block; }
+  .user-app .side-help {
+    margin-top: 0; margin-left: auto; width: auto;
+    min-height: 46px; padding: 0 18px; font-size: .95rem;
+  }
+  .user-app .side-logout { display: flex; margin-top: 0; margin-left: 12px; }
+  .user-app .workspace { padding: 22px 18px 40px; }
+  .form-card { flex-direction: column; align-items: flex-start; }
+  .form-card-go { width: 100%; text-align: center; }
+}
+
+
+/* ---------- 入口语音问候弹窗（2026-12） ---------- */
+dialog.greet-dlg { max-width: 660px; width: calc(100% - 32px); border: 2px solid var(--line); border-radius: var(--radius); padding: 30px; background: var(--paper); color: var(--ink); }
+dialog.greet-dlg::backdrop { background: var(--scrim); }
+dialog.greet-dlg h2 { font-size: 1.45rem; margin: 0 0 10px; line-height: 1.5; }
+.greet-desc { font-size: 1.08rem; line-height: 1.8; margin: 0; }
+.greet-btns { display: flex; gap: 14px; margin-top: 26px; flex-wrap: wrap; }
+.greet-btns button { min-height: 64px; min-width: 190px; font-size: 1.18rem; font-weight: 700; padding: 14px 26px; }
+.greet-note { margin: 18px 0 0; font-size: .95rem; color: var(--muted); line-height: 1.7; }

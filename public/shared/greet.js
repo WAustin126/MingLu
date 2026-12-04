@@ -75,23 +75,7 @@
       function () { cb(null); }, 6000);
   }
 
-  /* ---------- 弹窗（原生 dialog，样式独立注入，不碰作品 CSS 文件） ---------- */
-  var style = document.createElement("style");
-  style.textContent = [
-    "dialog.greet-dlg { max-width:660px; width:calc(100% - 32px);",
-    "  border:2px solid var(--line); border-radius:20px; padding:30px;",
-    "  background:var(--paper); color:var(--ink); }",
-    "dialog.greet-dlg::backdrop { background:#1b312bcc; }",
-    "dialog.greet-dlg h2 { font-size:1.45rem; margin:0 0 10px; line-height:1.5; }",
-    "dialog.greet-dlg .greet-desc { font-size:1.08rem; line-height:1.8; margin:0; }",
-    "dialog.greet-dlg .greet-btns { display:flex; gap:14px; margin-top:26px; flex-wrap:wrap; }",
-    "dialog.greet-dlg .greet-btns button { min-height:64px; min-width:190px;",
-    "  font-size:1.18rem; font-weight:700; padding:14px 26px; }",
-    "dialog.greet-dlg .greet-note { margin:18px 0 0; font-size:.95rem;",
-    "  color:var(--muted); line-height:1.7; }"
-  ].join("\n");
-  document.head.appendChild(style);
-
+  /* ---------- 弹窗（原生 dialog；样式统一在 minglu.css，不注入内联样式） ---------- */
   var dlg = document.createElement("dialog");
   dlg.className = "greet-dlg";
   dlg.setAttribute("aria-labelledby", "greetTitle");
@@ -138,13 +122,13 @@
   };
   var Q2 = {
     key: "font",
-    title: "需要开启大号字体吗？",
-    desc: "把屏幕上的文字整体调大一档，看得更清楚。可以口头回答，也可以点下面的按钮。",
+    title: "需要把字体再调大一号吗？",
+    desc: "现在已经是「大」，再调一档就是「更大」，文字会更清楚。可以口头回答，也可以点下面的按钮。",
     buttons: [
-      { label: "需要，字体变大", value: true, primary: true },
-      { label: "不需要，保持标准", value: false }
+      { label: "需要，字体更大", value: true, primary: true },
+      { label: "不需要，保持现状", value: false }
     ],
-    speech: "需要开启大号字体吗？需要的话，屏幕上的文字会整体调大一档。可以口头回答，也可以点屏幕上的按钮。",
+    speech: "需要把字体再调大一号吗？现在是「大」，需要的话会调到「更大」。可以口头回答，也可以点屏幕上的按钮。",
     note: window.isSecureContext ? "正在听你回答，也可以点按钮。" : "当前环境不能语音回答，请点按钮选择。"
   };
 
@@ -207,12 +191,17 @@
       askQ(Q2);
       return;
     } else if (current === Q2 && want) {
-      /* 开启大号字体：作品原有 fs-2，同步页头「字号」按钮显示 */
+      /* 新版个人端是「大 / 更大」两档：默认已在「大」，这一步调成「更大」 */
       var h = document.documentElement;
-      h.classList.remove("fs-3");
-      h.classList.add("fs-2");
-      var fb = document.getElementById("fontBtn");
-      if (fb) { fb.textContent = Minglu && Minglu.fontSizeLabel ? Minglu.fontSizeLabel() : "大"; }
+      if (h.classList.contains("fs-3")) {
+        /* 已经是更大，不用再动 */
+      } else if (h.classList.contains("fs-2")) {
+        var lg = document.getElementById("fontBtnLg");
+        if (lg) { lg.click(); }
+      } else {
+        var fb = document.getElementById("fontBtn");
+        if (fb) { fb.click(); }
+      }
     }
     closeDlg();
   }
