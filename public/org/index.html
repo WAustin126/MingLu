@@ -307,21 +307,70 @@
       <h1 class="view-title" id="title-library" tabindex="-1">表单库</h1>
       <p class="view-desc">发布过的表都存进服务器表单库，一张都不会被覆盖掉：随时下架、重新发布或删除。</p>
 
-      <table class="data-table">
-        <thead><tr><th>表单</th><th>来源</th><th>状态</th><th>操作</th></tr></thead>
-        <tbody id="benchLibBody">
-          <tr id="benchLibDemoRow"><td id="benchLibDemo">演示表单</td><td>内置示例（data/form.schema.json）</td><td id="benchLibDemoState">已完成诊断</td><td>—</td></tr>
-          <tr><td id="benchLibImp">个人端导入的表单</td><td>个人端「打开一张表」</td><td id="benchLibImpState">暂无</td><td>—</td></tr>
-        </tbody>
-      </table>
-      <p class="view-note">个人端打开先从已发布的表里选一张再填；个人端自己导入的表仍只存在当前浏览器里。</p>
+      <div class="lib-head">
+        <span class="lib-total" id="libTotal">共 — 张</span>
+      </div>
+
+      <div class="stat3" role="group" aria-label="表单库概况">
+        <div class="cell"><span class="n" id="libStatTotal">—</span><span class="l">表单库共（张）</span></div>
+        <div class="cell"><span class="n" id="libStatPublished">—</span><span class="l">已发布（张）</span></div>
+        <div class="cell"><span class="n" id="libStatOff">—</span><span class="l">未发布（张）</span></div>
+      </div>
+
+      <div class="lib-table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">表单</th>
+              <th scope="col">字段项数</th>
+              <th scope="col">必填项数</th>
+              <th scope="col">状态</th>
+              <th scope="col">发布时间</th>
+              <th scope="col">操作</th>
+            </tr>
+          </thead>
+          <tbody id="benchLibBody"></tbody>
+        </table>
+      </div>
+
+      <p class="foot-note lib-empty" id="benchLibEmpty" hidden>表单库还是空的：在「完成发布」里发布一张表，就会出现在这里。</p>
+
+      <p class="foot-note">内置示例：<span id="benchLibDemo">演示表单</span> · <span id="benchLibDemoState">—</span></p>
+      <p class="foot-note">本机导入：<span id="benchLibImp">—</span> · <span id="benchLibImpState">—</span></p>
+      <p class="view-note">发布过的表都存进服务器表单库，一张都不会被覆盖掉：随时查看、下架、重新发布或删除；下架的表个人端选不到。个人端自己导入的表仍只存在当前浏览器里。</p>
     </section>
 
     <!-- ================= 公告栏 ================= -->
     <section class="view" data-view="notice" hidden aria-labelledby="title-notice">
       <h1 class="view-title" id="title-notice" tabindex="-1">公告栏</h1>
-      <p class="view-desc">给填表用户看的通知会在这里发布。</p>
-      <div class="empty-state">内容待补充。</div>
+      <p class="view-desc">在这里发通知给填表的人。发布后，个人端打开「读表清单」时就能看到。已发的公告可以撤回，也可以改完再发一次。</p>
+
+      <div class="card">
+        <h2 class="view-h2" id="noticeFormTitle" style="margin-top:0">发布新公告</h2>
+        <div class="field">
+          <label for="noticeTitle">公告标题</label>
+          <input type="text" id="noticeTitle" maxlength="60" placeholder="例如：本周六窗口只办高龄津贴">
+        </div>
+        <div class="field" style="margin-top:14px">
+          <label for="noticeBody">公告正文</label>
+          <textarea id="noticeBody" rows="5" maxlength="2000" placeholder="写清楚时间、地点、要带什么材料。" style="font:inherit;width:100%;padding:12px 16px;border:1.5px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);resize:vertical"></textarea>
+        </div>
+        <p class="view-note" id="noticeHint">标题和正文都会显示给填表的人，请不要写个人身份证号、手机号。</p>
+        <div class="btn-row" style="margin-top:16px">
+          <button type="button" class="btn" id="noticePublish">发布公告</button>
+          <button type="button" class="btn ghost" id="noticeCancelEdit" hidden>取消编辑</button>
+        </div>
+        <div id="noticeMsg" aria-live="polite"></div>
+      </div>
+
+      <h2 class="view-h2">已发公告</h2>
+      <table class="plain" style="width:100%">
+        <thead><tr><th style="width:44%">标题</th><th style="width:22%">发布时间</th><th style="width:12%">状态</th><th style="width:22%">操作</th></tr></thead>
+        <tbody id="noticeList">
+          <tr><td colspan="4">正在读取公告…</td></tr>
+        </tbody>
+      </table>
+      <p class="view-note">撤回后个人端立刻看不到；编辑后重新发布，发布时间按这一次算。</p>
     </section>
 
     <!-- ================= 数据统计 ================= -->
@@ -333,6 +382,27 @@
 
   </main>
 </div>
+
+<!-- ============ 表单库：查看预览 ============ -->
+<dialog class="lib-dialog" id="libPreview" aria-labelledby="libPreviewTitle">
+  <h2 id="libPreviewTitle">表单预览</h2>
+  <p class="lib-preview-meta" id="libPreviewMeta"></p>
+  <ul class="review-list" id="libPreviewList"></ul>
+  <div class="btn-row">
+    <button type="button" class="btn" id="libPreviewClose">关闭</button>
+  </div>
+</dialog>
+
+<!-- ============ 表单库：删除确认 ============ -->
+<dialog class="lib-dialog" id="libConfirm" aria-labelledby="libConfirmTitle">
+  <h2 id="libConfirmTitle">删除表单</h2>
+  <p class="lib-confirm-text" id="libConfirmText"></p>
+  <p class="lib-warn">删除后不可恢复。</p>
+  <div class="btn-row">
+    <button type="button" class="btn" id="libConfirmOk">删除</button>
+    <button type="button" class="btn ghost" id="libConfirmCancel">取消</button>
+  </div>
+</dialog>
 
 <script src="../config.js"></script>
 <script src="../shared/schema.js"></script>
@@ -1418,6 +1488,129 @@
 
   /* ---------- 工作台总览 ---------- */
   function benchSet(id, text) { var el = $(id); if (el) { el.textContent = text; } }
+
+  /* ---------- 表单库管理：列表 / 查看预览 / 下架与重新发布 / 删除（2026-12） ---------- */
+  var libById = {};
+  var libPendingId = null;
+
+  function fmtTime(iso) {
+    if (!iso) { return "—"; }
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) { return "—"; }
+    return d.toLocaleString("zh-CN", { hour12: false });
+  }
+  function libTypeText(t) {
+    var map = {
+      text: "单行文字", textarea: "多行文字", email: "邮箱", number: "数字",
+      tel: "电话", date: "日期", radio: "单选", checkbox: "多选"
+    };
+    return map[t] || "文字";
+  }
+  function setLibStats(forms) {
+    var total = forms.length;
+    var pubs = forms.filter(function (f) { return f.published; }).length;
+    var off = total - pubs;
+    benchSet("#libStatTotal", String(total));
+    benchSet("#libStatPublished", String(pubs));
+    benchSet("#libStatOff", String(off));
+    benchSet("#libTotal", "共 " + total + " 张 · 已发布 " + pubs + " 张 · 未发布 " + off + " 张");
+    var empty = document.getElementById("benchLibEmpty");
+    if (empty) { empty.hidden = total > 0; }
+    benchSet("#benchS4", total
+      ? "表单库共 " + total + " 张，其中 " + pubs + " 张已发布；个人端打开先选表，发布过的表都能再调用。"
+      : "表单库还没有表：修复版复检清零后点发布，就会存进这里。");
+  }
+  function renderLibrary(forms) {
+    libById = {};
+    var body = document.getElementById("benchLibBody");
+    if (!body) { return; }
+    body.innerHTML = "";
+    forms.slice().sort(function (a, b) {
+      return String(b.updated_at || "").localeCompare(String(a.updated_at || ""));
+    }).forEach(function (f) {
+      libById[f.id] = f;
+      var flds = (f.schema && f.schema.fields) || [];
+      var req = flds.filter(function (x) { return x.required; }).length;
+      var when = f.published ? fmtTime(f.updated_at) : "—";
+      var tr = document.createElement("tr");
+      tr.innerHTML =
+        "<td class='lib-name'>《" + esc(f.title) + "》</td>" +
+        "<td>" + flds.length + " 项</td>" +
+        "<td>" + req + " 项</td>" +
+        "<td><span class='lib-badge " + (f.published ? "on" : "off") + "'>" + (f.published ? "已发布" : "未发布") + "</span></td>" +
+        "<td>" + esc(when) + "</td>" +
+        "<td><div class='lib-actions'>" +
+          '<button type="button" class="btn secondary btn-xs" data-libact="view" data-libid="' + esc(f.id) + '">查看</button>' +
+          '<button type="button" class="btn secondary btn-xs" data-libact="' + (f.published ? "off" : "on") + '" data-libid="' + esc(f.id) + '">' + (f.published ? "下架" : "重新发布") + "</button>" +
+          '<button type="button" class="btn ghost btn-xs" data-libact="del" data-libid="' + esc(f.id) + '">删除</button>' +
+        "</div></td>";
+      body.appendChild(tr);
+    });
+    setLibStats(forms);
+  }
+  function refreshLibrary() {
+    return MingluImport.getLibrary().then(function (lib) {
+      renderLibrary((lib && lib.forms) || []);
+    }).catch(function () { renderLibrary([]); });
+  }
+  function openLibPreview(id) {
+    var f = libById[id];
+    if (!f) { return; }
+    var flds = (f.schema && f.schema.fields) || [];
+    var req = flds.filter(function (x) { return x.required; }).length;
+    document.getElementById("libPreviewTitle").textContent = "《" + f.title + "》";
+    document.getElementById("libPreviewMeta").textContent =
+      flds.length + " 项 · " + req + " 项必填 · " + (f.published ? "已发布" : "未发布") +
+      (f.published ? " · 发布于 " + fmtTime(f.updated_at) : "");
+    var list = document.getElementById("libPreviewList");
+    if (!flds.length) {
+      list.innerHTML = "<li><span class='k'>—</span><span class='v'>这张表没有字段记录。</span></li>";
+    } else {
+      list.innerHTML = flds.map(function (x, i) {
+        return "<li><span class='k'>" + esc(x.label || ("第 " + (i + 1) + " 项")) + "</span>" +
+          "<span class='v'>" + esc(libTypeText(x.type)) + (x.required ? " · 必填" : " · 选填") +
+          (x.help ? " · " + esc(x.help) : "") + "</span></li>";
+      }).join("");
+    }
+    document.getElementById("libPreview").showModal();
+  }
+  function askDelete(id) {
+    var f = libById[id];
+    if (!f) { return; }
+    libPendingId = id;
+    document.getElementById("libConfirmText").textContent =
+      "《" + f.title + "》删除后不可恢复，个人端也不会再出现这张表。确定删除吗？";
+    document.getElementById("libConfirm").showModal();
+  }
+  var libPreviewClose = document.getElementById("libPreviewClose");
+  if (libPreviewClose) {
+    libPreviewClose.addEventListener("click", function () { document.getElementById("libPreview").close(); });
+  }
+  var libConfirmCancel = document.getElementById("libConfirmCancel");
+  if (libConfirmCancel) {
+    libConfirmCancel.addEventListener("click", function () {
+      libPendingId = null;
+      document.getElementById("libConfirm").close();
+    });
+  }
+  var libConfirmOk = document.getElementById("libConfirmOk");
+  if (libConfirmOk) {
+    libConfirmOk.addEventListener("click", function () {
+      var id = libPendingId;
+      if (!id) { return; }
+      libConfirmOk.disabled = true;
+      MingluImport.libraryRemove(id).then(function () {
+        libConfirmOk.disabled = false;
+        libPendingId = null;
+        document.getElementById("libConfirm").close();
+        refreshLibrary();
+      }).catch(function () {
+        libConfirmOk.disabled = false;
+        document.getElementById("libConfirmText").textContent = "删除失败，请稍后再试。";
+      });
+    });
+  }
+
   function renderBench() {
     Minglu.fetchJSON("../data/form.schema.json").then(function (sch) {
       var n = (sch.fields || []).length;
@@ -1440,28 +1633,7 @@
     }
     var imp = null;
     try { imp = MingluImport.getImported(); } catch (e) {}
-    if (MingluImport.getLibrary) {
-      MingluImport.getLibrary().then(function (lib) {
-        Array.prototype.forEach.call(document.querySelectorAll("#benchLibBody .lib-row"), function (r) { r.remove(); });
-        var demoRow = document.getElementById("benchLibDemoRow");
-        var forms = (lib && lib.forms) || [];
-        forms.slice().reverse().forEach(function (f) {
-          var tr = document.createElement("tr");
-          tr.className = "lib-row";
-          var when = f.updated_at ? new Date(f.updated_at).toLocaleString("zh-CN", { hour12: false }) : "";
-          var n = ((f.schema && f.schema.fields) || []).length;
-          tr.innerHTML = "<td>《" + esc(f.title) + "》（" + n + " 项）</td><td>服务器表单库</td>" +
-            "<td>" + (f.published ? "已发布，个人端可选" : "已下架，个人端选不到") + (when ? " · " + esc(when) : "") + "</td>" +
-            '<td><button type="button" class="btn secondary" data-libact="' + (f.published ? "off" : "on") + '" data-libid="' + esc(f.id) + '">' + (f.published ? "下架" : "发布") + "</button> " +
-            '<button type="button" class="btn ghost" data-libact="del" data-libid="' + esc(f.id) + '">删除</button></td>';
-          demoRow.parentNode.insertBefore(tr, demoRow.nextSibling);
-        });
-        if (forms.length) {
-          var pubs = forms.filter(function (f) { return f.published; }).length;
-          benchSet("#benchS4", "表单库共 " + forms.length + " 张，其中 " + pubs + " 张已发布；个人端打开先选表，发布过的表都能再调用。");
-        }
-      });
-    }
+    if (MingluImport.getLibrary) { refreshLibrary(); }
     if (imp && imp.schema) {
       var it = (imp.schema.form && imp.schema.form.title) || imp.schema.title || "导入的表单";
       benchSet("#benchLibImp", "《" + it + "》（" + (imp.schema.fields || []).length + " 项）");
@@ -1483,12 +1655,16 @@
   if (libBodyEl) {
     libBodyEl.addEventListener("click", function (ev) {
       var b = ev.target && ev.target.closest ? ev.target.closest("[data-libact]") : null;
-      if (!b) return;
+      if (!b) { return; }
       var id = b.getAttribute("data-libid");
       var act = b.getAttribute("data-libact");
+      if (act === "view") { openLibPreview(id); return; }
+      if (act === "del") { askDelete(id); return; }
+      /* on = 重新发布；off = 下架。下架后个人端选不到这张表 */
       b.disabled = true;
-      var p = act === "del" ? MingluImport.libraryRemove(id) : MingluImport.libraryToggle(id, act === "on");
-      p.then(function () { renderBench(); }).catch(function () { b.disabled = false; });
+      MingluImport.libraryToggle(id, act === "on").then(function () {
+        refreshLibrary();
+      }).catch(function () { b.disabled = false; });
     });
   }
   var benchLi = document.querySelector('.stepbar li[data-step="0"]');
@@ -1831,6 +2007,173 @@
     });
   }
 
+  /* ---------- 公告栏（2026-12 追加；纯新增，不改上方逻辑） ---------- */
+  var noticeEditingId = null;
+  var noticeCache = [];
+
+  function noticeMsg(kind, text) {
+    var box = document.getElementById("noticeMsg");
+    if (!box) { return; }
+    if (!text) { box.innerHTML = ""; return; }
+    box.innerHTML = '<div class="alert alert-' + kind + '">' + esc(text) + "</div>";
+  }
+
+  function fmtNoticeTime(iso) {
+    if (!iso) { return "—"; }
+    try {
+      return new Date(iso).toLocaleString("zh-CN", { hour12: false });
+    } catch (e) { return String(iso); }
+  }
+
+  function setNoticeEditing(item) {
+    var t = document.getElementById("noticeTitle");
+    var b = document.getElementById("noticeBody");
+    var h = document.getElementById("noticeFormTitle");
+    var btn = document.getElementById("noticePublish");
+    var cancel = document.getElementById("noticeCancelEdit");
+    if (!t || !b || !btn) { return; }
+    if (item) {
+      noticeEditingId = item.id;
+      t.value = item.title || "";
+      b.value = item.body || "";
+      if (h) { h.textContent = "编辑公告（发布后会替换原来那条）"; }
+      btn.textContent = "保存并重新发布";
+      if (cancel) { cancel.hidden = false; }
+    } else {
+      noticeEditingId = null;
+      t.value = "";
+      b.value = "";
+      if (h) { h.textContent = "发布新公告"; }
+      btn.textContent = "发布公告";
+      if (cancel) { cancel.hidden = true; }
+    }
+    noticeMsg("", "");
+  }
+
+  function renderNotices(items) {
+    noticeCache = items || [];
+    var body = document.getElementById("noticeList");
+    if (!body) { return; }
+    if (!noticeCache.length) {
+      body.innerHTML = '<tr><td colspan="4">还没有公告。上面写好标题和正文，点「发布公告」，个人端就能看到。</td></tr>';
+      return;
+    }
+    body.innerHTML = noticeCache.map(function (it) {
+      var live = it.status === "published";
+      var state = live ? '<span class="sev sev-low" style="white-space:nowrap">已发布</span>'
+        : '<span class="sev sev-moderate" style="white-space:nowrap">已撤回</span>';
+      var ops = '<button type="button" class="btn ghost" data-act="edit" data-id="' + esc(it.id) + '" style="min-height:38px;padding:6px 12px;font-size:.85rem">编辑</button>';
+      ops += live
+        ? ' <button type="button" class="btn ghost" data-act="withdraw" data-id="' + esc(it.id) + '" style="min-height:38px;padding:6px 12px;font-size:.85rem">撤回</button>'
+        : ' <button type="button" class="btn ghost" data-act="republish" data-id="' + esc(it.id) + '" style="min-height:38px;padding:6px 12px;font-size:.85rem">重新发布</button>';
+      return "<tr><td><strong>" + esc(it.title) + "</strong>" +
+        '<div style="color:var(--muted);font-size:.82rem;margin-top:4px;line-height:1.6">' +
+        esc(String(it.body || "").slice(0, 60)) + (String(it.body || "").length > 60 ? "…" : "") + "</div></td>" +
+        "<td>" + esc(fmtNoticeTime(it.published_at)) + "</td>" +
+        "<td>" + state + "</td>" +
+        "<td>" + ops + "</td></tr>";
+    }).join("");
+  }
+
+  function loadNotices() {
+    var body = document.getElementById("noticeList");
+    if (body && !noticeCache.length) { body.innerHTML = '<tr><td colspan="4">正在读取公告…</td></tr>'; }
+    fetch("../api/announce", { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        renderNotices((d && d.items) || []);
+      })
+      .catch(function () {
+        if (body) { body.innerHTML = '<tr><td colspan="4">公告读取失败：请确认服务已启动。</td></tr>'; }
+      });
+  }
+
+  function submitNotice() {
+    var t = document.getElementById("noticeTitle");
+    var b = document.getElementById("noticeBody");
+    var btn = document.getElementById("noticePublish");
+    if (!t || !b) { return; }
+    var title = t.value.trim();
+    var text = b.value.trim();
+    if (!title) { noticeMsg("err", "请先写公告标题。"); t.focus(); return; }
+    if (!text) { noticeMsg("err", "请先写公告正文。"); b.focus(); return; }
+    btn.disabled = true;
+    btn.textContent = noticeEditingId ? "正在重新发布…" : "正在发布…";
+    fetch("../api/announce/publish", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: noticeEditingId || undefined, title: title, body: text })
+    }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (res) {
+        btn.disabled = false;
+        if (!res.ok) {
+          btn.textContent = noticeEditingId ? "保存并重新发布" : "发布公告";
+          noticeMsg("err", (res.d && res.d.error) || "发布失败，请再试一次。");
+          return;
+        }
+        var wasEdit = !!noticeEditingId;
+        setNoticeEditing(null);
+        noticeMsg("ok", wasEdit ? "已重新发布，个人端看到的是新内容。" : "发布成功，个人端现在就能看到。");
+        loadNotices();
+      })
+      .catch(function () {
+        btn.disabled = false;
+        btn.textContent = noticeEditingId ? "保存并重新发布" : "发布公告";
+        noticeMsg("err", "网络没通，公告没有发出去。");
+      });
+  }
+
+  function withdrawNotice(id) {
+    var it = noticeCache.filter(function (x) { return x.id === id; })[0];
+    if (!it) { return; }
+    if (!window.confirm("撤回《" + it.title + "》？撤回后个人端立刻看不到了。")) { return; }
+    fetch("../api/announce/withdraw", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: id })
+    }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (res) {
+        if (!res.ok) { noticeMsg("err", (res.d && res.d.error) || "撤回失败，请再试一次。"); return; }
+        if (noticeEditingId === id) { setNoticeEditing(null); }
+        noticeMsg("ok", "已撤回，个人端看不到这条公告了。");
+        loadNotices();
+      })
+      .catch(function () { noticeMsg("err", "网络没通，没有撤回成功。"); });
+  }
+
+  function republishNotice(id) {
+    var it = noticeCache.filter(function (x) { return x.id === id; })[0];
+    if (!it) { return; }
+    setNoticeEditing(it);
+    var t = document.getElementById("noticeTitle");
+    if (t) { t.focus(); }
+    noticeMsg("info", "已经把这条件公告放回上面的编辑框，改完点「保存并重新发布」。");
+  }
+
+  (function wireNotice() {
+    var publish = document.getElementById("noticePublish");
+    var cancel = document.getElementById("noticeCancelEdit");
+    var list = document.getElementById("noticeList");
+    if (publish) { publish.addEventListener("click", submitNotice); }
+    if (cancel) { cancel.addEventListener("click", function () { setNoticeEditing(null); noticeMsg("", ""); }); }
+    if (list) {
+      list.addEventListener("click", function (e) {
+        var btn = e.target.closest("button[data-act]");
+        if (!btn) { return; }
+        var act = btn.getAttribute("data-act");
+        var id = btn.getAttribute("data-id");
+        if (act === "edit") {
+          var it = noticeCache.filter(function (x) { return x.id === id; })[0];
+          if (it) { setNoticeEditing(it); noticeMsg("info", "正在编辑这条公告，改完点「保存并重新发布」。"); var t = document.getElementById("noticeTitle"); if (t) { t.focus(); } }
+        } else if (act === "withdraw") {
+          withdrawNotice(id);
+        } else if (act === "republish") {
+          republishNotice(id);
+        }
+      });
+    }
+  })();
+
   /* ---------- 左侧导航（2026-12 追加；不改上方任何既有函数） ---------- */
   var VIEW_NAMES = ["overview", "inbox", "publish", "ai", "library", "notice", "stats"];
   function showView(name) {
@@ -1844,6 +2187,7 @@
       if (on) { a.setAttribute("aria-current", "page"); } else { a.removeAttribute("aria-current"); }
     });
     if (name === "overview") { goStep(0); renderBench(); renderOverview(); }
+    if (name === "notice") { loadNotices(); }
     if (name === "publish") {
       var shown = document.querySelector("#panel-1:not([hidden]), #panel-3:not([hidden]), #panel-4:not([hidden])");
       if (!shown) { goStep(1); }
