@@ -738,3 +738,20 @@ table.plain th { background: var(--soft); color: var(--green); }
   padding: 20px; border: 2px dashed var(--line); border-radius: var(--radius);
   color: var(--muted); background: var(--soft); margin-bottom: 10px;
 }
+
+/* 常用表单模板（2026-12 追加） */
+.tpl-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 6px 0 10px; }
+.tpl-card {
+  display: flex; flex-direction: column; gap: 8px;
+  text-align: left; font: inherit;
+  padding: 20px 22px;
+  background: var(--paper);
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.tpl-card:hover, .tpl-card:focus-visible { border-color: var(--green); background: var(--wash); }
+.tpl-card:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.tpl-name { font-size: 1.08rem; font-weight: 900; color: var(--ink); }
+.tpl-meta { color: var(--muted); font-size: .92rem; }
+@media (max-width: 900px) { .tpl-grid { grid-template-columns: 1fr; } }
