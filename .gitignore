@@ -1,0 +1,4 @@
+# 运行时数据：服务器写入，不入库
+public/data/library.json
+public/data/announcements.json
+public/data/published.schema.json
