@@ -366,7 +366,6 @@
     });
     state.maxStep = Math.max(state.maxStep || 1, n);
     document.getElementById("title-" + n).focus();
-    if (name === "tasks" && typeof loadMyCases === "function") { loadMyCases(); }
     window.scrollTo(0, 0);
   }
 
@@ -1593,7 +1592,8 @@
       if (on) { a.setAttribute("aria-current", "page"); } else { a.removeAttribute("aria-current"); }
     });
     window.scrollTo(0, 0);
-    if (name === "notice") { loadUserNotices(); }
+if (name === "notice") { loadUserNotices(); }
+    if (name === "tasks" && typeof loadMyCases === "function") { loadMyCases(); }
     var heads = document.querySelectorAll('.view[data-view="' + name + '"] h1');
     for (var i = 0; i < heads.length; i++) {
       if (heads[i].offsetParent !== null) { try { heads[i].focus(); } catch (e) {} break; }
