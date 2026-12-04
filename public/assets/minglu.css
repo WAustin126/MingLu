@@ -798,3 +798,94 @@ dialog.greet-dlg h2 { font-size: 1.45rem; margin: 0 0 10px; line-height: 1.5; }
 .greet-btns { display: flex; gap: 14px; margin-top: 26px; flex-wrap: wrap; }
 .greet-btns button { min-height: 64px; min-width: 190px; font-size: 1.18rem; font-weight: 700; padding: 14px 26px; }
 .greet-note { margin: 18px 0 0; font-size: .95rem; color: var(--muted); line-height: 1.7; }
+
+/* ============================================================
+   我的信息 · 一键填入（2026-12 追加；色值全部走 :root 变量）
+   ============================================================ */
+.profile-card {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 26px 28px;
+}
+.profile-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.profile-h2 { font-size: 1.2rem; margin: 0; }
+.profile-badge {
+  background: var(--soft); color: var(--muted);
+  font-size: .85rem; font-weight: 800;
+  padding: 2px 12px; border-radius: 999px;
+}
+.profile-badge.has { background: var(--accent); color: var(--green-deep); }
+.profile-note { color: var(--muted); font-size: .9rem; margin: 8px 0 20px; }
+.profile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 18px; }
+.profile-field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.profile-field.wide { grid-column: 1 / -1; }
+.profile-field label { font-weight: 700; font-size: .95rem; }
+.profile-field input,
+.profile-field select,
+.profile-field textarea {
+  font: inherit; min-height: 50px; padding: 11px 14px;
+  border: 1.5px solid var(--line); border-radius: 10px;
+  background: var(--paper); color: var(--ink);
+}
+.profile-field textarea { min-height: 84px; resize: vertical; }
+.profile-field input:focus-visible,
+.profile-field select:focus-visible,
+.profile-field textarea:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.profile-msg { min-height: 1.6em; margin: 14px 0 0; font-weight: 700; color: var(--error); }
+.profile-msg.ok { color: var(--green); }
+
+/* 表单卡：开始填写 + 一键填入 */
+.form-card-hit {
+  flex: 1 1 auto; min-width: 0;
+  display: flex; flex-direction: column; gap: 7px;
+  text-align: left; font: inherit; color: inherit;
+  background: none; border: 0; padding: 0; cursor: pointer;
+}
+.form-card-hit:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; border-radius: 8px; }
+.form-card-actions { flex: 0 0 auto; display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
+.form-card-actions .form-card-go { width: 100%; text-align: center; }
+.form-card-fill {
+  font: inherit; font-size: .95rem; font-weight: 800; min-height: 46px;
+  padding: 10px 22px; border-radius: 12px; cursor: pointer;
+  background: var(--paper); color: var(--green);
+  border: 2px solid var(--green);
+}
+.form-card-fill:hover, .form-card-fill:focus-visible { background: var(--wash); }
+.form-card-fill:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+dialog.info-dialog {
+  max-width: 720px; width: calc(100% - 32px);
+  border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 26px;
+  background: var(--paper); color: var(--ink);
+}
+dialog.info-dialog::backdrop { background: var(--scrim); }
+.info-dialog h2 { font-size: 1.3rem; margin-bottom: 8px; }
+.prefill-desc { color: var(--muted); margin: 0 0 10px; }
+.prefill-list { list-style: none; padding: 0; margin: 12px 0; }
+.prefill-list li {
+  display: flex; justify-content: space-between; gap: 16px;
+  padding: 10px 4px; border-bottom: 1px solid var(--line);
+  font-size: .95rem;
+}
+.prefill-src { font-weight: 700; overflow-wrap: anywhere; }
+.prefill-val { color: var(--ink); overflow-wrap: anywhere; text-align: right; }
+.prefill-tag {
+  font-size: .75rem; font-weight: 800;
+  padding: 1px 8px; border-radius: 999px;
+  margin-left: 8px; white-space: nowrap;
+}
+.prefill-tag.exact { background: var(--wash); color: var(--green); }
+.prefill-tag.fuzzy { background: var(--warn-bg); color: var(--warn-ink); }
+.prefill-note { color: var(--muted); font-size: .88rem; margin: 12px 0 0; }
+
+@media (max-width: 900px) {
+  .profile-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+  .form-card-actions { width: 100%; }
+  .profile-card { padding: 20px 18px; }
+  .prefill-list li { flex-direction: column; gap: 4px; }
+  .prefill-val { text-align: left; }
+}

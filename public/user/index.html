@@ -21,6 +21,7 @@
       <a href="#forms" data-view="forms" class="active" aria-current="page">选择表单</a>
       <a href="#notice" data-view="notice">公告栏<span class="badge" id="noticeBadge">1</span></a>
       <a href="#tasks" data-view="tasks">我的办件</a>
+      <a href="#profile" data-view="profile">我的信息</a>
       <a href="#access" data-view="access">无障碍设置</a>
     </nav>
 
@@ -71,9 +72,11 @@
         <button type="button" class="btn secondary btn-sm" id="openImport">打开一张表</button>
         <button type="button" class="btn ghost btn-sm" id="useSample">改用示例表</button>
         <button type="button" class="btn ghost btn-sm" id="switchForm" hidden>换一张表</button>
+        <button type="button" class="btn secondary btn-sm" id="prefillInfoBtn">一键填入我的信息</button>
       </div>
 
       <div id="pickerArea" hidden></div>
+      <div id="prefillStatus" aria-live="polite"></div>
       <div id="overviewArea" aria-live="polite"></div>
       <div id="fieldList"></div>
       <div class="btn-row">
@@ -155,6 +158,28 @@
       <div class="empty-state">内容待补充。</div>
     </section>
 
+    <!-- ================= 我的信息（预存 + 一键填入） ================= -->
+    <section class="view" data-view="profile" hidden aria-labelledby="title-profile">
+      <h1 class="view-title" id="title-profile" tabindex="-1">我的信息</h1>
+      <p class="view-desc">把这些常用信息存在这台设备里。以后打开新表格，可以一键带入，不用每一项都重新打。</p>
+
+      <div class="profile-card">
+        <div class="profile-head">
+          <h2 class="profile-h2">常用信息</h2>
+          <span class="profile-badge" id="profileCount">未预存</span>
+        </div>
+        <p class="profile-note">只存在当前浏览器，不上传、不发给任何人；可以随时清空。</p>
+
+        <div class="profile-grid" id="profileFields"></div>
+        <p class="profile-msg" id="profileMsg" role="status"></p>
+
+        <div class="btn-row">
+          <button type="button" class="btn" id="profileSave">保存我的信息</button>
+          <button type="button" class="btn ghost" id="profileClear">清空我的信息</button>
+        </div>
+      </div>
+    </section>
+
     <!-- ================= 无障碍设置（空页面，内容后续补） ================= -->
     <section class="view" data-view="access" hidden aria-labelledby="title-access">
       <h1 class="view-title" id="title-access" tabindex="-1">无障碍设置</h1>
@@ -167,6 +192,28 @@
 
   </main>
 </div>
+
+<!-- ============ 一键填入：确认 ============ -->
+<dialog class="info-dialog" id="prefillDialog" aria-labelledby="prefillTitle">
+  <h2 id="prefillTitle">一键填入我的信息</h2>
+  <p class="prefill-desc" id="prefillDesc"></p>
+  <ul class="prefill-list" id="prefillList"></ul>
+  <p class="prefill-note" id="prefillNote"></p>
+  <div class="btn-row">
+    <button type="button" class="btn" id="prefillOk">确认填入</button>
+    <button type="button" class="btn ghost" id="prefillCancel">取消</button>
+  </div>
+</dialog>
+
+<!-- ============ 清空我的信息：确认 ============ -->
+<dialog class="info-dialog" id="profileClearDialog" aria-labelledby="profileClearTitle">
+  <h2 id="profileClearTitle">清空我的信息</h2>
+  <p class="prefill-desc">清空后，这台设备上预存的姓名、手机号、证件号等信息都会被删除，且不能恢复。</p>
+  <div class="btn-row">
+    <button type="button" class="btn" id="profileClearOk">清空</button>
+    <button type="button" class="btn ghost" id="profileClearCancel">取消</button>
+  </div>
+</dialog>
 
 <!-- ============ 需要帮助对话框 ============ -->
 <dialog class="help-dlg" id="helpDialog" aria-labelledby="helpTitle">
@@ -221,6 +268,7 @@
 <script src="../shared/ai.js"></script>
 <script src="../shared/import.js"></script>
 <script src="../shared/extract.js"></script>
+<script src="../shared/profile.js"></script>
 <script>
 (function () {
   "use strict";
@@ -348,6 +396,8 @@
     state.answers = {};
     state.idx = 0;
     state.source = source;
+    var pfStatus = $("#prefillStatus");
+    if (pfStatus) { pfStatus.innerHTML = ""; }
 
     var chip = $("#sourceChip");
     var labelMap = {
@@ -419,14 +469,17 @@
     window.scrollTo(0, 0);
   }
   function formCard(title, meta, pick, badge) {
-    return '<button type="button" class="form-card" data-pick="' + pick + '">' +
-      '<span class="form-card-main">' +
+    return '<div class="form-card">' +
+      '<button type="button" class="form-card-hit" data-pick="' + pick + '">' +
         '<span class="form-card-badge">' + Minglu.escapeHtml(badge) + "</span>" +
         '<span class="form-card-title">' + Minglu.escapeHtml(title) + "</span>" +
         '<span class="form-card-meta">' + Minglu.escapeHtml(meta) + "</span>" +
-      "</span>" +
-      '<span class="form-card-go">开始填写</span>' +
-    "</button>";
+      "</button>" +
+      '<div class="form-card-actions">' +
+        '<button type="button" class="form-card-go" data-pick="' + pick + '">开始填写</button>' +
+        '<button type="button" class="form-card-fill" data-prefill="' + pick + '">一键填入</button>' +
+      "</div>" +
+    "</div>";
   }
   function showPicker(entries) {
     libraryEntries = entries;
@@ -466,6 +519,12 @@
     Minglu.speak("先选一张要填的表。");
   }
   $("#formCardGrid").addEventListener("click", function (e) {
+    var pf = e.target.closest("[data-prefill]");
+    if (pf) {
+      e.preventDefault();
+      openPrefillForKey(pf.getAttribute("data-prefill"));
+      return;
+    }
     var card = e.target.closest("[data-pick]");
     if (!card) { return; }
     var key = card.getAttribute("data-pick");
@@ -494,6 +553,206 @@
     switchBtn.addEventListener("click", function () {
       showPicker(libraryEntries);
     });
+  }
+
+  /* ---------- 我的信息：预存 / 清空 ---------- */
+  var profileReady = window.MingluProfile;
+  var prefillMatches = [];
+  var prefillMode = "fill";
+
+  function profileBadge(p) {
+    var el = $("#profileCount");
+    if (!el) { return; }
+    var n = profileReady.count(p);
+    el.textContent = n ? ("已预存 " + n + " 项") : "未预存";
+    el.classList.toggle("has", n > 0);
+  }
+  function renderProfileForm() {
+    var box = $("#profileFields");
+    if (!box) { return; }
+    var p = profileReady.get();
+    var html = "";
+    profileReady.FIELDS.forEach(function (f) {
+      var label = '<label for="pf-' + f.key + '">' + Minglu.escapeHtml(f.label) + "</label>";
+      var input;
+      if (f.type === "textarea") {
+        input = '<textarea id="pf-' + f.key + '" data-pf="' + f.key + '" placeholder="' +
+          Minglu.escapeHtml(f.placeholder || "") + '">' + Minglu.escapeHtml(p[f.key] || "") + "</textarea>";
+      } else if (f.type === "select") {
+        input = '<select id="pf-' + f.key + '" data-pf="' + f.key + '"><option value="">请选择</option>';
+        (f.options || []).forEach(function (o) {
+          var sel = p[f.key] === o ? " selected" : "";
+          input += '<option value="' + Minglu.escapeHtml(o) + '"' + sel + ">" + Minglu.escapeHtml(o) + "</option>";
+        });
+        input += "</select>";
+      } else {
+        input = '<input type="' + f.type + '" id="pf-' + f.key + '" data-pf="' + f.key + '"' +
+          (f.autocomplete ? ' autocomplete="' + f.autocomplete + '"' : "") +
+          (f.inputmode ? ' inputmode="' + f.inputmode + '"' : "") +
+          ' placeholder="' + Minglu.escapeHtml(f.placeholder || "") +
+          '" value="' + Minglu.escapeHtml(p[f.key] || "") + '">';
+      }
+      html += '<div class="profile-field' + (f.wide ? " wide" : "") + '">' + label + input + "</div>";
+    });
+    box.innerHTML = html;
+    profileBadge(p);
+  }
+  function collectProfile() {
+    var p = {};
+    profileReady.FIELDS.forEach(function (f) {
+      var el = document.getElementById("pf-" + f.key);
+      p[f.key] = el ? String(el.value || "").trim() : "";
+    });
+    return p;
+  }
+  function showProfileMsg(text, ok) {
+    var el = $("#profileMsg");
+    if (!el) { return; }
+    el.textContent = text || "";
+    el.classList.toggle("ok", !!ok);
+  }
+  var profileSave = $("#profileSave");
+  if (profileSave) {
+    profileSave.addEventListener("click", function () {
+      var p = collectProfile();
+      if (p.phone && !/^1[3-9]\d{9}$/.test(p.phone)) {
+        showProfileMsg("手机号看起来不是 11 位手机号，请检查一下。", false);
+        return;
+      }
+      if (p.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email)) {
+        showProfileMsg("邮箱格式看起来不对，请检查一下。", false);
+        return;
+      }
+      profileReady.save(p);
+      profileBadge();
+      showProfileMsg("已保存 " + profileReady.count() + " 项。下次打开表单就能一键带入。", true);
+    });
+  }
+  var profileClear = $("#profileClear");
+  if (profileClear) {
+    profileClear.addEventListener("click", function () { $("#profileClearDialog").showModal(); });
+  }
+  var profileClearOk = $("#profileClearOk");
+  if (profileClearOk) {
+    profileClearOk.addEventListener("click", function () {
+      profileReady.clear();
+      $("#profileClearDialog").close();
+      renderProfileForm();
+      showProfileMsg("已清空。", true);
+    });
+  }
+  var profileClearCancel = $("#profileClearCancel");
+  if (profileClearCancel) {
+    profileClearCancel.addEventListener("click", function () { $("#profileClearDialog").close(); });
+  }
+
+  /* ---------- 一键填入 ---------- */
+  function schemaForKey(key) {
+    if (key === "sample") {
+      return Minglu.fetchJSON("../data/form.schema.json").then(function (s) {
+        return { schema: s, source: "default" };
+      });
+    }
+    if (key === "imported") {
+      var imp = MingluImport.getImported();
+      return Promise.resolve(imp && imp.schema ? { schema: imp.schema, source: "imported" } : null);
+    }
+    if (key === "published") {
+      var pub = MingluImport.getPublished();
+      return Promise.resolve(pub && pub.schema ? { schema: pub.schema, source: "published" } : null);
+    }
+    var entry = libraryEntries[parseInt(key, 10)];
+    return Promise.resolve(entry ? { schema: entry.schema, source: "published" } : null);
+  }
+  function openPrefillForKey(key) {
+    schemaForKey(key).then(function (r) {
+      if (!r || !r.schema) { return; }
+      enterFlow();
+      applySchema(r.schema, r.source);
+      openPrefillDialog();
+    });
+  }
+  function openPrefillDialog() {
+    var dlg = $("#prefillDialog");
+    var list = $("#prefillList");
+    var desc = $("#prefillDesc");
+    var note = $("#prefillNote");
+    var ok = $("#prefillOk");
+    var p = profileReady.get();
+    if (!profileReady.count(p)) {
+      prefillMode = "empty";
+      prefillMatches = [];
+      list.innerHTML = "";
+      desc.textContent = "还没有预存常用信息。先到「我的信息」录一次，以后每张表都能一键带入。";
+      note.textContent = "信息只存在这台设备的浏览器里。";
+      ok.textContent = "去录入";
+      dlg.showModal();
+      return;
+    }
+    prefillMatches = profileReady.match(state.fields || [], p);
+    var allMatches = prefillMatches;
+    /* 已经填过/带入过的项不重复覆盖，预览里也如实不显示 */
+    prefillMatches = allMatches.filter(function (m) { return !state.answers[m.field.key]; });
+    if (!allMatches.length) {
+      prefillMode = "none";
+      list.innerHTML = "";
+      desc.textContent = "这张表里没有找到能对应的项，可能表单的叫法和预存信息差别较大。";
+      note.textContent = "可以手动填写，或先去「我的信息」补充更完整的资料。";
+      ok.textContent = "知道了";
+      dlg.showModal();
+      return;
+    }
+    if (!prefillMatches.length) {
+      prefillMode = "none";
+      list.innerHTML = "";
+      desc.textContent = "这些项之前已经带入或填过了，不用再带一次。";
+      note.textContent = "可以直接点「开始填写」继续，或修改已填的内容。";
+      ok.textContent = "知道了";
+      dlg.showModal();
+      return;
+    }
+    prefillMode = "fill";
+    ok.textContent = "确认填入";
+    desc.textContent = "下面这些项会用你预存的信息填入。标「请核对」的项，请确认后再用。";
+    list.innerHTML = prefillMatches.map(function (m) {
+      var tag = m.confidence === "exact" ? "直接匹配" : "请核对";
+      return "<li><span class='prefill-src'>" + Minglu.escapeHtml(m.field.label) +
+        "<span class='prefill-tag " + m.confidence + "'>" + tag + "</span></span>" +
+        "<span class='prefill-val'>" + Minglu.escapeHtml(profileReady.mask(m.source, String(m.value))) + "</span></li>";
+    }).join("");
+    var rest = (state.fields || []).length - prefillMatches.length;
+    note.textContent = rest > 0
+      ? "还有 " + rest + " 项需要你自己填。确认后可以点「开始填写」逐项核对。"
+      : "所有项都已带入，请逐项核对。";
+    dlg.showModal();
+  }
+  var prefillOk = $("#prefillOk");
+  if (prefillOk) {
+    prefillOk.addEventListener("click", function () {
+      $("#prefillDialog").close();
+      if (prefillMode === "empty") { showView("profile"); return; }
+      if (prefillMode !== "fill") { return; }
+      var filled = 0, fuzzy = 0;
+      prefillMatches.forEach(function (m) {
+        if (state.answers[m.field.key]) { return; }
+        state.answers[m.field.key] = m.value;
+        filled++;
+        if (m.confidence === "fuzzy") { fuzzy++; }
+      });
+      var rest = (state.fields || []).length - filled;
+      $("#prefillStatus").innerHTML = '<div class="alert alert-ok">已带入 ' + filled + " 项" +
+        (fuzzy ? "，其中 " + fuzzy + " 项请核对" : "") +
+        (rest > 0 ? "；还有 " + rest + " 项需要你自己填。" : "。") + "</div>";
+      Minglu.speak("已带入 " + filled + " 项。" + (fuzzy ? "有 " + fuzzy + " 项请核对。" : "") + "点开始填写，逐项确认。");
+    });
+  }
+  var prefillCancel = $("#prefillCancel");
+  if (prefillCancel) {
+    prefillCancel.addEventListener("click", function () { $("#prefillDialog").close(); });
+  }
+  var prefillInfoBtn = $("#prefillInfoBtn");
+  if (prefillInfoBtn) {
+    prefillInfoBtn.addEventListener("click", openPrefillDialog);
   }
 
   /* ---------- 步骤 1：读表清单 ---------- */
@@ -1207,7 +1466,7 @@
   });
 
   /* ---------- 外壳：左侧菜单切换 / 需要帮助 / 退出登录 ---------- */
-  var VIEW_NAMES = ["forms", "notice", "tasks", "access"];
+  var VIEW_NAMES = ["forms", "notice", "tasks", "profile", "access"];
   function showView(name) {
     VIEW_NAMES.forEach(function (v) {
       var sec = document.querySelector('.view[data-view="' + v + '"]');
@@ -1250,6 +1509,7 @@
   }
 
   initSchema();
+  renderProfileForm();
 })();
 </script>
 <script src="../shared/greet.js"></script>
