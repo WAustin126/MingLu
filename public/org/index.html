@@ -258,6 +258,19 @@
 
       <div id="deliverGate" class="gate"></div>
 
+      <!-- ================= 发布前预听：模拟视障用户会听到什么 ================= -->
+      <div class="card sim-card" aria-labelledby="simTitle">
+        <div class="sim-head">
+          <h2 class="sim-h2" id="simTitle">发布前预听：模拟视障用户会听到什么</h2>
+          <button type="button" class="btn secondary" id="simStart">开始预听</button>
+        </div>
+        <p class="sim-desc">按焦点顺序把这张表念一遍：控件类型、标签、必填与否、说明和选项。听到哪里别扭，视障用户大概率也会在那里卡住。</p>
+        <p class="sim-note" id="simNote">用系统朗读模拟常见读屏播报顺序，不等于真机读屏测试；正式上线前建议再用 VoiceOver / TalkBack 复核一次。</p>
+        <p class="sim-status" id="simStatus" role="status"></p>
+        <ol class="sim-list" id="simList" hidden></ol>
+        <p class="sim-foot"><a href="../user/index.html">去个人端实际填一遍 →</a></p>
+      </div>
+
       <div class="card" id="deliverBox">
         <h2 style="font-size:1.05em;margin-top:0">修好的表单和报告（每件都能复查）</h2>
         <table class="plain">
@@ -1395,6 +1408,143 @@
   });
 
   $("#backTo3").addEventListener("click", function () { goStep(3); });
+
+  /* ---------- 发布前预听：模拟视障用户会听到什么（2026-12） ---------- */
+  var SIM_TYPE = {
+    text: "编辑框", textarea: "多行编辑框", email: "邮箱编辑框", number: "数字编辑框",
+    tel: "电话编辑框", date: "日期编辑框", radio: "单选组", checkbox: "多选组", select: "下拉框"
+  };
+  var SIM_STAFF_RE = /盖章|签章|公章|签字|签名|审核|审批|审查|核查|经办人|承办人|复核人|评估机构|评估人|意见$/;
+  var sim = { items: [], i: 0, running: false, token: 0, timer: null };
+
+  function simSpeak(text, cb) {
+    var my = sim.token;
+    var done = false;
+    function fin() {
+      if (done) { return; }
+      done = true;
+      if (sim.timer) { clearTimeout(sim.timer); sim.timer = null; }
+      if (my === sim.token) { cb(); }
+    }
+    if (!window.speechSynthesis || typeof SpeechSynthesisUtterance !== "function") { fin(); return; }
+    try { speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = "zh-CN";
+    u.rate = 1.0;
+    u.onend = fin;
+    u.onerror = fin;
+    speechSynthesis.speak(u);
+    /* 有些环境 onend 不来，按文字长度兜底推进，避免卡住 */
+    sim.timer = setTimeout(fin, Math.min(45000, 2500 + text.length * 260));
+  }
+
+  function simStop(msg) {
+    sim.running = false;
+    sim.token++;
+    if (sim.timer) { clearTimeout(sim.timer); sim.timer = null; }
+    try { if (window.speechSynthesis) { speechSynthesis.cancel(); } } catch (e) { /* ignore */ }
+    var btn = $("#simStart");
+    if (btn) { btn.textContent = "开始预听"; }
+    if (msg) { $("#simStatus").textContent = msg; }
+  }
+
+  function buildSimItems(schema) {
+    var items = [];
+    var skipped = 0;
+    (schema.fields || []).forEach(function (f) {
+      var label = String(f.label || "").trim();
+      if (SIM_STAFF_RE.test(label)) { skipped++; return; }
+      var typeText = SIM_TYPE[f.type] || "输入框";
+      var text = "第 " + (items.length + 1) + " 项，" + typeText + "，" +
+        (label || "没有标签，读屏读不出这一项") + "，" + (f.required ? "必填" : "选填") + "。";
+      if (f.help) {
+        text += f.help;
+        if (!/[。！？；]$/.test(String(f.help).trim())) { text += "。"; }
+      }
+      if ((f.type === "radio" || f.type === "checkbox") && f.options && f.options.length) {
+        text += "共 " + f.options.length + " 个选项：" +
+          f.options.map(function (o) { return o.label; }).join("，") + "。";
+      }
+      items.push({ text: text });
+    });
+    items.push({ text: "最后是提交按钮。填完后由填表人自己决定要不要提交。" });
+    return { items: items, skipped: skipped };
+  }
+
+  function renderSimList(items) {
+    var list = $("#simList");
+    list.innerHTML = items.map(function (it, i) {
+      return "<li data-sim='" + i + "'>" + esc(it.text) + "</li>";
+    }).join("");
+    list.hidden = false;
+  }
+  function markSim(i) {
+    Array.prototype.forEach.call(document.querySelectorAll("#simList li"), function (li) {
+      var n = parseInt(li.getAttribute("data-sim"), 10);
+      li.classList.toggle("done", n < i);
+      li.classList.toggle("active", n === i);
+    });
+  }
+
+  function simNext() {
+    if (!sim.running) { return; }
+    if (sim.i >= sim.items.length) {
+      markSim(sim.items.length);
+      simStop();
+      $("#simStatus").textContent = "预听结束。以上是视障用户逐项填表时会听到的主要内容。";
+      return;
+    }
+    markSim(sim.i);
+    $("#simStatus").textContent = "正在播报第 " + (sim.i + 1) + " / " + sim.items.length + " 段…";
+    simSpeak(sim.items[sim.i].text, function () {
+      if (!sim.running) { return; }
+      sim.i++;
+      simNext();
+    });
+  }
+
+  function startSim() {
+    simStop();
+    var status = $("#simStatus");
+    var btn = $("#simStart");
+    status.textContent = "正在准备要念的内容…";
+    var getSchema;
+    if (state.schema && state.schema.fields && state.schema.fields.length) {
+      getSchema = Promise.resolve(state.schema);
+    } else if (isSample()) {
+      getSchema = Minglu.fetchJSON("../data/form.schema.json");
+    } else {
+      getSchema = Promise.resolve(null);
+    }
+    getSchema.then(function (schema) {
+      if (!schema || !schema.fields || !schema.fields.length) {
+        status.textContent = "还没有可预听的表单：请先在前面导入一张表，或点「使用示例表单」。";
+        return;
+      }
+      var built = buildSimItems(schema);
+      sim.items = built.items;
+      sim.i = 0;
+      sim.running = true;
+      sim.token++;
+      renderSimList(sim.items);
+      markSim(0);
+      if (btn) { btn.textContent = "停止预听"; }
+      var note = $("#simNote");
+      if (note) {
+        note.textContent = "共 " + sim.items.length + " 段" +
+          (built.skipped ? "；已跳过 " + built.skipped + " 项工作人员栏（盖章、签字等）" : "") +
+          "。用系统朗读模拟常见读屏播报顺序，不等于真机读屏测试。";
+      }
+      simNext();
+    }).catch(function () {
+      status.textContent = "读不到表单结构，暂时无法预听。";
+    });
+  }
+
+  $("#simStart").addEventListener("click", function () {
+    if (sim.running) { simStop("已停止预听。"); return; }
+    startSim();
+  });
 
   /* ---------- 工作台总览 ---------- */
   function benchSet(id, text) { var el = $(id); if (el) { el.textContent = text; } }

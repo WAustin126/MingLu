@@ -899,3 +899,27 @@ dialog.info-dialog::backdrop { background: var(--scrim); }
 }
 .progress-head .progress-note { margin-top: 0; }
 .progress-head #readProgressBtn { flex: 0 0 auto; }
+
+/* ============================================================
+   发布前读屏模拟预听（2026-12 追加；色值全部走 :root 变量）
+   ============================================================ */
+.sim-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 14px; flex-wrap: wrap;
+}
+.sim-h2 { font-size: 1.08rem; margin: 0; }
+.sim-desc { color: var(--muted); font-size: .94rem; margin: 10px 0 6px; }
+.sim-note { color: var(--muted); font-size: .86rem; margin: 0 0 8px; line-height: 1.8; }
+.sim-status { min-height: 1.6em; margin: 8px 0; font-weight: 700; color: var(--green); }
+.sim-list {
+  margin: 10px 0 0; padding-left: 1.4em;
+  color: var(--ink); font-size: .94rem; line-height: 1.9;
+}
+.sim-list li { margin-bottom: 6px; padding: 6px 10px; border-radius: 8px; }
+.sim-list li.active {
+  background: var(--wash);
+  border-left: 4px solid var(--green);
+  font-weight: 700;
+}
+.sim-list li.done { color: var(--muted); }
+.sim-foot { margin: 12px 0 0; font-size: .9rem; }
