@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="noindex">
+<title>帮家人填一项 · 明路求助卡</title>
+<link rel="stylesheet" href="../assets/minglu.css">
+<style>
+  .help-page { max-width: 640px; margin: 0 auto; padding: 22px 16px 60px; }
+  .help-head { display: flex; flex-direction: column; gap: 6px; margin-bottom: 18px; }
+  .help-head .tag { align-self: flex-start; background: var(--green); color: #fff; border-radius: 999px; padding: 4px 12px; font-size: .78rem; font-weight: 700; }
+  .help-head h1 { font-size: 1.5rem; margin: 6px 0 0; line-height: 1.35; }
+  .help-head p { margin: 0; color: var(--muted); font-size: .92rem; line-height: 1.7; }
+  .help-intro { background: var(--wash); border-left: 4px solid var(--green); border-radius: 10px; padding: 14px 16px; font-size: .92rem; line-height: 1.8; margin-bottom: 18px; }
+  .help-item { border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-bottom: 16px; background: var(--paper); }
+  .help-item .no { display: inline-block; min-width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 50%; background: var(--soft); color: var(--green); font-weight: 700; font-size: .85rem; margin-right: 8px; }
+  .help-item h2 { display: inline; font-size: 1.05rem; }
+  .help-item .q { margin: 12px 0 10px; font-size: 1.02rem; font-weight: 700; line-height: 1.7; }
+  .help-item .meta { font-size: .88rem; color: var(--muted); line-height: 1.8; margin: 4px 0; }
+  .help-item .meta b { color: var(--ink); font-weight: 700; }
+  .help-item .risk { margin: 10px 0; padding: 10px 12px; background: #fff6e5; border: 1px solid #e3cf9a; border-radius: 9px; color: #7a5b12; font-size: .88rem; line-height: 1.7; }
+  .help-item .opts { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+  .help-item .opts label { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; font-size: .98rem; }
+  .help-item input[type="text"], .help-item input[type="number"], .help-item input[type="date"] {
+    width: 100%; padding: 13px 14px; border: 1px solid #8b9e91; border-radius: 10px; font-size: 1rem; font-family: inherit;
+  }
+  .help-item .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+  .help-item .saved { color: var(--green); font-weight: 700; font-size: .9rem; }
+  .help-foot { margin-top: 26px; font-size: .84rem; color: var(--muted); line-height: 1.9; border-top: 1px solid var(--line); padding-top: 16px; }
+  .help-empty { text-align: center; padding: 40px 10px; }
+  .help-empty .big { font-size: 1.3rem; font-weight: 700; margin-bottom: 10px; }
+  .btn-lg { min-height: 52px; font-size: 1.02rem; padding: 12px 22px; }
+  .sticky-send { position: sticky; bottom: 0; background: linear-gradient(to top, var(--bg) 70%, transparent); padding: 14px 0 6px; }
+</style>
+</head>
+<body>
+<div class="help-page" id="app" aria-live="polite">
+  <div class="help-empty"><div class="big">正在打开求助卡…</div><p>请稍等。</p></div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var app = document.getElementById("app");
+
+  function base() {
+    var p = location.pathname;                 // /minglu/help/ 或 /help/
+    return p.replace(/\/help\/.*$/, "");       // "" 或 "/minglu"
+  }
+  function api(path) { return base() + path; }
+  function code() {
+    var m = location.search.match(/[?&]c=([A-Za-z0-9]+)/);
+    return m ? m[1].toUpperCase() : "";
+  }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function fail(msg, hint) {
+    app.innerHTML = '<div class="help-empty"><div class="big">' + esc(msg) + "</div>" +
+      "<p>" + esc(hint || "") + "</p></div>";
+  }
+
+  var state = { card: null, code: code() };
+
+  function render() {
+    var card = state.card;
+    var answered = card.items.filter(function (it) { return it.reply; }).length;
+    var html = '<div class="help-head">' +
+      '<span class="tag">明路 · 求助卡</span>' +
+      "<h1>家人请你帮忙确认 " + card.items.length + " 件事</h1>" +
+      "<p>这些是他/她填《" + esc(card.formTitle) + "》时暂时答不上来的项。你只需回答用红框标出的问题，不用看整张表。</p>" +
+      "</div>" +
+      '<div class="help-intro">你可以逐项回答，也可以只回答确定的那几项。' +
+      "回答只是建议，要不要填进去，最后由本人自己确认。" +
+      "<br>卡里没有其它已填内容，也没有证件号、手机号或照片。这张卡 24 小时后自动失效。" +
+      "</div>";
+
+    card.items.forEach(function (it, i) {
+      var options = it.options || [];
+      var input = "";
+      if (it.type === "radio" && options.length) {
+        input = '<div class="opts">' + options.map(function (o) {
+          var checked = it.reply && String(it.reply.value) === String(o) ? " checked" : "";
+          return '<label><input type="radio" name="' + it.id + '" value="' + esc(o) + '"' + checked + "> " + esc(o) + "</label>";
+        }).join("") + "</div>";
+      } else {
+        var vt = it.type === "number" ? "number" : (it.type === "date" ? "date" : "text");
+        input = '<input type="' + vt + '" id="in-' + it.id + '" value="' + esc(it.reply ? it.reply.value : "") +
+          '" placeholder="把答案写在这里">';
+      }
+      html += '<div class="help-item" data-item="' + it.id + '">' +
+        '<h2><span class="no">' + (i + 1) + "</span>" + esc(it.label) + "</h2>" +
+        '<p class="q">' + esc(it.question || ("这一项应该怎么填？")) + "</p>" +
+        (it.help ? '<p class="meta"><b>原表要求：</b>' + esc(it.help) + "</p>" : "") +
+        (it.risk ? '<p class="risk"><b>最容易错：</b>' + esc(it.risk) + "</p>" : "") +
+        input +
+        '<div class="row"><button type="button" class="btn secondary btn-lg" data-send="' + it.id + '">' +
+        (it.reply ? "更新这一项" : "回答这一项") + "</button>" +
+        '<span class="saved" data-saved="' + it.id + '">' + (it.reply ? "已答：" + esc(it.reply.value) : "") + "</span></div>" +
+        "</div>";
+    });
+
+    html += '<div class="sticky-send"><button type="button" class="btn btn-lg" id="sendAll" style="width:100%">把填好的都发回去</button></div>' +
+      '<div class="help-foot">' +
+      "已答 " + answered + " / " + card.items.length + " 项。" +
+      "<br>回答发回去后，家人会听到「" + "家人说……" + "」，再由本人决定填不填。你不需要、也不能直接改这张表。" +
+      "<br>有效期至：" + new Date(card.expiresAt).toLocaleString("zh-CN", { hour12: false }) +
+      "</div>";
+
+    app.innerHTML = html;
+    bind();
+  }
+
+  function valueOf(id, type) {
+    var box = document.querySelector('[data-item="' + id + '"]');
+    if (!box) return "";
+    if (type === "radio") {
+      var r = box.querySelector('input[type="radio"]:checked');
+      return r ? r.value : "";
+    }
+    var el = box.querySelector("input");
+    return el ? el.value.trim() : "";
+  }
+
+  function send(id) {
+    var it = state.card.items.filter(function (x) { return x.id === id; })[0];
+    if (!it) return;
+    var v = valueOf(id, it.type);
+    if (!v) { alert("这一项还没填内容。"); return; }
+    fetch(api("/api/help/answer"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code: state.code, id: id, value: v, from: "家人" })
+    }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (res) {
+        if (!res.ok) { alert(res.d.error || "没能发回去，请再试一次。"); return; }
+        it.reply = res.d.reply;
+        var s = document.querySelector('[data-saved="' + id + '"]');
+        if (s) s.textContent = "已答：" + v;
+        var btn = document.querySelector('[data-send="' + id + '"]');
+        if (btn) btn.textContent = "更新这一项";
+      })
+      .catch(function () { alert("网络没通，请再试一次。"); });
+  }
+
+  function bind() {
+    Array.prototype.forEach.call(document.querySelectorAll("[data-send]"), function (b) {
+      b.addEventListener("click", function () { send(b.getAttribute("data-send")); });
+    });
+    var all = document.getElementById("sendAll");
+    if (all) {
+      all.addEventListener("click", function () {
+        var todo = state.card.items.filter(function (it) { return !it.reply; });
+        var done = 0;
+        todo.forEach(function (it) {
+          var v = valueOf(it.id, it.type);
+          if (!v) return;
+          done++;
+          fetch(api("/api/help/answer"), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code: state.code, id: it.id, value: v, from: "家人" })
+          }).then(function (r) { return r.json(); }).then(function (d) {
+            if (d && d.reply) { it.reply = d.reply; }
+            var s = document.querySelector('[data-saved="' + it.id + '"]');
+            if (s) s.textContent = "已答：" + v;
+          });
+        });
+        alert(done ? "已把 " + done + " 项发回去了。" : "还没有填好的项。");
+      });
+    }
+  }
+
+  if (!state.code) {
+    fail("这个链接不完整", "请让家人重新发一次求助卡。");
+    return;
+  }
+
+  fetch(api("/api/help/card?c=" + encodeURIComponent(state.code)), { cache: "no-store" })
+    .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+    .then(function (res) {
+      if (!res.ok) { fail("这张卡打不开了", res.d.error || "可能已经超过 24 小时。请让家人重新打包一次。"); return; }
+      state.card = res.d;
+      render();
+    })
+    .catch(function () { fail("网络没通", "请检查网络后刷新这一页。"); });
+})();
+</script>
+</body>
+</html>
