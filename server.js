@@ -1196,7 +1196,7 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // 公告栏路由（纯追加；handleAnnounce 定义见上方追加段）
+// 公告栏路由（纯追加；handleAnnounce 定义见上方追加段）
   if (pathname === '/api/announce' || pathname === '/api/announce/public' ||
       pathname === '/api/announce/publish' || pathname === '/api/announce/withdraw') {
     handleAnnounce(req, res, pathname, method).catch((e) => {
@@ -1204,6 +1204,17 @@ const server = http.createServer((req, res) => {
       if (!res.headersSent) json(res, 500, { error: '服务端内部错误，本次公告操作没有保存。' });
     });
     return;
+  }
+
+  if (pathname === '/api/submissions') {
+    if (method === 'GET') { return handleSubmissionsGet(req, res); }
+    if (method === 'POST') { return handleSubmissionCreate(req, res); }
+    return json(res, 405, { error: 'method not allowed' });
+  }
+
+  if (pathname === '/api/submissions/status') {
+    if (method !== 'POST') return json(res, 405, { error: 'method not allowed' });
+    return handleSubmissionStatus(req, res);
   }
 
   if (pathname === '/api/build-form') {
@@ -1219,6 +1230,153 @@ const server = http.createServer((req, res) => {
   if (method !== 'GET' && method !== 'HEAD') return json(res, 405, { error: 'method not allowed' });
   return serveStatic(req, res, pathname);
 });
+
+/* ============================================================
+   收件箱：个人端提交的办件（2026-12 追加）
+   - 存储：public/data/submissions.json（本机演示存储，不是真实政务库）
+   - 编号：ML-YYYYMMDD-序号
+   - 状态：new 新提交 / processing 办理中 / done 已办结
+   - 列表返回脱敏后的姓名与手机号；详情才返回完整填写内容
+   ============================================================ */
+var SUBMIT_FILE = path.join(PUBLIC_DIR, 'data', 'submissions.json');
+var SUBMIT_STATES = { new: 1, processing: 1, done: 1 };
+
+function readSubs() {
+  try {
+    var raw = fs.readFileSync(SUBMIT_FILE, 'utf8');
+    var d = JSON.parse(raw);
+    return Array.isArray(d && d.submissions) ? d.submissions : [];
+  } catch (e) { return []; }
+}
+
+function writeSubs(list) {
+  var dir = path.dirname(SUBMIT_FILE);
+  if (!fs.existsSync(dir)) { fs.mkdirSync(dir, { recursive: true }); }
+  fs.writeFileSync(SUBMIT_FILE + '.tmp', JSON.stringify({ submissions: list }, null, 2), 'utf8');
+  fs.renameSync(SUBMIT_FILE + '.tmp', SUBMIT_FILE);
+}
+
+function maskName(s) {
+  var v = String(s || '').trim();
+  if (!v) { return '（未填）'; }
+  return v.slice(0, 1) + '*';
+}
+
+function maskPhone(s) {
+  var d = String(s || '').replace(/\D/g, '');
+  if (!d) { return '（未填）'; }
+  if (d.length <= 4) { return '****'; }
+  return d.slice(0, 3) + '****' + d.slice(-4);
+}
+
+function pickByLabel(fields, values, re) {
+  for (var i = 0; i < fields.length; i++) {
+    var f = fields[i];
+    var label = String((f && (f.label || f.legend)) || '');
+    if (re.test(label)) {
+      var v = values[(f.key || f.id)];
+      if (v !== undefined && v !== null && String(v).trim() !== '') { return String(v).trim(); }
+    }
+  }
+  return '';
+}
+
+function submissionSummary(s) {
+  return {
+    id: s.id,
+    code: s.code,
+    formTitle: s.formTitle,
+    nameMasked: maskName(s.name),
+    phoneMasked: maskPhone(s.phone),
+    submittedAt: s.submittedAt,
+    status: s.status,
+    fieldCount: (s.fields || []).length
+  };
+}
+
+async function handleSubmissionCreate(req, res) {
+  var read = await readJsonBody(req, 262144);
+  if (read.error) { return json(res, read.code || 400, { error: read.error }); }
+  var body = read.value || {};
+  var formTitle = clip(body.formTitle, 80) || '未命名表单';
+  var fields = Array.isArray(body.fields) ? body.fields.slice(0, 60) : [];
+  var values = (body.values && typeof body.values === 'object') ? body.values : {};
+  if (!fields.length) { return json(res, 400, { error: '缺少字段结构，无法建办件。' }); }
+
+  var list = readSubs();
+  var day = new Date();
+  var ymd = day.getFullYear() + String(day.getMonth() + 1).padStart(2, '0') + String(day.getDate()).padStart(2, '0');
+  var seq = list.filter(function (s) { return String(s.code || '').indexOf('ML-' + ymd) === 0; }).length + 1;
+  var rec = {
+    id: 'sub-' + Date.now().toString(36) + Math.floor(Math.random() * 1000).toString(36),
+    code: 'ML-' + ymd + '-' + String(seq).padStart(3, '0'),
+    formTitle: formTitle,
+    fields: fields.map(function (f) { return { key: f.key || f.id, label: clip(f.label || f.legend || '', 60), type: f.type || 'text' }; }),
+    values: values,
+    name: pickByLabel(fields, values, /姓名|称呼|申请人/),
+    phone: pickByLabel(fields, values, /手机|电话|联系/),
+    status: 'new',
+    submittedAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  };
+  list.unshift(rec);
+  writeSubs(list.slice(0, 500));
+  console.log('[inbox] 新办件 ' + rec.code + ' 《' + formTitle + '》 字段 ' + rec.fields.length);
+  return json(res, 200, { ok: true, code: rec.code, id: rec.id, status: rec.status });
+}
+
+async function handleSubmissionsGet(req, res) {
+  var url = new URL(req.url || '/', 'http://localhost');
+  var id = url.searchParams.get('id');
+  var codes = url.searchParams.get('codes');
+  var list = readSubs();
+
+  if (id) {
+    var one = list.filter(function (s) { return s.id === id || s.code === id; })[0];
+    if (!one) { return json(res, 404, { error: '没有这个办件。' }); }
+    return json(res, 200, {
+      submission: {
+        id: one.id, code: one.code, formTitle: one.formTitle, fields: one.fields,
+        values: one.values, status: one.status, submittedAt: one.submittedAt,
+        nameMasked: maskName(one.name), phoneMasked: maskPhone(one.phone)
+      }
+    });
+  }
+
+  if (codes) {
+    var wanted = String(codes).split(',').filter(Boolean);
+    return json(res, 200, {
+      submissions: list.filter(function (s) { return wanted.indexOf(s.code) >= 0; }).map(submissionSummary)
+    });
+  }
+
+  return json(res, 200, {
+    submissions: list.map(submissionSummary),
+    counts: {
+      new: list.filter(function (s) { return s.status === 'new'; }).length,
+      processing: list.filter(function (s) { return s.status === 'processing'; }).length,
+      done: list.filter(function (s) { return s.status === 'done'; }).length,
+      all: list.length
+    }
+  });
+}
+
+async function handleSubmissionStatus(req, res) {
+  var read = await readJsonBody(req, 8192);
+  if (read.error) { return json(res, read.code || 400, { error: read.error }); }
+  var id = String((read.value && read.value.id) || '');
+  var status = String((read.value && read.value.status) || '');
+  if (!SUBMIT_STATES[status]) { return json(res, 400, { error: '状态只能是 new / processing / done。' }); }
+  var list = readSubs();
+  var target = null;
+  list.forEach(function (s) { if (s.id === id || s.code === id) { target = s; } });
+  if (!target) { return json(res, 404, { error: '没有这个办件。' }); }
+  target.status = status;
+  target.updatedAt = new Date().toISOString();
+  writeSubs(list);
+  console.log('[inbox] 办件 ' + target.code + ' → ' + status);
+  return json(res, 200, { ok: true, id: target.id, code: target.code, status: target.status });
+}
 
 /* ============================================================
    AI 辅助发布：把一段描述变成整张表（2026-12 追加）
@@ -1346,7 +1504,7 @@ async function handleBuildForm(req, res) {
         title: clip(parsed.title || 'AI 生成的表单', 60),
         description: clip(parsed.description || '', 200),
         safety_notice: '演示环境，请勿填写真实个人信息',
-        privacy: '本页不向任何服务器发送数据。'
+        privacy: '填写内容默认只在当前浏览器；提交后进入本机演示收件箱。'
       },
       fields,
       crossChecks: []

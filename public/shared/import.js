@@ -216,7 +216,7 @@
         title: title,
         description: desc || "这份表格由用户自己导入，明路只负责逐项讲清楚、帮你填完。",
         safety_notice: "演示环境，请勿填写真实个人信息",
-        privacy: "所有内容只保存在当前浏览器，不向任何服务器发送。",
+        privacy: "填写内容默认只在当前浏览器；提交后进入本机演示收件箱，不外传第三方。",
         submit: {
           mode: "local-simulation",
           server_endpoint: null,
@@ -263,7 +263,7 @@
         title: result.title || "导入的表单",
         description: result.description || "这份表格由 AI 解析成可逐项填写的结构。",
         safety_notice: "演示环境，请勿填写真实个人信息",
-        privacy: "所有内容只保存在当前浏览器，不向任何服务器发送。",
+        privacy: "填写内容默认只在当前浏览器；提交后进入本机演示收件箱，不外传第三方。",
         submit: {
           mode: "local-simulation",
           server_endpoint: null,

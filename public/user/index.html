@@ -155,10 +155,14 @@
       </div>
     </section>
 
-    <!-- ================= 我的办件（空页面，内容后续补） ================= -->
+    <!-- ================= 我的办件 ================= -->
     <section class="view" data-view="tasks" hidden aria-labelledby="title-tasks">
       <h1 class="view-title" id="title-tasks" tabindex="-1">我的办件</h1>
-      <div class="empty-state">内容待补充。</div>
+      <p class="view-desc">你提交过的表都在这里，进度由机构端办理后同步显示。</p>
+      <div class="my-cases" id="myCases">
+        <ul class="my-case-list" id="myCaseList"></ul>
+        <p class="foot-note" id="myCaseEmpty">还没有办件：提交一张表后，这里会显示进度。</p>
+      </div>
     </section>
 
     <!-- ================= 我的信息（预存 + 一键填入） ================= -->
@@ -190,7 +194,7 @@
     </section>
 
     <footer class="site-foot">
-      明路 · 个人端 · 演示环境，请勿填写真实个人信息。填写内容只保存在当前浏览器内存中，不向任何服务器发送；AI 只在需要时解释字段，不上传你的填写内容。
+      明路 · 个人端 · 演示环境，请勿填写真实个人信息。填写内容默认只在当前浏览器；点「提交」后发送到本机演示服务器，仅用于收件箱演示，不外传第三方。
     </footer>
 
   </main>
@@ -362,6 +366,7 @@
     });
     state.maxStep = Math.max(state.maxStep || 1, n);
     document.getElementById("title-" + n).focus();
+    if (name === "tasks" && typeof loadMyCases === "function") { loadMyCases(); }
     window.scrollTo(0, 0);
   }
 
@@ -437,6 +442,7 @@
         if (usable(imported)) { applySchema(imported.schema, "imported"); return; }
       } catch (e) { /* stored imported data broken: fall back */ }
       loadDefaultSchema();
+  loadMyCases();
     }
     /* 表单库优先：发布过的表都在，打开先选一张再填 */
     function serverFallback() {
@@ -1321,17 +1327,91 @@
       return;
     }
     var wording = (state.schema && state.schema.form.submit && state.schema.form.submit.result_wording) || "填写任务完成";
-    var nameField = state.fields.filter(function (f) { return f.type === "text"; })[0];
-    var who = nameField ? answerText(nameField) : "";
-    $("#submitStatus").innerHTML =
-      '<div class="big-result ok"><div class="num">' + Minglu.escapeHtml(wording) + "</div>" +
-      '<div class="cap">' + (who ? "已收到「" + Minglu.escapeHtml(who) + "」的填写内容" : "已收到填写内容") +
-      "（模拟提交，未发送到任何服务器，刷新页面即消失）。</div></div>";
-    state.submitted = true;
-    Minglu.speak(wording + "。这是模拟提交，没有发送任何数据。");
+    var btn = this;
+    btn.disabled = true;
+    $("#submitStatus").innerHTML = '<div class="alert alert-info">正在提交到本机演示服务器…</div>';
+
+    var payload = {
+      formTitle: (state.schema && state.schema.form && state.schema.form.title) || "未命名表单",
+      fields: state.fields.map(function (f) { return { key: f.key, label: f.label, type: f.type }; }),
+      values: state.answers || {}
+    };
+
+    fetch("../api/submissions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    }).then(function (r) {
+      return r.json().then(function (d) { return { ok: r.ok, data: d }; });
+    }).then(function (r) {
+      btn.disabled = false;
+      if (!r.ok || !r.data.code) {
+        $("#submitStatus").innerHTML = '<div class="alert alert-err" role="alert">提交没有成功：' +
+          Minglu.escapeHtml((r.data && r.data.error) || "服务暂时不可用") + "。你的内容还在本页，可以稍后重试。</div>";
+        Minglu.speak("提交没有成功，请稍后重试。");
+        return;
+      }
+      rememberCase(r.data.code);
+      $("#submitStatus").innerHTML =
+        '<div class="big-result ok"><div class="num">' + Minglu.escapeHtml(wording) + "</div>" +
+        '<div class="cap">办件编号 <b>' + Minglu.escapeHtml(r.data.code) + "</b>，已进入机构端收件箱。<br>" +
+        "这是本机演示服务器，不等于真实政务受理；办理进度可在「我的办件」查看。</div></div>";
+      state.submitted = true;
+      loadMyCases();
+      Minglu.speak("已提交，办件编号 " + r.data.code + "。这是演示提交，不是真实政务受理。");
+    }).catch(function () {
+      btn.disabled = false;
+      $("#submitStatus").innerHTML = '<div class="alert alert-err" role="alert">连不上服务，未提交。' +
+        "你的内容还在本页，可以稍后重试。</div>";
+      Minglu.speak("连不上服务，没有提交。");
+    });
   });
 
   $("#reviewBack").addEventListener("click", function () { goStep(4); });
+
+  /* ---------- 我的办件（2026-12 追加） ---------- */
+  var MY_CASES_KEY = "minglu.my.cases";
+  var MY_STATUS = { "new": "新提交", processing: "办理中", done: "已办结" };
+
+  function readMyCodes() {
+    try {
+      var raw = localStorage.getItem(MY_CASES_KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+
+  function rememberCase(code) {
+    if (!code) { return; }
+    var arr = readMyCodes().filter(function (c) { return c !== code; });
+    arr.unshift(code);
+    try { localStorage.setItem(MY_CASES_KEY, JSON.stringify(arr.slice(0, 20))); } catch (e) {}
+  }
+
+  function loadMyCases() {
+    var box = document.getElementById("myCases");
+    var list = document.getElementById("myCaseList");
+    if (!box || !list) { return; }
+    var codes = readMyCodes();
+    if (!codes.length) { box.hidden = true; return; }
+    box.hidden = false;
+    fetch("../api/submissions?codes=" + encodeURIComponent(codes.join(",")), { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        var items = d.submissions || [];
+        var emptyTip = document.getElementById("myCaseEmpty");
+        if (emptyTip) { emptyTip.hidden = items.length > 0; }
+        if (!items.length) { list.innerHTML = ''; return; }
+        list.innerHTML = items.map(function (s) {
+          return '<li class="my-case-row"><span class="my-case-code">' + Minglu.escapeHtml(s.code) + "</span>" +
+            '<span class="my-case-form">《' + Minglu.escapeHtml(s.formTitle) + "》</span>" +
+            '<span class="my-case-tag ' + s.status + '">' + (MY_STATUS[s.status] || s.status) + "</span></li>";
+        }).join("");
+      })
+      .catch(function () {
+        list.innerHTML = '<li class="my-case-empty">进度读取失败：请确认服务已启动。</li>';
+      });
+  }
 
   /* ---------- 导入表格 ---------- */
   var dlg = $("#importDialog");
