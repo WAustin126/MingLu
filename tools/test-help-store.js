@@ -341,7 +341,7 @@ test("载荷校验：重复/缺失/非法选项/非法类型/超量都会被拒�
   expectCode(() => create([choiceItem({ answerType: "yesNo", options: [{ optionId: "o1", label: "是" }] })]), "INVALID_PAYLOAD");
   expectCode(() => create([textItem({ itemId: "x" })]), "INVALID_PAYLOAD");
   expectCode(() => Help.createCard({
-    items: new Array(13).fill(0).map(function (_, i) {
+    items: new Array(101).fill(0).map(function (_, i) {
       return textItem({ itemId: "help-item" + i });
     })
   }), "INVALID_PAYLOAD");
