@@ -32,6 +32,7 @@
 
     <div class="work-top">
       <span class="tool-btn ai-chip" id="aiChip" role="status">AI 检测中…</span>
+      <button type="button" class="tool-btn defer-chip" id="deferChip" aria-live="polite" hidden>待问 0 项</button>
       <span class="tlabel">字号</span>
       <button type="button" class="tool-btn" id="fontBtn" aria-pressed="true">大</button>
       <button type="button" class="tool-btn" id="fontBtnLg" aria-pressed="false">更大</button>
@@ -99,17 +100,61 @@
       <div class="progress-note" id="progressNote"></div>
       <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progressFill"></div></div>
 
-      <div class="btn-row">
+      <div class="btn-row defer-nav">
         <button type="button" class="btn ghost" id="prevField">上一项</button>
+        <button type="button" class="btn secondary defer-btn" id="deferField">这项我先放着</button>
         <button type="button" class="btn" id="nextField">下一项</button>
       </div>
-      <p class="shortcut-note">键盘快捷键：Alt + N 下一项，Alt + P 上一项，Alt + A 让 AI 解释，Alt + R 朗读原表说明。</p>
+      <div class="defer-status" id="deferStatus" role="status" aria-live="polite"></div>
+      <p class="defer-help" id="deferHelp">不确定的项可以点「这项我先放着」，也可以按 Alt + D，或对着麦克风说「这项我先放着」。先放着只记在这台设备里，不会提交，也不会发给别人。</p>
+      <p class="shortcut-note">键盘快捷键：Alt + N 下一项，Alt + P 上一项，Alt + A 让 AI 解释，Alt + R 朗读原表说明，Alt + D 这项我先放着。</p>
     </section>
 
     <!-- ============ 步骤 4：整表查错 ============ -->
     <section class="step-panel" id="panel-4" hidden aria-labelledby="title-4">
       <h1 class="step-title" id="title-4" tabindex="-1">第 4 步：提交前核对</h1>
       <p class="step-desc">点下面的按钮，把你填的内容整体核对一遍：有没有漏填、填错。发现问题可以直接跳回去改。（这里核对的是你填的内容，不是表本身的问题。）</p>
+
+<section class="defer-panel" id="deferPanel" hidden aria-labelledby="deferPanelTitle">
+        <h2 class="defer-panel-title" id="deferPanelTitle" tabindex="-1">待问处理区</h2>
+        <p class="defer-panel-desc">这些项你选择了「这项我先放着」。本轮先把它们记在这台设备里；联网请家人帮忙的功能还没接入。你可以回去自己填写，或取消待问。</p>
+        <p class="defer-contact-line" id="deferContactLine">可信联系人：未设置</p>
+
+        <div class="defer-stats" id="deferStats" aria-live="polite">
+          <span class="defer-stat"><b id="deferStatDone">0</b> 已正常完成</span>
+          <span class="defer-stat"><b id="deferStatPending">0</b> 待问</span>
+          <span class="defer-stat"><b id="deferStatReplied">0</b> 已收到回复</span>
+          <span class="defer-stat"><b id="deferStatConfirm">0</b> 尚待本人确认</span>
+        </div>
+
+        <p class="defer-empty" id="deferEmpty" hidden>没有待问项，可以开始核对。</p>
+        <ul class="defer-list" id="deferList" aria-live="polite"></ul>
+
+        <details class="defer-preview" id="deferPreview" hidden>
+          <summary id="deferPreviewSummary">查看将要发送的内容</summary>
+          <div id="deferPreviewBody"></div>
+          <p class="defer-preview-note">不会发送你已经填写的其他内容，也不会发送「我的信息」里的资料。</p>
+        </details>
+        <div id="deferPreviewError" role="alert"></div>
+
+        <div class="defer-share-panel" id="deferSharePanel" hidden>
+          <p class="defer-share-preview" id="deferSharePreview"></p>
+          <div class="defer-share-actions">
+            <button type="button" class="btn" id="deferShareBtn">发给可信联系人</button>
+            <button type="button" class="btn secondary" id="deferCopyBtn">复制求助链接</button>
+          </div>
+          <div id="deferShareError" role="alert" tabindex="-1"></div>
+          <p class="defer-share-status" id="deferShareStatus" role="status" aria-live="polite"></p>
+        </div>
+
+        <div class="defer-panel-actions" id="deferPanelActions" hidden>
+          <button type="button" class="btn" id="deferAskAll">把 0 项一次问清</button>
+          <button type="button" class="btn secondary" id="deferKeepBlank" hidden>这些选填项保持空白</button>
+          <button type="button" class="btn ghost" id="deferContactsBtn">联系人设置</button>
+          <button type="button" class="btn ghost" id="deferBackFill">返回继续填写</button>
+        </div>
+        <div class="defer-panel-status" id="deferPanelStatus" role="status" aria-live="polite"></div>
+      </section>
 
       <div class="btn-row mt-0">
         <button type="button" class="btn" id="doCheck">开始核对</button>
@@ -165,7 +210,7 @@
     </section>
 
     <footer class="site-foot">
-      明路 · 个人端 · 演示环境，请勿填写真实个人信息。填写内容只保存在当前浏览器内存中，不向任何服务器发送；AI 只在需要时解释字段，不上传你的填写内容。
+      明路 · 个人端 · 演示环境，请勿填写真实个人信息。填写内容和暂缓项只保存在当前浏览器（本机缓存），刷新或误关页面后通常可恢复，不向任何服务器发送；AI 只在需要时解释字段，不上传你的填写内容。
     </footer>
 
   </main>
@@ -176,8 +221,66 @@
   <h2 id="helpTitle">需要帮助</h2>
   <p class="step-desc">演示环境里遇到问题，可以直接找现场工作人员。</p>
   <p class="step-desc">如果看不清或听不清，可以先用右上角的「字号」调到「更大」，再打开「朗读」，之后每翻一项都会读给你听。</p>
+  <p class="step-desc" id="helpContactNote">可信联系人只保存在这台设备里，不会自动发短信或微信。</p>
   <div class="btn-row mt-0">
+    <button type="button" class="btn secondary" id="openContacts">管理可信联系人</button>
     <button type="button" class="btn" id="helpOk">知道了</button>
+  </div>
+</dialog>
+
+<!-- ============ 可信联系人（本地称呼，不做通讯录/短信） ============ -->
+<dialog class="contact-dlg" id="contactsDialog" aria-labelledby="contactsTitle">
+  <h2 id="contactsTitle" tabindex="-1">可信联系人</h2>
+  <p class="step-desc">只保存在这台设备里，不上传到服务器。分享时使用系统分享或复制链接，不会自动发短信或微信。</p>
+  <p class="contact-default-line" id="contactDefaultLine">默认联系人：未设置</p>
+
+  <div id="contactsEmpty" class="contact-empty">
+    <p>先添加一位可信联系人，例如：</p>
+    <div class="contact-quick" role="group" aria-label="快速添加联系人称呼">
+      <button type="button" class="btn secondary" data-quick-name="女儿" data-quick-role="家人">女儿</button>
+      <button type="button" class="btn secondary" data-quick-name="儿子" data-quick-role="家人">儿子</button>
+      <button type="button" class="btn secondary" data-quick-name="社区志愿者" data-quick-role="志愿者">社区志愿者</button>
+      <button type="button" class="btn secondary" data-quick-name="工作人员" data-quick-role="工作人员">工作人员</button>
+    </div>
+  </div>
+
+  <ul class="contact-list" id="contactList" aria-live="polite"></ul>
+
+  <form id="contactForm" class="contact-form">
+    <h3 id="contactFormTitle">添加联系人</h3>
+    <div class="contact-field">
+      <label for="contactName">称呼</label>
+      <input type="text" id="contactName" maxlength="40" autocomplete="off" placeholder="例如：女儿">
+    </div>
+    <div class="contact-field">
+      <label for="contactRole">角色</label>
+      <select id="contactRole">
+        <option value="家人">家人</option>
+        <option value="志愿者">志愿者</option>
+        <option value="工作人员">工作人员</option>
+        <option value="其他">其他</option>
+      </select>
+    </div>
+    <label class="contact-check"><input type="checkbox" id="contactDefault"> 设为默认联系人</label>
+    <div class="btn-row">
+      <button type="submit" class="btn" id="contactSave">保存联系人</button>
+      <button type="button" class="btn ghost" id="contactCancelEdit" hidden>取消修改</button>
+    </div>
+    <p class="contact-form-status" id="contactFormStatus" role="status"></p>
+  </form>
+
+  <div class="btn-row">
+    <button type="button" class="btn secondary" id="contactsClose">关闭</button>
+  </div>
+</dialog>
+
+<dialog class="contact-dlg" id="contactDeleteDialog" aria-labelledby="contactDeleteTitle">
+  <h2 id="contactDeleteTitle" tabindex="-1">删除联系人</h2>
+  <p id="contactDeleteText"></p>
+  <p class="step-desc">只删除本机的联系人称呼，不会删除表单草稿，也不会自动关闭求助卡。</p>
+  <div class="btn-row">
+    <button type="button" class="btn" id="contactDeleteOk">删除</button>
+    <button type="button" class="btn ghost" id="contactDeleteCancel">取消</button>
   </div>
 </dialog>
 
@@ -224,6 +327,9 @@
 <script src="../shared/ai.js"></script>
 <script src="../shared/import.js"></script>
 <script src="../shared/extract.js"></script>
+<script src="../shared/defer-core.js"></script>
+<script src="../shared/defer-store.js"></script>
+<script src="../shared/defer-share.js"></script>
 <script>
 (function () {
   "use strict";
@@ -236,7 +342,13 @@
     answers: {},
     idx: 0,
     source: "default",     // default | published | imported
-    submitted: false
+    submitted: false,
+    defer: {
+      formFingerprint: "",
+      pendingByKey: {},
+      lastApplied: null,
+      restored: false
+    }
   };
   window.__ml = state; // 测试钩子
 
@@ -314,6 +426,15 @@
     });
     state.maxStep = Math.max(state.maxStep || 1, n);
     document.getElementById("title-" + n).focus();
+    if (n === 4) {
+      renderDeferPanel();
+      var deferTitle = $("#deferPanelTitle");
+      if (deferTitle) { try { deferTitle.focus(); } catch (e) { } }
+      var deferCountNow = pendingItems().length;
+      Minglu.speak(deferCountNow
+        ? "能填的已经记下。还有 " + deferCountNow + " 件事等问清。"
+        : "能填的已经记下。没有待问项，可以开始核对。");
+    }
     window.scrollTo(0, 0);
   }
 
@@ -326,7 +447,7 @@
         // 离开第 2 步前，先把当前这一项已填的内容收进答案（与「上一项」按钮同一口径）
         var p2 = document.getElementById("panel-2");
         if (p2 && !p2.hidden && state.fields && state.fields.length) {
-          try { state.answers[currentField().key] = readAnswer(); } catch (e) { }
+          try { captureCurrentValue(); persistDeferDraft(); } catch (e) { }
         }
         goStep(s);
       }
@@ -341,6 +462,9 @@
     return STAFF_ONLY_RE.test(lab);
   }
   function applySchema(schema, source) {
+    // 切换表单前，先把旧表进度存回它自己的 formFingerprint
+    if (state.defer.formFingerprint) { persistDeferDraft(); }
+
     var pa = $("#pickerArea");
     if (pa) { pa.hidden = true; }
     state.schema = schema;
@@ -352,6 +476,9 @@
     state.idx = 0;
     state.source = source;
 
+    // 新表强制换用自己的指纹与待问清单，绝不沿用上一张表
+    var restoredDraft = restoreDeferDraft(schema);
+
     var chip = $("#sourceChip");
     var labelMap = {
       published: "机构已修复 · 这是机构检查修复后发布的表，填起来最稳",
@@ -361,6 +488,22 @@
     chip.textContent = labelMap[source] || "示例表单";
 
     renderOverview(schema);
+    if (restoredDraft) {
+      var filledCount = Object.keys(state.answers).length;
+      var pendingCount = deferredItems().length;
+      if (filledCount || pendingCount || state.idx > 0) {
+        $("#overviewArea").insertAdjacentHTML("afterbegin",
+          '<div class="alert alert-info">已恢复上次的填写进度：' +
+          (filledCount ? "已填 " + filledCount + " 项" : "") +
+          (filledCount && pendingCount ? "，" : "") +
+          (pendingCount ? "待问 " + pendingCount + " 项" : "") +
+          (state.idx > 0 ? "，停在第 " + (state.idx + 1) + " 项" : "") +
+          "。</div>");
+      }
+    }
+    setDeferStatus("");
+    setDeferPanelStatus("");
+    updateDeferUI();
     $("#startFill").disabled = false;
   }
 
@@ -465,6 +608,8 @@
     $("#overviewArea").innerHTML = "";
     $("#fieldList").innerHTML = "";
     $("#startFill").disabled = true;
+    var deferChipInPicker = $("#deferChip");
+    if (deferChipInPicker) { deferChipInPicker.hidden = true; }
     $("#sourceChip").textContent = "表单库 · 先选一张表";
     Minglu.speak("先选一张要填的表。");
   }
@@ -529,7 +674,7 @@
   }
 
   $("#startFill").addEventListener("click", function () {
-    state.idx = 0;
+    if (!state.defer.restored || state.idx >= state.fields.length) { state.idx = 0; }
     renderField();
     goStep(2);
   });
@@ -546,20 +691,36 @@
     var helpText = f.help || "";
     var reqMark = f.required ? ' <span class="req-star" aria-hidden="true">*</span><span class="visually-hidden">（必填）</span>' : "（选填）";
 
+    var pending = pendingItem(f.key);
+    var val = state.answers[f.key];
+    var showDraft = false;
+    if (pending && pending.state === "deferred" && !(DeferCore && DeferCore.isFilled(f, val))) {
+      if (pending.draftValue != null && DeferCore && DeferCore.isFilled(f, pending.draftValue)) {
+        val = pending.draftValue;
+        showDraft = true;
+      }
+    }
+
     var html = '<span class="flabel" id="flabel">' + Minglu.escapeHtml(f.label) + reqMark + "</span>";
     if (f.uncertain) {
       html += '<div class="alert alert-info alert-inline">这一项原表没写清楚，标为「待确认」：' + Minglu.escapeHtml(f.uncertain) + "</div>";
     }
     if (helpText) { html += '<p class="fhelp">' + Minglu.escapeHtml(helpText) + "</p>"; }
-
-    var val = state.answers[f.key];
+    if (pending && pending.state === "deferred") {
+      html += '<div class="defer-hint" role="note">' +
+        '<p class="defer-hint-title">' + Minglu.escapeHtml(DEFER_HINT_TEXT) + "</p>" +
+        (showDraft ? '<p class="defer-draft-note">下面显示的是刚才未完成的内容，还没有确认。</p>' : "") +
+        '<button type="button" class="btn ghost" id="cancelDefer">取消待问</button>' +
+      "</div>";
+    }
     if (f.type === "text" || f.type === "email" || f.type === "number" || f.type === "tel" || f.type === "date") {
       html += '<input type="' + f.type + '" id="answer" aria-labelledby="flabel"' +
         (f.placeholder ? ' placeholder="' + Minglu.escapeHtml(f.placeholder) + '"' : "") +
         (f.type === "number" ? ' min="' + f.min + '" max="' + f.max + '" step="' + (f.step || 1) + '"' : "") +
         (f.autocomplete ? ' autocomplete="' + f.autocomplete + '"' : "") +
         (f.inputmode ? ' inputmode="' + f.inputmode + '"' : "") +
-        ' value="' + Minglu.escapeHtml(val != null ? val : (f["default"] != null ? f["default"] : "")) + '">';
+        ' value="' + Minglu.escapeHtml(val != null ? val :
+          ((pending && pending.state === "deferred") ? "" : (f["default"] != null ? f["default"] : ""))) + '">';
     } else if (f.type === "textarea") {
       html += '<textarea id="answer" rows="' + (f.rows || 3) + '" aria-labelledby="flabel"' +
         (f.placeholder ? ' placeholder="' + Minglu.escapeHtml(f.placeholder) + '"' : "") + ">" +
@@ -595,6 +756,9 @@
       '<span class="voice-note" id="voiceNote" role="status"></span></div><div id="voiceCard"></div>';
     stage.innerHTML = html;
 
+    var cancelDeferBtn = $("#cancelDefer");
+    if (cancelDeferBtn) { cancelDeferBtn.addEventListener("click", cancelDeferCurrent); }
+
     var n = state.fields.length;
     $("#progressNote").textContent = "第 " + (state.idx + 1) + " 项，共 " + n + " 项";
     $("#progressFill").style.width = Math.round(((state.idx + 1) / n) * 100) + "%";
@@ -604,7 +768,15 @@
     var first = stage.querySelector("input, textarea");
     if (first) { first.focus(); }
     // 短句播报：一句一个信息点
-    Minglu.speak(f.label + "。" + (f.required ? "必填。" : "选填。") + (helpText ? helpText : ""));
+    var speakText = f.label + "。" + (f.required ? "必填。" : "选填。") + (helpText ? helpText : "");
+    if (pending && pending.state === "deferred") {
+      speakText += "这一项已记在待问清单里，也可以现在自己填写。";
+    }
+    if (suppressNextFieldSpeech) {
+      suppressNextFieldSpeech = false;
+    } else {
+      Minglu.speak(speakText);
+    }
     wireVoiceControls(f);
   }
 
@@ -657,7 +829,7 @@
       });
       return;
     }
-    if (window.isSecureContext && note) { note.textContent = "点一下开始说话，再点一下结束。AI 会从你说的话里提取这一项要填的内容。"; }
+    if (window.isSecureContext && note) { note.textContent = "点一下开始说话，再点一下结束。AI 会从你说的话里提取这一项要填的内容；也可以直接说「这项我先放着」。"; }
     vbtn.addEventListener("click", function () {
       if (!window.isSecureContext) {
         if (note) { note.textContent = "语音填表需要 HTTPS 安全页面，这个公网地址暂时用不了；可以先打字填。"; }
@@ -804,6 +976,18 @@
   function processTranscript(f, text) {
     var note = $("#voiceNote");
     if (!text) { if (note) { note.textContent = "没有听清，点一下再说一次。"; } return; }
+
+    // 暂缓指令优先本地识别，绝不发给 AI
+    if (isDeferPhrase(text)) {
+      if (note) { note.textContent = ""; }
+      if (f && f !== currentField()) {
+        if (note) { note.textContent = "这一项已经切换，暂缓没有执行。请回到那一项再说一次。"; }
+        return;
+      }
+      deferCurrent();
+      return;
+    }
+
     if (note) { note.textContent = "听到了，正在整理成能填的格式……"; }
     MingluAI.voiceFill(f, text).then(function (r) {
       if (note) { note.textContent = ""; }
@@ -885,6 +1069,11 @@
       if (el) { el.value = value == null ? "" : String(value); }
     }
     if (card) { card.innerHTML = ""; }
+    var pending = pendingItem(f.key);
+    if (pending && pending.state === "deferred" && f === currentField()) {
+      captureCurrentValue();
+      persistDeferDraft();
+    }
     speakNow("已填入：" + displayValue(f, value) + "。可以点下一项继续。");
   }
 
@@ -943,45 +1132,1162 @@
     return el ? el.value : "";
   }
 
+  /* ============================================================
+     不断表求助 · 这项我先放着（2026-12 接入）
+     ------------------------------------------------------------
+     - 只做本地暂缓：不联网、不生成求助卡、不发送任何内容。
+     - pendingItem 只存在 state.defer.pendingByKey 与本机草稿里。
+     - 最终提交仍由 checkAll 拦截；暂缓不会绕过最终校验。
+     ============================================================ */
+  var DeferCore = window.MingluDeferCore || null;
+  var DeferStore = window.MingluDeferStore || null;
+  var DeferShare = window.MingluDeferShare || null;
+  var DEFER_HINT_TEXT = "这一项已记在待问清单里。你也可以现在自己填写。";
+  var DEFER_STATUS_TEXT = "好的，我替你记下，继续下一项。";
+  var suppressNextFieldSpeech = false;
+  // ownerToken 只留在闭包里，不挂到 window.__ml 暴露的 state 上
+  var deferHelpSession = null;
+
+  function deferReady() { return !!(DeferCore && DeferStore); }
+
+  function pendingItem(fieldKey) {
+    return state.defer.pendingByKey[fieldKey] || null;
+  }
+
+  var ACTIVE_PENDING_STATES = {
+    deferred: 1, sent: 1, replied: 1, confirming: 1, rejected: 1, expired: 1
+  };
+
+  function pendingItems() {
+    return Object.keys(state.defer.pendingByKey).map(function (key) {
+      return state.defer.pendingByKey[key];
+    }).filter(function (item) {
+      return item && ACTIVE_PENDING_STATES[item.state];
+    }).sort(function (a, b) {
+      return (Number(a.index) || 0) - (Number(b.index) || 0);
+    });
+  }
+
+  // 兼容旧调用名：清单、计数、最终拦截都以“仍待处理”的状态机为准
+  function deferredItems() { return pendingItems(); }
+
+  function unsentItems() {
+    return pendingItems().filter(function (item) { return item.state === "deferred"; });
+  }
+
+  function pendingById(itemId) {
+    var items = pendingItems();
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].id === itemId) { return items[i]; }
+    }
+    return null;
+  }
+
+  function fieldForItem(item) {
+    if (!item) { return null; }
+    for (var i = 0; i < state.fields.length; i++) {
+      if (state.fields[i].key === item.fieldKey) { return state.fields[i]; }
+    }
+    return null;
+  }
+
+  function pendingStatusLabel(item, allItems) {
+    var stateName = item && item.state;
+    if (stateName === "deferred") { return "待打包"; }
+    if (stateName === "sent") { return "已发出"; }
+    if (stateName === "replied") {
+      var repliedCount = (allItems || []).filter(function (x) { return x.reply; }).length;
+      return repliedCount < (allItems || []).length ? "部分回复" : "待本人确认";
+    }
+    if (stateName === "confirming") { return "待本人确认"; }
+    if (stateName === "rejected") { return "待打包"; }
+    if (stateName === "expired") { return "已过期"; }
+    if (stateName === "closed") { return "已过期"; }
+    if (stateName === "accepted" || stateName === "superseded" || stateName === "normal") {
+      return "已解决";
+    }
+    return "待打包";
+  }
+
+  function draftSummary(item) {
+    if (!item || item.draftValue == null) { return ""; }
+    var field = fieldForItem(item) || { type: item.type, options: item.options || [] };
+    var shown = DeferCore ? DeferCore.displayValue(field, item.draftValue) : String(item.draftValue);
+    shown = String(shown || "").replace(/\s+/g, " ").trim();
+    if (!shown) { return ""; }
+    if (shown.length > 18) { shown = shown.slice(0, 16) + "…"; }
+    return shown;
+  }
+
+  function completedFieldCount() {
+    if (!DeferCore) { return 0; }
+    return state.fields.filter(function (f) {
+      if (pendingItem(f.key)) { return false; }
+      return DeferCore.isFilled(f, state.answers[f.key]);
+    }).length;
+  }
+
+  function setDeferPanelStatus(text) {
+    var el = $("#deferPanelStatus");
+    if (el) { el.textContent = text || ""; }
+  }
+
+  function defaultContact() {
+    if (!DeferStore || typeof DeferStore.listContacts !== "function") { return null; }
+    var list = DeferStore.listContacts();
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].isDefault) { return list[i]; }
+    }
+    return null;
+  }
+
+  function contactRoleLabel(role) {
+    var value = String(role || "");
+    if (value === "家人" || value === "志愿者" || value === "工作人员" || value === "其他") {
+      return value;
+    }
+    return value || "其他";
+  }
+
+  // helper 链接由未来的求助卡服务返回；本机没有服务时永远为空
+  function helperShareUrl() {
+    return deferHelpSession && deferHelpSession.helperUrl
+      ? String(deferHelpSession.helperUrl)
+      : "";
+  }
+
+  function renderShareUi() {
+    var panel = $("#deferSharePanel");
+    if (!panel) { return; }
+    var contact = defaultContact();
+    var url = helperShareUrl();
+    var count = unsentItems().length;
+
+    if (!DeferShare || !contact || !url || !count) {
+      panel.hidden = true;
+      return;
+    }
+
+    var text = DeferShare.buildShareText({
+      count: count,
+      expiresAt: deferHelpSession.expiresAt,
+      helperUrl: url
+    });
+    var preview = $("#deferSharePreview");
+    var shareBtn = $("#deferShareBtn");
+    var copyBtn = $("#deferCopyBtn");
+    if (preview) { preview.textContent = text; }
+    if (shareBtn) { shareBtn.textContent = "发给" + contact.displayName; }
+    if (copyBtn) { copyBtn.textContent = "复制求助链接"; }
+    panel.hidden = false;
+  }
+
+  function updateAskLabel() {
+    var ask = $("#deferAskAll");
+    if (!ask) { return; }
+    var count = unsentItems().length;
+    var contact = defaultContact();
+    if (helperShareUrl() && contact && count) {
+      ask.textContent = "发给" + contact.displayName;
+    } else {
+      ask.textContent = "把 " + count + " 项一次问清";
+    }
+  }
+
+  /* ============================================================
+     可信联系人：本地称呼设置 + 系统分享/复制链接
+     - 没有通讯录、微信、短信接口，界面必须如实写“只在本机”
+     - 求助卡链接未接入时只提示，不伪造发送成功
+     ============================================================ */
+  var contactEditingId = "";
+  var contactPendingDeleteId = "";
+  var CONTACT_ROLES = { "家人": 1, "志愿者": 1, "工作人员": 1, "其他": 1 };
+
+  function contactById(contactId) {
+    if (!DeferStore) { return null; }
+    var list = DeferStore.listContacts();
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].contactId === contactId) { return list[i]; }
+    }
+    return null;
+  }
+
+  function setContactFormStatus(text, ok) {
+    var el = $("#contactFormStatus");
+    if (!el) { return; }
+    el.textContent = text || "";
+    el.classList.toggle("ok", !!ok);
+  }
+
+  function resetContactForm() {
+    contactEditingId = "";
+    var list = DeferStore ? DeferStore.listContacts() : [];
+    var title = $("#contactFormTitle");
+    var name = $("#contactName");
+    var role = $("#contactRole");
+    var def = $("#contactDefault");
+    var cancel = $("#contactCancelEdit");
+    if (title) { title.textContent = "添加联系人"; }
+    if (name) { name.value = ""; }
+    if (role) { role.value = "家人"; }
+    if (def) { def.checked = list.length === 0; }
+    if (cancel) { cancel.hidden = true; }
+    setContactFormStatus("");
+  }
+
+  function refreshContacts() {
+    var list = [];
+    if (DeferStore && typeof DeferStore.listContacts === "function") {
+      try { list = DeferStore.listContacts(); } catch (e) { list = []; }
+    }
+
+    var def = null;
+    list.forEach(function (c) { if (c.isDefault) { def = c; } });
+
+    var defaultLine = $("#contactDefaultLine");
+    if (defaultLine) {
+      defaultLine.textContent = def
+        ? "默认联系人：" + def.displayName + "（" + contactRoleLabel(def.roleLabel) + "）"
+        : (list.length ? "默认联系人：未设置" : "默认联系人：未设置（先添加一位）");
+    }
+
+    var helpNote = $("#helpContactNote");
+    if (helpNote) {
+      helpNote.textContent = !list.length
+        ? "还没有可信联系人。可以先添加一位，例如女儿、儿子、社区志愿者或工作人员。"
+        : (def
+          ? "默认联系人：" + def.displayName + "（" + contactRoleLabel(def.roleLabel) + "）。只保存在本机。"
+          : "已添加 " + list.length + " 位联系人，还没有设默认。只保存在本机。");
+    }
+
+    var contactLine = $("#deferContactLine");
+    if (contactLine) {
+      contactLine.textContent = def
+        ? "可信联系人：" + def.displayName + "（" + contactRoleLabel(def.roleLabel) + "）"
+        : "可信联系人：未设置（只保存在本机）";
+    }
+
+    var empty = $("#contactsEmpty");
+    if (empty) { empty.hidden = list.length > 0; }
+
+    var box = $("#contactList");
+    if (box) {
+      box.innerHTML = list.map(function (c) {
+        var id = Minglu.escapeHtml(c.contactId);
+        return '<li class="contact-card">' +
+          '<div class="contact-main">' +
+            "<strong>" + Minglu.escapeHtml(c.displayName) + "</strong>" +
+            '<span class="contact-role">' + Minglu.escapeHtml(contactRoleLabel(c.roleLabel)) + "</span>" +
+            (c.isDefault ? '<span class="contact-default">默认联系人</span>' : "") +
+          "</div>" +
+          '<div class="contact-actions">' +
+            (c.isDefault
+              ? '<button type="button" class="btn ghost" data-contact-act="undefault" data-contact-id="' + id + '">解除默认</button>'
+              : '<button type="button" class="btn secondary" data-contact-act="default" data-contact-id="' + id + '">设为默认</button>') +
+            '<button type="button" class="btn secondary" data-contact-act="edit" data-contact-id="' + id + '">修改</button>' +
+            '<button type="button" class="btn ghost" data-contact-act="delete" data-contact-id="' + id + '">删除</button>' +
+          "</div>" +
+        "</li>";
+      }).join("");
+    }
+
+    updateAskLabel();
+    renderShareUi();
+  }
+
+  function openContactsDialog() {
+    var dlg = $("#contactsDialog");
+    if (!dlg) { return; }
+    refreshContacts();
+    resetContactForm();
+    if (!dlg.open) { dlg.showModal(); }
+    var title = $("#contactsTitle");
+    if (title) { try { title.focus(); } catch (e) { } }
+  }
+
+  function editContact(contactId) {
+    var c = contactById(contactId);
+    if (!c) { return; }
+    contactEditingId = contactId;
+    var name = $("#contactName");
+    var role = $("#contactRole");
+    var def = $("#contactDefault");
+    var title = $("#contactFormTitle");
+    var cancel = $("#contactCancelEdit");
+    if (name) { name.value = c.displayName; }
+    if (role) { role.value = contactRoleLabel(c.roleLabel); }
+    if (def) { def.checked = !!c.isDefault; }
+    if (title) { title.textContent = "修改联系人"; }
+    if (cancel) { cancel.hidden = false; }
+    setContactFormStatus("");
+    if (name) { name.focus(); }
+  }
+
+  function requestDeleteContact(contactId) {
+    var c = contactById(contactId);
+    if (!c) { return; }
+    contactPendingDeleteId = contactId;
+    var text = $("#contactDeleteText");
+    if (text) { text.textContent = "确定删除「" + c.displayName + "」吗？"; }
+    var dlg = $("#contactDeleteDialog");
+    if (dlg && !dlg.open) { dlg.showModal(); }
+    var ok = $("#contactDeleteOk");
+    if (ok) { try { ok.focus(); } catch (e) { } }
+  }
+
+  function saveContactForm() {
+    if (!DeferStore) {
+      setContactFormStatus("保存失败：浏览器存储不可用。", false);
+      return;
+    }
+    var nameEl = $("#contactName");
+    var roleEl = $("#contactRole");
+    var defEl = $("#contactDefault");
+    var name = nameEl ? nameEl.value.trim() : "";
+    if (!name) {
+      setContactFormStatus("请先填写称呼，例如：女儿。", false);
+      if (nameEl) { nameEl.focus(); }
+      return;
+    }
+    var role = roleEl ? roleEl.value : "其他";
+    if (!CONTACT_ROLES[role]) { role = "其他"; }
+
+    var payload = {
+      displayName: name.slice(0, 40),
+      roleLabel: role,
+      isDefault: !!(defEl && defEl.checked)
+    };
+    if (contactEditingId) { payload.contactId = contactEditingId; }
+
+    var saved = DeferStore.saveContact(payload);
+    if (!saved) {
+      setContactFormStatus("保存失败：浏览器存储不可用，或联系人已达上限。", false);
+      return;
+    }
+    refreshContacts();
+    resetContactForm();
+    setContactFormStatus("已保存联系人「" + saved.displayName + "」。", true);
+    var nameAfter = $("#contactName");
+    if (nameAfter) { nameAfter.focus(); }
+  }
+
+  function setDefaultContactById(contactId) {
+    var c = contactById(contactId);
+    if (!c || !DeferStore) { return; }
+    if (DeferStore.setDefaultContact(contactId)) {
+      refreshContacts();
+      setContactFormStatus("已把「" + c.displayName + "」设为默认联系人。", true);
+    } else {
+      setContactFormStatus("设置失败，请重试。", false);
+    }
+  }
+
+  function clearDefaultContact() {
+    if (!DeferStore || typeof DeferStore.clearDefaultContact !== "function") { return; }
+    if (DeferStore.clearDefaultContact()) {
+      refreshContacts();
+      setContactFormStatus("已解除默认联系人。", true);
+    }
+  }
+
+  function confirmDeleteContact() {
+    var c = contactById(contactPendingDeleteId);
+    if (!c || !DeferStore) { return; }
+    var removed = DeferStore.removeContact(contactPendingDeleteId);
+    var dlg = $("#contactDeleteDialog");
+    if (dlg && dlg.open) { dlg.close(); }
+    contactPendingDeleteId = "";
+    if (!removed) {
+      setContactFormStatus("删除失败，请重试。", false);
+      return;
+    }
+    refreshContacts();
+    var nextDefault = defaultContact();
+    setContactFormStatus("已删除联系人「" + c.displayName + "」。表单草稿不受影响。" +
+      (nextDefault ? "默认联系人已改为「" + nextDefault.displayName + "」。" : ""), true);
+    var title = $("#contactsTitle");
+    if (title) { try { title.focus(); } catch (e) { } }
+  }
+
+  function startShare() {
+    var contact = defaultContact();
+    var url = helperShareUrl();
+    var status = $("#deferShareStatus");
+    var error = $("#deferShareError");
+    if (!DeferShare || !contact || !url) {
+      if (status) { status.textContent = "求助卡服务尚未接入，暂时不能生成可分享的链接。"; }
+      return;
+    }
+    if (error) { error.textContent = ""; }
+    var text = DeferShare.buildShareText({
+      count: unsentItems().length,
+      expiresAt: deferHelpSession.expiresAt,
+      helperUrl: url
+    });
+    DeferShare.shareLink({
+      navigator: window.navigator,
+      helperUrl: url,
+      text: text,
+      title: "明路 · 待问求助"
+    }).then(function (result) {
+      if (result.status === "shared") {
+        if (status) { status.textContent = "已打开系统分享面板。"; }
+      } else if (result.status === "cancelled") {
+        if (status) { status.textContent = "已取消分享。"; }
+      } else if (result.status === "unsupported") {
+        if (status) { status.textContent = "这个浏览器不支持系统分享，请点「复制求助链接」。"; }
+        var copyBtn = $("#deferCopyBtn");
+        if (copyBtn) { copyBtn.focus(); }
+      } else if (result.status === "invalid-link") {
+        if (error) { error.textContent = "求助链接格式不安全，已停止分享。"; error.focus(); }
+      } else {
+        if (error) { error.textContent = "分享失败" + (result.code ? "（" + result.code + "）" : "") + "，请改用复制链接。"; error.focus(); }
+      }
+    });
+  }
+
+  function copyShareLink() {
+    var url = helperShareUrl();
+    var status = $("#deferShareStatus");
+    var error = $("#deferShareError");
+    if (!DeferShare || !url) {
+      if (status) { status.textContent = "求助卡服务尚未接入，暂时没有可复制的链接。"; }
+      return;
+    }
+    if (error) { error.textContent = ""; }
+    DeferShare.copyLink(url, { navigator: window.navigator }).then(function (result) {
+      if (result.status === "copied") {
+        if (status) { status.textContent = "链接已复制，请在微信或短信里发给联系人。"; }
+      } else if (result.status === "unsupported") {
+        if (error) { error.textContent = "这个浏览器不能自动复制，请长按或选中上面的链接手动复制。"; }
+        var copyBtn = $("#deferCopyBtn");
+        if (copyBtn) { copyBtn.focus(); }
+      } else {
+        if (error) { error.textContent = "复制失败" + (result.code ? "（" + result.code + "）" : "") + "，请手动选中链接复制。"; }
+        var again = $("#deferCopyBtn");
+        if (again) { again.focus(); }
+      }
+    });
+  }
+
+  var openContactsBtn = $("#openContacts");
+  if (openContactsBtn) {
+    openContactsBtn.addEventListener("click", function () {
+      var help = $("#helpDialog");
+      if (help && help.open) { help.close(); }
+      openContactsDialog();
+    });
+  }
+  var contactsCloseBtn = $("#contactsClose");
+  if (contactsCloseBtn) {
+    contactsCloseBtn.addEventListener("click", function () {
+      var dlg = $("#contactsDialog");
+      if (dlg && dlg.open) { dlg.close(); }
+    });
+  }
+  var contactForm = $("#contactForm");
+  if (contactForm) {
+    contactForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      saveContactForm();
+    });
+  }
+  var contactCancelEditBtn = $("#contactCancelEdit");
+  if (contactCancelEditBtn) {
+    contactCancelEditBtn.addEventListener("click", function () {
+      resetContactForm();
+      var name = $("#contactName");
+      if (name) { name.focus(); }
+    });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("[data-quick-name]"), function (btn) {
+    btn.addEventListener("click", function () {
+      var name = $("#contactName");
+      var role = $("#contactRole");
+      if (name) { name.value = btn.getAttribute("data-quick-name") || ""; }
+      if (role) { role.value = btn.getAttribute("data-quick-role") || "家人"; }
+      if (name) { name.focus(); }
+    });
+  });
+  var contactListEl = $("#contactList");
+  if (contactListEl) {
+    contactListEl.addEventListener("click", function (e) {
+      var btn = e.target.closest("[data-contact-act]");
+      if (!btn) { return; }
+      var id = btn.getAttribute("data-contact-id");
+      var act = btn.getAttribute("data-contact-act");
+      if (act === "default") { setDefaultContactById(id); }
+      else if (act === "undefault") { clearDefaultContact(); }
+      else if (act === "edit") { editContact(id); }
+      else if (act === "delete") { requestDeleteContact(id); }
+    });
+  }
+  var contactDeleteOkBtn = $("#contactDeleteOk");
+  if (contactDeleteOkBtn) { contactDeleteOkBtn.addEventListener("click", confirmDeleteContact); }
+  var contactDeleteCancelBtn = $("#contactDeleteCancel");
+  if (contactDeleteCancelBtn) {
+    contactDeleteCancelBtn.addEventListener("click", function () {
+      var dlg = $("#contactDeleteDialog");
+      if (dlg && dlg.open) { dlg.close(); }
+      contactPendingDeleteId = "";
+      var title = $("#contactsTitle");
+      if (title) { try { title.focus(); } catch (e) { } }
+    });
+  }
+  var deferContactsBtn = $("#deferContactsBtn");
+  if (deferContactsBtn) { deferContactsBtn.addEventListener("click", openContactsDialog); }
+  var deferShareBtn = $("#deferShareBtn");
+  if (deferShareBtn) { deferShareBtn.addEventListener("click", startShare); }
+  var deferCopyBtn = $("#deferCopyBtn");
+  if (deferCopyBtn) { deferCopyBtn.addEventListener("click", copyShareLink); }
+
+  function buildHelpPreview() {
+    if (!DeferCore) { return { ok: false, code: "defer-core-missing", items: [] }; }
+    var items = unsentItems();
+    var out = [];
+    try {
+      items.forEach(function (item) {
+        var field = fieldForItem(item);
+        if (!field) { throw { code: "field-missing" }; }
+        var payload = DeferCore.buildSafeHelpItem(field, {
+          index: item.index,
+          formFingerprint: state.defer.formFingerprint
+        });
+        DeferCore.assertSafeHelpPayload(payload);
+        out.push({ id: item.id, payload: payload });
+      });
+    } catch (e) {
+      return { ok: false, code: (e && e.code) || "preview-failed", items: [] };
+    }
+    return { ok: true, code: "", items: out };
+  }
+
+  function renderDeferStats(items) {
+    var replied = items.filter(function (item) { return !!item.reply; }).length;
+    var confirm = items.filter(function (item) {
+      return item.state === "replied" || item.state === "confirming";
+    }).length;
+    var done = $("#deferStatDone");
+    var pending = $("#deferStatPending");
+    var repliedEl = $("#deferStatReplied");
+    var confirmEl = $("#deferStatConfirm");
+    if (done) { done.textContent = String(completedFieldCount()); }
+    if (pending) { pending.textContent = String(items.length); }
+    if (repliedEl) { repliedEl.textContent = String(replied); }
+    if (confirmEl) { confirmEl.textContent = String(confirm); }
+  }
+
+  function previewSafeText(text) {
+    // 校验提示里的 {value} 占位符不能原样给联系人看，也不能用真实值替换
+    return Minglu.escapeHtml(String(text || "").replace(/\{value\}/g, "你填写的内容"));
+  }
+
+  function renderDeferPreview() {
+    var preview = $("#deferPreview");
+    var body = $("#deferPreviewBody");
+    var summary = $("#deferPreviewSummary");
+    var error = $("#deferPreviewError");
+    var ask = $("#deferAskAll");
+    if (!preview || !body || !summary || !error || !ask) { return { ok: false, code: "preview-dom-missing" }; }
+
+    var items = unsentItems();
+    if (!items.length) {
+      preview.hidden = true;
+      preview.open = false;
+      body.innerHTML = "";
+      error.textContent = "";
+      ask.disabled = true;
+      return { ok: true, code: "", items: [] };
+    }
+
+    var wasOpen = !!preview.open;
+    var built = buildHelpPreview();
+    preview.hidden = false;
+    preview.open = wasOpen;
+    summary.textContent = "查看将要发送的内容（" + items.length + " 项）";
+
+    if (!built.ok) {
+      body.innerHTML = "";
+      ask.disabled = true;
+      error.textContent = "预览没有通过安全检查（代码：" + built.code +
+        "）。已停止打包，请联系开发人员检查字段配置。";
+      return built;
+    }
+
+    error.textContent = "";
+    ask.disabled = false;
+    body.innerHTML = built.items.map(function (entry, index) {
+      var p = entry.payload;
+      var optionLabels = (p.options || []).map(function (o) { return o.label; }).join("、");
+      return '<article class="defer-preview-item">' +
+        '<p class="defer-preview-q"><span class="defer-preview-no">' + (index + 1) + ".</span> " +
+          Minglu.escapeHtml(p.label) + "</p>" +
+        '<p class="defer-preview-row"><span>问题：</span>' + previewSafeText(p.question) + "</p>" +
+        '<p class="defer-preview-row"><span>原表要求：</span>' +
+          previewSafeText(p.requirement || "（原表没有更多说明）") + "</p>" +
+        '<p class="defer-preview-row"><span>最容易错：</span>' +
+          previewSafeText(p.risk || "（原表没有额外风险提示）") + "</p>" +
+        (optionLabels ? '<p class="defer-preview-row"><span>选项：</span>' +
+          Minglu.escapeHtml(optionLabels) + "</p>" : "") +
+      "</article>";
+    }).join("");
+    return built;
+  }
+
+  function renderDeferPanel() {
+    var panel = $("#deferPanel");
+    var list = $("#deferList");
+    var empty = $("#deferEmpty");
+    var actions = $("#deferPanelActions");
+    var ask = $("#deferAskAll");
+    var keep = $("#deferKeepBlank");
+    if (!panel || !list) { return; }
+
+    var items = pendingItems();
+    var unsent = unsentItems();
+    panel.hidden = false;
+    if (empty) { empty.hidden = items.length > 0; }
+    if (actions) { actions.hidden = items.length === 0; }
+    if (ask) {
+      ask.hidden = unsent.length === 0;
+      ask.disabled = unsent.length === 0;
+      updateAskLabel();
+    }
+    if (keep) {
+      var allDeferredOptional = items.length > 0 && items.every(function (item) {
+        return !item.required && item.state === "deferred";
+      });
+      keep.hidden = !allDeferredOptional;
+      keep.textContent = "这些选填项保持空白";
+    }
+
+    renderDeferStats(items);
+
+    list.innerHTML = items.map(function (item, index) {
+      var hasDraft = !!draftSummary(item);
+      var field = fieldForItem(item);
+      var requirement = (field && (field.help || field.hint)) || item.help || item.hint || "";
+      if (requirement.length > 80) { requirement = requirement.slice(0, 78) + "…"; }
+      var itemId = Minglu.escapeHtml(item.id || ("item-" + index));
+      return '<li class="defer-item">' +
+        '<div class="defer-item-head">' +
+          '<span class="defer-item-no">' + (index + 1) + ".</span>" +
+          "<strong>" + Minglu.escapeHtml(item.label || "这一项") + "</strong>" +
+          '<span class="defer-item-req">' + (item.required ? "必填" : "选填") + "</span>" +
+          '<span class="defer-item-state">' + Minglu.escapeHtml(pendingStatusLabel(item, items)) + "</span>" +
+        "</div>" +
+        '<p class="defer-item-requirement"><span>原表要求：</span>' +
+          Minglu.escapeHtml(requirement || "原表没有更多说明") + "</p>" +
+        (hasDraft ? '<p class="defer-item-draft"><span>未确认草稿：</span>' +
+          Minglu.escapeHtml(draftSummary(item)) + "</p>" : "") +
+        '<div class="defer-item-actions">' +
+          '<button type="button" class="btn secondary" data-defer-act="fill" data-defer-id="' + itemId + '">回去自己填</button>' +
+          (!item.required && item.state === "deferred" ? '<button type="button" class="btn secondary" data-defer-act="blank" data-defer-id="' + itemId + '">保持空白</button>' : "") +
+          '<button type="button" class="btn ghost" data-defer-act="cancel" data-defer-id="' + itemId + '">取消待问</button>' +
+        "</div>" +
+      "</li>";
+    }).join("");
+
+    if (!items.length) {
+      var preview = $("#deferPreview");
+      var error = $("#deferPreviewError");
+      var sharePanel = $("#deferSharePanel");
+      if (preview) { preview.hidden = true; preview.open = false; }
+      if (error) { error.textContent = ""; }
+      if (sharePanel) { sharePanel.hidden = true; }
+      return;
+    }
+    renderDeferPreview();
+    renderShareUi();
+  }
+
+  function setDeferStatus(text) {
+    var el = $("#deferStatus");
+    if (el) { el.textContent = text || ""; }
+  }
+
+  function updateDeferBadge() {
+    var chip = $("#deferChip");
+    if (!chip) { return; }
+    var n = deferredItems().length;
+    chip.hidden = n === 0;
+    chip.textContent = "待问 " + n + " 项";
+    chip.setAttribute("aria-label", "待问 " + n + " 项，点击查看待问处理区");
+  }
+
+  function updateDeferUI() {
+    updateDeferBadge();
+    renderDeferPanel();
+    // 待问状态一变，旧的核对结果就不再可信，必须重新核对
+    var toReview = $("#toReview");
+    if (toReview) { toReview.disabled = true; }
+    var checkResult = $("#checkResult");
+    if (checkResult) { checkResult.innerHTML = ""; }
+  }
+
+  function persistDeferDraft() {
+    if (!deferReady() || !state.defer.formFingerprint) { return null; }
+    var pendingItems = Object.keys(state.defer.pendingByKey).map(function (key) {
+      return state.defer.pendingByKey[key];
+    });
+    return DeferStore.saveDraft(state.defer.formFingerprint, {
+      formTitle: state.schema && state.schema.form ? state.schema.form.title : "",
+      answers: state.answers,
+      currentIndex: state.idx,
+      pendingItems: pendingItems,
+      helpSession: deferHelpSession,
+      lastApplied: state.defer.lastApplied
+    });
+  }
+
+  var deferSaveTimer = 0;
+  function scheduleDeferSave() {
+    if (deferSaveTimer) { clearTimeout(deferSaveTimer); }
+    deferSaveTimer = setTimeout(function () {
+      deferSaveTimer = 0;
+      persistDeferDraft();
+    }, 350);
+  }
+
+  function userEnteredValue(f, value) {
+    if (!DeferCore) { return String(value == null ? "" : value).trim() !== ""; }
+    if (!DeferCore.isFilled(f, value)) { return false; }
+    // 表单自带的默认值不算“用户已经输入”
+    if (f && f["default"] != null && String(value) === String(f["default"])) { return false; }
+    return true;
+  }
+
+  function sameAnswer(a, b) {
+    if (Array.isArray(a) || Array.isArray(b)) {
+      var left = Array.isArray(a) ? a : [];
+      var right = Array.isArray(b) ? b : [];
+      if (left.length !== right.length) { return false; }
+      for (var i = 0; i < left.length; i++) {
+        if (String(left[i]) !== String(right[i])) { return false; }
+      }
+      return true;
+    }
+    return String(a == null ? "" : a) === String(b == null ? "" : b);
+  }
+
+  function captureCurrentValue() {
+    var f = currentField();
+    if (!f) { return; }
+    var value = readAnswer();
+    var item = pendingItem(f.key);
+    if (item && item.state === "deferred") {
+      var next = userEnteredValue(f, value) ? value : null;
+      if (!sameAnswer(next, item.draftValue)) { item._edited = true; }
+      item.draftValue = next;
+      item.updatedAt = Date.now();
+    } else if (!item) {
+      state.answers[f.key] = value;
+    }
+  }
+
+  function restoreDeferDraft(schema) {
+    state.defer.pendingByKey = {};
+    deferHelpSession = null;
+    state.defer.lastApplied = null;
+    state.defer.restored = false;
+
+    if (!deferReady() || !schema) {
+      state.defer.formFingerprint = "";
+      return null;
+    }
+
+    var fp = DeferCore.formFingerprint(schema);
+    state.defer.formFingerprint = fp;
+    var draft = DeferStore.loadDraft(fp);
+    if (!draft) { return null; }
+
+    var fieldMap = {};
+    state.fields.forEach(function (f) { fieldMap[f.key] = f; });
+
+    Object.keys(draft.answers || {}).forEach(function (key) {
+      if (fieldMap[key]) { state.answers[key] = draft.answers[key]; }
+    });
+
+    (draft.pendingItems || []).forEach(function (item) {
+      if (!item || !item.fieldKey || !fieldMap[item.fieldKey]) { return; }
+      if (item.formFingerprint && item.formFingerprint !== fp) { return; }
+      state.defer.pendingByKey[item.fieldKey] = item;
+    });
+
+    var maxIdx = Math.max(0, state.fields.length - 1);
+    var idx = Number.isInteger(draft.currentIndex) ? draft.currentIndex : 0;
+    state.idx = Math.max(0, Math.min(idx, maxIdx));
+    state.defer.lastApplied = draft.lastApplied || null;
+    deferHelpSession = draft.helpSession || null;
+    state.defer.restored = true;
+    return draft;
+  }
+
+  function openDeferPanel() {
+    if (!state.fields.length) { return; }
+    var flow = $("#fillFlow");
+    if (!flow || flow.hidden) { return; }
+    var panel2 = $("#panel-2");
+    if (panel2 && !panel2.hidden) { captureCurrentValue(); }
+    persistDeferDraft();
+    goStep(4);
+    renderDeferPanel();
+    var title = $("#deferPanelTitle");
+    if (title) { try { title.focus(); } catch (e) { } }
+  }
+
+  function jumpToPendingItem(item) {
+    if (!item) { return; }
+    var index = state.fields.findIndex(function (f) { return f.key === item.fieldKey; });
+    if (index < 0) { return; }
+    state.idx = index;
+    renderField();
+    goStep(2);
+    var first = $("#fieldStage").querySelector("input, textarea");
+    if (first) { try { first.focus(); } catch (e) { } }
+    persistDeferDraft();
+  }
+
+  function dropPendingItem(item) {
+    if (!item) { return false; }
+    delete state.defer.pendingByKey[item.fieldKey];
+    delete state.answers[item.fieldKey];
+    return true;
+  }
+
+  function cancelPendingItem(item) {
+    if (!dropPendingItem(item)) { return false; }
+    persistDeferDraft();
+    updateDeferUI();
+    setDeferStatus("已取消待问，这一项按普通填写处理。");
+    setDeferPanelStatus("已取消待问，这一项按普通填写处理。");
+    Minglu.speak("已取消待问，这一项按普通填写处理。");
+    return true;
+  }
+
+  function keepBlankItem(item) {
+    if (!item || item.required) { return false; }
+    if (!dropPendingItem(item)) { return false; }
+    persistDeferDraft();
+    updateDeferUI();
+    setDeferStatus("已确认这一项保持空白。");
+    setDeferPanelStatus("已确认这一项保持空白。");
+    Minglu.speak("已确认这一项保持空白。");
+    return true;
+  }
+
+  function keepBlankUnsentOptional() {
+    var items = unsentItems().filter(function (item) { return !item.required; });
+    if (!items.length) { return false; }
+    items.forEach(dropPendingItem);
+    persistDeferDraft();
+    updateDeferUI();
+    setDeferStatus("已确认这些选填项保持空白。");
+    setDeferPanelStatus("已确认这些选填项保持空白，可以继续核对。");
+    Minglu.speak("已确认这些选填项保持空白。");
+    return true;
+  }
+
+  function cancelDeferCurrent() {
+    var f = currentField();
+    if (!f) { return; }
+    var value = readAnswer();
+    if (!pendingItem(f.key)) { return; }
+    delete state.defer.pendingByKey[f.key];
+    if (DeferCore && DeferCore.isFilled(f, value)) {
+      state.answers[f.key] = value;
+    } else {
+      delete state.answers[f.key];
+    }
+    persistDeferDraft();
+    updateDeferUI();
+    setDeferStatus("已取消待问，这一项按普通填写处理。");
+    suppressNextFieldSpeech = true;
+    renderField();
+    Minglu.speak("已取消待问，这一项按普通填写处理。");
+  }
+
+  function markSelfFilled(f) {
+    var item = pendingItem(f.key);
+    if (!item || item.state !== "deferred" || !DeferCore) { return false; }
+    var result = DeferCore.applyItemEvent(item, "MANUAL_FILL", {
+      now: Date.now(),
+      value: state.answers[f.key]
+    });
+    if (!result || !result.ok) { return false; }
+    delete state.defer.pendingByKey[f.key];
+    return true;
+  }
+
+  function goNextAfterField() {
+    if (state.idx === state.fields.length - 1) {
+      suppressNextFieldSpeech = false;
+      goStep(4);
+      renderDeferPanel();
+    } else {
+      state.idx++;
+      renderField();
+    }
+    persistDeferDraft();
+  }
+
+  function deferCurrent() {
+    if (!deferReady()) { return; }
+    var f = currentField();
+    if (!f) { return; }
+
+    var now = Date.now();
+
+    var value = readAnswer();
+    var filled = userEnteredValue(f, value);
+    var item = pendingItem(f.key);
+
+    if (item && item.state !== "deferred") {
+      delete state.defer.pendingByKey[f.key];
+      item = null;
+    }
+
+    if (item) {
+      item.draftValue = filled ? value : null;
+      item.updatedAt = now;
+    } else {
+      item = DeferCore.createDeferredItem({
+        field: f,
+        schema: state.schema,
+        index: state.idx,
+        draftValue: filled ? value : null,
+        now: now
+      });
+      state.defer.pendingByKey[f.key] = item;
+    }
+
+    item._edited = false;
+    // 暂缓值只作为本地草稿；不写入 state.answers，避免被当成已确认
+    delete state.answers[f.key];
+
+    persistDeferDraft();
+    updateDeferUI();
+    setDeferStatus(DEFER_STATUS_TEXT);
+
+    if (state.idx === state.fields.length - 1) {
+      goStep(4);
+      renderDeferPanel();
+      var title = $("#deferPanelTitle");
+      if (title) { try { title.focus(); } catch (e) { } }
+      Minglu.speak(DEFER_STATUS_TEXT + "能填的已经记下。还有 " + pendingItems().length + " 件事等问清。");
+    } else {
+      suppressNextFieldSpeech = true;
+      state.idx++;
+      renderField();
+      Minglu.speak(DEFER_STATUS_TEXT);
+    }
+    persistDeferDraft();
+  }
+
+  function isDeferPhrase(text) {
+    var t = String(text || "").replace(/[\s，。！？、；：,.!?;:]/g, "");
+    if (!t || t.length > 12) { return false; }
+    if (/^(这项)?(我)?先放着(吧|了|先|一下)?$/.test(t)) { return true; }
+    if (/^回头再填(吧|了|一下)?$/.test(t)) { return true; }
+    if (/^(这项|这个)(我)?(不会|不知道|不清楚)(填|写)?(了|吧)?$/.test(t)) { return true; }
+    if (/^我(不会|不知道|不清楚)(填|写)(了|吧)?$/.test(t)) { return true; }
+    return false;
+  }
+
+  function canUseFillShortcut() {
+    var panel2 = $("#panel-2");
+    var flow = $("#fillFlow");
+    if (!flow || flow.hidden) { return false; }
+    if (!panel2 || panel2.hidden || panel2.offsetParent === null) { return false; }
+    if (!state.fields || !state.fields.length) { return false; }
+    if (document.querySelector("dialog[open]")) { return false; }
+    return true;
+  }
+
+  $("#deferField").addEventListener("click", function (e) {
+    if (e.detail > 1) { return; } // 鼠标双击的第二下不再暂缓下一项
+    deferCurrent();
+  });
+  var deferChipBtn = $("#deferChip");
+  if (deferChipBtn) { deferChipBtn.addEventListener("click", openDeferPanel); }
+  var deferListEl = $("#deferList");
+  if (deferListEl) {
+    deferListEl.addEventListener("click", function (e) {
+      var btn = e.target.closest("[data-defer-act]");
+      if (!btn) { return; }
+      var item = pendingById(btn.getAttribute("data-defer-id"));
+      if (!item) { return; }
+      var action = btn.getAttribute("data-defer-act");
+      if (action === "fill") { jumpToPendingItem(item); }
+      else if (action === "blank") { keepBlankItem(item); }
+      else { cancelPendingItem(item); }
+    });
+  }
+
+  var deferAskAllBtn = $("#deferAskAll");
+  if (deferAskAllBtn) {
+    deferAskAllBtn.addEventListener("click", function () {
+      var built = buildHelpPreview();
+      if (!built.ok) {
+        var err = $("#deferPreviewError");
+        if (err) {
+          err.textContent = "预览没有通过安全检查（代码：" + built.code +
+            "）。已停止打包，请联系开发人员检查字段配置。";
+        }
+        setDeferPanelStatus("");
+        Minglu.speak("预览没有通过安全检查，已经停止打包。");
+        return;
+      }
+      var preview = $("#deferPreview");
+      if (preview) { preview.hidden = false; preview.open = true; }
+
+      if (helperShareUrl() && defaultContact()) {
+        renderShareUi();
+        startShare();
+        return;
+      }
+
+      setDeferPanelStatus("已在本机核对将发送的 " + built.items.length +
+        " 项内容，并通过安全检查；联网求助尚未接入，本次没有生成或发送求助卡。");
+      Minglu.speak("已在本机核对将要发送的内容。联网求助还没接入，这次没有发送。");
+    });
+  }
+
+  var deferKeepBlankBtn = $("#deferKeepBlank");
+  if (deferKeepBlankBtn) {
+    deferKeepBlankBtn.addEventListener("click", function () {
+      keepBlankUnsentOptional();
+    });
+  }
+
+  var deferBackFillBtn = $("#deferBackFill");
+  if (deferBackFillBtn) {
+    deferBackFillBtn.addEventListener("click", function () {
+      var items = pendingItems();
+      var index = items.length
+        ? state.fields.findIndex(function (f) { return f.key === items[0].fieldKey; })
+        : state.idx;
+      if (index >= 0) {
+        state.idx = index;
+        renderField();
+        goStep(2);
+        var first = $("#fieldStage").querySelector("input, textarea");
+        if (first) { try { first.focus(); } catch (e) { } }
+        persistDeferDraft();
+      }
+    });
+  }
+
+  $("#fieldStage").addEventListener("input", function () {
+    if ($("#panel-2").hidden) { return; }
+    captureCurrentValue();
+    scheduleDeferSave();
+  });
+  $("#fieldStage").addEventListener("change", function () {
+    if ($("#panel-2").hidden) { return; }
+    captureCurrentValue();
+    scheduleDeferSave();
+  });
+
+  if (!deferReady()) {
+    var deferBtnFallback = $("#deferField");
+    if (deferBtnFallback) { deferBtnFallback.hidden = true; }
+    var deferChipFallback = $("#deferChip");
+    if (deferChipFallback) { deferChipFallback.hidden = true; }
+    var deferHelpFallback = $("#deferHelp");
+    if (deferHelpFallback) { deferHelpFallback.hidden = true; }
+  }
+
+  function flushDeferDraft() {
+    try {
+      var panel2 = $("#panel-2");
+      if (panel2 && !panel2.hidden) { captureCurrentValue(); }
+      persistDeferDraft();
+    } catch (e) { /* 关闭页面时静默 */ }
+  }
+  window.addEventListener("beforeunload", flushDeferDraft);
+  window.addEventListener("pagehide", flushDeferDraft);
+
   /* ---------- 步骤 3：当场校验（内联于下一项） ---------- */
   function advance() {
     var f = currentField();
     var v = readAnswer();
+    var item = pendingItem(f.key);
+    var isDeferred = !!(item && item.state === "deferred");
+    var filled = DeferCore ? DeferCore.isFilled(f, v) : String(v == null ? "" : v).trim() !== "";
+    var untouchedDraft = isDeferred && filled && item.draftValue != null &&
+      !item._edited && sameAnswer(v, item.draftValue);
+
+    // 已暂缓、且仍然没填（或只是恢复了上次草稿、本人还没改）：
+    // 本轮允许跳过，不调用 validateField，也不假装已经确认
+    if (isDeferred && (!filled || untouchedDraft)) {
+      if (!filled) { item.draftValue = null; }
+      item.updatedAt = Date.now();
+      setDeferStatus("这一项先放着，继续下一项。");
+      $("#fieldAlert").innerHTML = '<div class="alert alert-info" role="status">这一项先放着，继续下一项。</div>';
+      suppressNextFieldSpeech = true;
+      goNextAfterField();
+      Minglu.speak("这一项先放着，继续下一项。");
+      return;
+    }
+
     var msg = Minglu.validateField(f, v);
     if (msg) {
+      // 暂缓项后来填了但不合法：按普通字段报错，并保留本地草稿
+      if (isDeferred) {
+        item.draftValue = filled ? v : null;
+        item.updatedAt = Date.now();
+        scheduleDeferSave();
+      }
       $("#fieldAlert").innerHTML = '<div class="alert alert-err" role="alert">' + Minglu.escapeHtml(msg) + "</div>";
       Minglu.speak("这一项不能通过。" + msg);
       var first = $("#fieldStage").querySelector("input, textarea");
       if (first) { first.focus(); }
       return;
     }
+
     state.answers[f.key] = v;
-    $("#fieldAlert").innerHTML = '<div class="alert alert-ok" role="status">这一项没问题。</div>';
+    var removed = false;
+    if (isDeferred) {
+      // 本人后来填了有效值：标记已自行完成，并从待问清单移除
+      removed = markSelfFilled(f);
+      updateDeferUI();
+    }
+
+    $("#fieldAlert").innerHTML = removed
+      ? '<div class="alert alert-ok" role="status">这一项你自己填好了，已从待问清单移除。</div>'
+      : '<div class="alert alert-ok" role="status">这一项没问题。</div>';
+    setDeferStatus(removed ? "这一项你自己填好了，已从待问清单移除。" : "");
+
     // 长号码只念后四位
     var spoken = String(v);
-    if (/^\d{11,}$/.test(spoken)) {
+    if (!removed && /^\d{11,}$/.test(spoken)) {
       Minglu.speak("已记下，尾号 " + spoken.slice(-4) + "。");
     }
-    if (state.idx === state.fields.length - 1) {
-      goStep(4);
+
+    if (removed) {
+      suppressNextFieldSpeech = true;
+      goNextAfterField();
+      Minglu.speak("这一项你自己填好了，已从待问清单移除。");
     } else {
-      state.idx++;
-      renderField();
+      goNextAfterField();
     }
   }
 
   $("#nextField").addEventListener("click", advance);
 
   $("#prevField").addEventListener("click", function () {
-    state.answers[currentField().key] = readAnswer();
-    if (state.idx > 0) { state.idx--; renderField(); }
+    captureCurrentValue();
+    persistDeferDraft();
+    if (state.idx > 0) { state.idx--; renderField(); persistDeferDraft(); }
   });
 
   /* ---------- 快捷键 ---------- */
   document.addEventListener("keydown", function (e) {
     if (!e.altKey) { return; }
     var k = (e.key || "").toLowerCase();
-    if (k === "n") { e.preventDefault(); if ($("#panel-2").hidden === false) { advance(); } }
+    if (k === "d") { e.preventDefault(); if (canUseFillShortcut()) { deferCurrent(); } }
+    else if (k === "n") { e.preventDefault(); if ($("#panel-2").hidden === false) { advance(); } }
     else if (k === "p") { e.preventDefault(); if ($("#panel-2").hidden === false) { $("#prevField").click(); } }
     else if (k === "a") { e.preventDefault(); if ($("#panel-2").hidden === false) { $("#aiExplain").click(); } }
     else if (k === "r") { e.preventDefault(); if ($("#panel-2").hidden === false) { $("#readLocal").click(); } }
@@ -992,26 +2298,42 @@
 
   $("#doCheck").addEventListener("click", function () {
     var problems = Minglu.checkAll(state.fields, getValueByKey);
+    var pending = deferredItems();
     var uncertain = state.fields.filter(function (f) { return f.uncertain; });
+    var html = "";
+
     if (problems.length === 0) {
-      $("#checkResult").innerHTML =
-        '<div class="big-result ok"><div class="num">全部通过</div>' +
+      html = '<div class="big-result ok"><div class="num">' +
+        (pending.length ? "填写内容暂时通过" : "全部通过") + "</div>" +
         '<div class="cap">共检查 ' + state.fields.length + " 项，没有发现问题。" +
         (uncertain.length ? "有 " + uncertain.length + " 项标为「待确认」，请在提交前自己再确认一遍。" : "") +
         "</div></div>";
-      $("#toReview").disabled = false;
-      Minglu.speak("检查完成，全部通过。" + (uncertain.length ? "有 " + uncertain.length + " 项需要你自己确认。" : ""));
+      $("#toReview").disabled = pending.length > 0;
     } else {
-      var html = '<div class="alert alert-err" role="alert">发现 ' + problems.length +
+      html = '<div class="alert alert-err" role="alert">发现 ' + problems.length +
         " 处需要修改，点任意一条可以直接跳回去改：</div><ul class='check-list'>";
       problems.forEach(function (p) {
         html += '<li><a href="#" data-jump="' + p.key + '">' + Minglu.escapeHtml(p.label) +
           "：" + Minglu.escapeHtml(p.message) + "</a></li>";
       });
       html += "</ul>";
-      $("#checkResult").innerHTML = html;
       $("#toReview").disabled = true;
-      Minglu.speak("发现 " + problems.length + " 处要修改。第一处是" + problems[0].label + "。");
+    }
+
+    if (pending.length) {
+      html += '<div class="alert alert-info" role="note">还有 ' + pending.length +
+        " 项在待问清单里，处理完才能提交。可以到上面的「待问处理区」逐项处理。</div>";
+    }
+
+    $("#checkResult").innerHTML = html;
+
+    if (problems.length === 0 && !pending.length) {
+      Minglu.speak("检查完成，全部通过。" + (uncertain.length ? "有 " + uncertain.length + " 项需要你自己确认。" : ""));
+    } else if (problems.length) {
+      Minglu.speak("发现 " + problems.length + " 处要修改。第一处是" + problems[0].label + "。" +
+        (pending.length ? "另外还有 " + pending.length + " 项待问。" : ""));
+    } else {
+      Minglu.speak("填写内容暂时没有发现问题，但还有 " + pending.length + " 项待问，处理完才能提交。");
     }
   });
 
@@ -1041,9 +2363,12 @@
     var html = "";
     state.fields.forEach(function (f) {
       var t = answerText(f);
+      var pending = pendingItem(f.key);
       html += "<li><span class='k'>" + Minglu.escapeHtml(f.label) + "</span>" +
         (t ? "<span class='v'>" + Minglu.escapeHtml(t) + "</span>"
-           : "<span class='v empty'>（未填写）</span>") + "</li>";
+           : (pending
+              ? "<span class='v empty'>（待问，未确认）</span>"
+              : "<span class='v empty'>（未填写）</span>")) + "</li>";
     });
     $("#reviewList").innerHTML = html;
     var btnLabel = (state.schema && state.schema.form.submit && state.schema.form.submit.button_label) || "提交";
@@ -1052,6 +2377,14 @@
   }
 
   $("#finalSubmit").addEventListener("click", function () {
+    var pending = deferredItems();
+    if (pending.length) {
+      $("#submitStatus").innerHTML = '<div class="alert alert-err" role="alert">还有 ' +
+        pending.length + " 项在待问清单里，还没有确认。请返回「待问处理区」，自己填写或取消待问后再提交。</div>";
+      Minglu.speak("还有 " + pending.length + " 项待问没有确认，请先处理完再提交。");
+      return;
+    }
+
     var problems = Minglu.checkAll(state.fields, getValueByKey);
     if (problems.length > 0) {
       $("#submitStatus").innerHTML = '<div class="alert alert-err" role="alert">还有 ' +
@@ -1285,6 +2618,7 @@
 
   initSchema();
   loadUserNotices();
+  refreshContacts();
 })();
 </script>
 </body>
