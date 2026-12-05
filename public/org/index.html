@@ -344,10 +344,19 @@
         <div class="cell"><span class="n" id="libStatOff">—</span><span class="l">未发布（张）</span></div>
       </div>
 
+      <div class="lib-batch" id="libBatchBar">
+        <span class="lib-batch-count" id="libBatchCount">已选 0 张</span>
+        <button type="button" class="btn" id="libBatchPublish" disabled>批量检查并发布</button>
+        <button type="button" class="btn secondary" id="libBatchUnpublish" disabled>批量下架</button>
+        <button type="button" class="btn ghost" id="libBatchClear" disabled>清除选择</button>
+      </div>
+      <p class="foot-note lib-batch-note">批量发布前会做结构预检（表单名、字段标签、选项），不是完整无障碍扫描；完整诊断仍以每张表的报告为准。</p>
+
       <div class="lib-table-scroll">
         <table class="data-table">
           <thead>
             <tr>
+              <th scope="col" class="lib-check-col"><input type="checkbox" id="libCheckAll" aria-label="全选表单"></th>
               <th scope="col">表单</th>
               <th scope="col">字段项数</th>
               <th scope="col">必填项数</th>
@@ -359,6 +368,8 @@
           <tbody id="benchLibBody"></tbody>
         </table>
       </div>
+
+      <div class="lib-batch-result" id="libBatchResult" aria-live="polite"></div>
 
       <p class="foot-note lib-empty" id="benchLibEmpty" hidden>表单库还是空的：在「完成发布」里发布一张表，就会出现在这里。</p>
 
