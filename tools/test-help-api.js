@@ -130,6 +130,8 @@ test("联系人读取：不含 owner 决定、回复或 token 字段", async () 
   assert.equal(r.status, 200);
   assert.equal(r.body.items[0].reply, undefined);
   assert.equal(r.body.items[0].ownerDecision, undefined);
+  assert.equal(r.body.items[0].hasReply, false);
+  assert.equal(r.body.items[0].replyRevision, 0);
   assert.equal(JSON.stringify(r.body).includes("ownerToken"), false);
   assert.equal(JSON.stringify(r.body).includes("helperToken"), false);
   assert.equal(JSON.stringify(r.body).includes("TokenHash"), false);
@@ -324,6 +326,22 @@ test("方法矩阵与未知 help 路由", async () => {
     assert.ok(r.headers.get("allow"));
   }
   assert.equal((await req("GET", "/api/help/nope")).status, 404);
+});
+
+test("求助卡页面：可直接打开、禁止索引、无第三方引用", async () => {
+  const r = await fetch(BASE + "/help/?t=demo-token");
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get("content-type") || "", /text\/html/);
+  const html = await r.text();
+  assert.match(html, /<meta name="robots" content="noindex,nofollow">/);
+  assert.match(html, /<meta name="referrer" content="no-referrer">/);
+  assert.match(html, /回答这一项/);
+  assert.match(html, /看不到整张表/);
+  assert.doesNotMatch(html, /<input[^>]+type="file"/i);
+  assert.doesNotMatch(html, /https?:\/\//i);
+  assert.doesNotMatch(html, /localStorage/i);
+  assert.doesNotMatch(html, /ownerToken|profile/i);
+  assert.doesNotMatch(html, /innerHTML|outerHTML|insertAdjacentHTML/i);
 });
 
 test("ownerToken 不能通过 URL 传递", async () => {

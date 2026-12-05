@@ -306,6 +306,8 @@ test("联系人视图：提交后仍不返回回复与本人决定", () => {
   const owner = Help.getForOwner(c.ownerToken, { now: 2000 });
   assert.equal(helper.items[0].reply, undefined);
   assert.equal(helper.items[0].ownerDecision, undefined);
+  assert.equal(helper.items[0].hasReply, true);
+  assert.equal(helper.items[0].replyRevision, 1);
   assert.equal(owner.items[0].reply.displayValue, "张三");
   assert.equal(owner.items[0].reply.sourceLabel, "女儿");
 });
