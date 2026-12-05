@@ -474,6 +474,53 @@ async function handleAnnounce(req, res, pathname, method) {
   return false;
 }
 
+/* ---------- 表单库：批量发布 / 批量下架（2026-12）：一次读写，避免逐张排队与并发覆盖 ---------- */
+async function handleLibraryBatch(req, res) {
+  const read = await readJsonBody(req, MAX_BODY);
+  if (read.error) return json(res, read.code || 400, { error: read.error });
+  const ids = read.value && read.value.ids;
+  if (!Array.isArray(ids) || ids.length === 0) {
+    return json(res, 400, { error: '缺少要处理的表单 id。' });
+  }
+  if (ids.length > LIBRARY_MAX) {
+    return json(res, 400, { error: '一次最多处理 ' + LIBRARY_MAX + ' 张。' });
+  }
+  const published = !!(read.value && read.value.published);
+  const idSet = new Set(ids.map(String));
+  const forms = readLibrary();
+  const now = new Date().toISOString();
+  let updated = 0;
+  const hit = [];
+  forms.forEach(function (f) {
+    if (!idSet.has(String(f.id))) return;
+    hit.push(String(f.id));
+    if (f.published === published) return;
+    f.published = published;
+    f.updated_at = now;
+    updated++;
+  });
+  const hitSet = new Set(hit);
+  const notFound = ids.filter(function (id) { return !hitSet.has(String(id)); });
+  if (updated) {
+    writeLibrary(forms);
+    if (published) {
+      /* 兼容旧逻辑：把最近发布的一张同步为单张发布记录 */
+      try {
+        const latest = forms.filter(function (f) { return f.published; })
+          .sort(function (a, b) { return String(b.updated_at || '').localeCompare(String(a.updated_at || '')); })[0];
+        if (latest && latest.schema) {
+          const target = path.join(PUBLIC_DIR, 'data', 'published.schema.json');
+          const payload = { schema: latest.schema, at: now, from: '机构侧表单库（批量发布）' };
+          fs.writeFileSync(target + '.tmp', JSON.stringify(payload, null, 2));
+          fs.renameSync(target + '.tmp', target);
+        }
+      } catch (e) { /* 同步失败不影响入库 */ }
+    }
+  }
+  console.log('[library] 批量' + (published ? '发布' : '下架') + '：' + updated + ' 张');
+  return json(res, 200, { ok: true, updated: updated, notFound: notFound });
+}
+
 async function handleExplain(req, res) {
   if (!API_KEY) {
     return json(res, 503, {
@@ -1167,6 +1214,15 @@ const server = http.createServer((req, res) => {
     handleLibrarySave(req, res).catch((e) => {
       console.error('[library] save error ' + (e && e.name));
       if (!res.headersSent) json(res, 500, { error: '服务端内部错误，本次没有存入表单库。' });
+    });
+    return;
+  }
+
+  if (pathname === '/api/library/batch') {
+    if (method !== 'POST') return json(res, 405, { error: 'method not allowed' });
+    handleLibraryBatch(req, res).catch((e) => {
+      console.error('[library] batch error ' + (e && e.name));
+      if (!res.headersSent) json(res, 500, { error: '服务端内部错误，本次批量操作没有生效。' });
     });
     return;
   }

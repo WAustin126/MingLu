@@ -1252,3 +1252,64 @@ dialog.info-dialog::backdrop { background: var(--scrim); }
   .inbox-row { grid-template-columns: 1fr; }
   .inbox-act { justify-self: start; }
 }
+/* ============================================================
+   填表进度快捷播报（2026-12 追加）
+   ============================================================ */
+.progress-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap; margin-top: 20px;
+}
+.progress-head .progress-note { margin-top: 0; }
+.progress-head #readProgressBtn { flex: 0 0 auto; }
+
+/* ============================================================
+   发布前读屏模拟预听（2026-12 追加；色值全部走 :root 变量）
+   ============================================================ */
+.sim-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 14px; flex-wrap: wrap;
+}
+.sim-h2 { font-size: 1.08rem; margin: 0; }
+.sim-desc { color: var(--muted); font-size: .94rem; margin: 10px 0 6px; }
+.sim-note { color: var(--muted); font-size: .86rem; margin: 0 0 8px; line-height: 1.8; }
+.sim-status { min-height: 1.6em; margin: 8px 0; font-weight: 700; color: var(--green); }
+.sim-list {
+  margin: 10px 0 0; padding-left: 1.4em;
+  color: var(--ink); font-size: .94rem; line-height: 1.9;
+}
+.sim-list li { margin-bottom: 6px; padding: 6px 10px; border-radius: 8px; }
+.sim-list li.active {
+  background: var(--wash);
+  border-left: 4px solid var(--green);
+  font-weight: 700;
+}
+.sim-list li.done { color: var(--muted); }
+.sim-foot { margin: 12px 0 0; font-size: .9rem; }
+
+/* ============================================================
+   表单库批量发布 / 批量下架（2026-12 追加；色值走 :root 变量）
+   ============================================================ */
+.lib-batch {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  margin: 14px 0 6px;
+}
+.lib-batch-count { font-weight: 700; color: var(--green); }
+.lib-batch-note { margin: 0 0 12px; }
+.lib-check-col { width: 44px; text-align: center; }
+.lib-check-col input {
+  width: 20px; height: 20px;
+  accent-color: var(--green);
+  cursor: pointer;
+}
+.lib-batch-result { margin: 12px 0; }
+.lib-batch-result:empty { display: none; }
+.lib-result-list { list-style: none; padding: 0; margin: 8px 0 0; }
+.lib-result-list li {
+  padding: 10px 14px; margin-bottom: 8px;
+  border: 1px solid var(--line); border-radius: 10px;
+  background: var(--paper); font-size: .92rem;
+}
+.lib-result-list li b { margin-right: 6px; }
+.lib-result-ok { border-left: 4px solid var(--green); }
+.lib-result-fail { border-left: 4px solid var(--error); background: var(--error-bg); }
+.lib-result-skip { border-left: 4px solid var(--muted); background: var(--soft); color: var(--muted); }
