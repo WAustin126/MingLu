@@ -135,6 +135,7 @@ test("联系人读取：不含 owner 决定、回复或 token 字段", async () 
   assert.equal(JSON.stringify(r.body).includes("ownerToken"), false);
   assert.equal(JSON.stringify(r.body).includes("helperToken"), false);
   assert.equal(JSON.stringify(r.body).includes("TokenHash"), false);
+  assert.doesNotMatch(JSON.stringify(r.body), /profile|draftValue|data:image|身份证|银行卡|手机号/i);
 });
 
 test("身份边界：helper 不能访问 owner 接口，owner 不能当 helper", async () => {
@@ -395,6 +396,13 @@ test("方法矩阵与未知 help 路由", async () => {
     assert.ok(r.headers.get("allow"));
   }
   assert.equal((await req("GET", "/api/help/nope")).status, 404);
+});
+
+test("方法和未知 help 路由之外没有批量接受入口", async () => {
+  const r = await req("POST", "/api/help/decide-all", { itemIds: ["help-item1"] });
+  assert.equal(r.status, 404);
+  const html = await (await fetch(BASE + "/user/index.html")).text();
+  assert.doesNotMatch(html, /接受全部|全部接受|批量接受/);
 });
 
 test("求助卡页面：可直接打开、禁止索引、无第三方引用", async () => {

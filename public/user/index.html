@@ -3224,7 +3224,8 @@ function broadcastDraftUpdated() {
       item.draftValue = next;
       item.updatedAt = Date.now();
     } else if (!item) {
-      state.answers[f.key] = value;
+      if (userEnteredValue(f, value)) { state.answers[f.key] = value; }
+      else { delete state.answers[f.key]; }
     }
   }
 
