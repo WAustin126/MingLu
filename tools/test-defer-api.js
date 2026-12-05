@@ -94,6 +94,12 @@ test("决定、换联系人和关闭：方法、Authorization 与请求体正确
   await Api.decide(token, "help-abcdef123456", "accepted", 3, {
     baseUrl: "https://example.test/api/help", fetchImpl: fetchImpl
   });
+  await Api.reaskItem(token, "help-abcdef123456", 3, {
+    baseUrl: "https://example.test/api/help", fetchImpl: fetchImpl
+  });
+  await Api.undoDecision(token, "help-abcdef123456", 3, {
+    baseUrl: "https://example.test/api/help", fetchImpl: fetchImpl
+  });
   await Api.rotateHelperToken(token, {
     baseUrl: "https://example.test/api/help", fetchImpl: fetchImpl
   });
@@ -108,8 +114,10 @@ test("决定、换联系人和关闭：方法、Authorization 与请求体正确
     decision: "accepted",
     expectedReplyRevision: 3
   });
-  assert.equal(calls[1].url, "https://example.test/api/help/rotate-helper");
-  assert.equal(calls[2].url, "https://example.test/api/help/close");
+  assert.equal(calls[1].url, "https://example.test/api/help/reask");
+  assert.equal(calls[2].url, "https://example.test/api/help/undo");
+  assert.equal(calls[3].url, "https://example.test/api/help/rotate-helper");
+  assert.equal(calls[4].url, "https://example.test/api/help/close");
   calls.forEach(function (call) {
     assert.equal(call.init.headers.Authorization, "Bearer " + token);
     assert.equal(call.url.includes(token), false);

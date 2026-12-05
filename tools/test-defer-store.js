@@ -496,6 +496,28 @@ test("隔离：不读取、不修改 minglu.profile.v1", () => {
 
 /* ---------- 10. 待问项清洗 ---------- */
 
+test("撤销数据：lastApplied.previousValue 保真空字符串、0 和数组", () => {
+  installStorage();
+  const schema = makeSchema("表", [field()]);
+  const fp = Defer.formFingerprint(schema);
+  const values = ["", 0, ["a", "b"]];
+  values.forEach(function (value, index) {
+    const saved = Store.saveDraft(fp, {
+      lastApplied: {
+        fieldKey: "name",
+        fieldFingerprint: "0123456789abcdef",
+        previousValue: value,
+        previousState: "replied",
+        replyRevision: index + 1,
+        appliedValue: "新值",
+        appliedAt: NOW
+      }
+    }, { now: NOW });
+    assert.ok(saved);
+    assert.deepEqual(saved.lastApplied.previousValue, value);
+  });
+});
+
 test("待问项：保留必要状态，丢弃非法状态与未知字段", () => {
   installStorage();
   const schema = makeSchema("表", [field()]);

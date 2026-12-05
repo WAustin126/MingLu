@@ -266,6 +266,48 @@
     });
   }
 
+  function reaskItem(ownerToken, itemId, expectedReplyRevision, options) {
+    var headers;
+    try {
+      headers = ownerHeaders(ownerToken, true);
+    } catch (e) {
+      return Promise.reject(e);
+    }
+    return request("/reask", {
+      method: "POST",
+      headers: headers,
+      body: JSON.stringify({
+        itemId: toStr(itemId),
+        expectedReplyRevision: expectedReplyRevision
+      }),
+      fetchImpl: options && options.fetchImpl,
+      baseUrl: options && options.baseUrl,
+      signal: options && options.signal,
+      timeoutMs: options && options.timeoutMs
+    });
+  }
+
+  function undoDecision(ownerToken, itemId, expectedReplyRevision, options) {
+    var headers;
+    try {
+      headers = ownerHeaders(ownerToken, true);
+    } catch (e) {
+      return Promise.reject(e);
+    }
+    return request("/undo", {
+      method: "POST",
+      headers: headers,
+      body: JSON.stringify({
+        itemId: toStr(itemId),
+        expectedReplyRevision: expectedReplyRevision
+      }),
+      fetchImpl: options && options.fetchImpl,
+      baseUrl: options && options.baseUrl,
+      signal: options && options.signal,
+      timeoutMs: options && options.timeoutMs
+    });
+  }
+
   function rotateHelperToken(ownerToken, options) {
     var headers;
     try {
@@ -308,6 +350,8 @@
     getHelperCard: getHelperCard,
     getOwnerStatus: getOwnerStatus,
     decide: decide,
+    reaskItem: reaskItem,
+    undoDecision: undoDecision,
     rotateHelperToken: rotateHelperToken,
     closeCard: closeCard
   };

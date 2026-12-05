@@ -339,6 +339,9 @@
     risk.appendChild(el("strong", null, "最容易错："));
     risk.appendChild(document.createTextNode(item.risk || "原表没有额外风险提示。"));
     root.appendChild(risk);
+    if (item.needsReconfirm) {
+      root.appendChild(el("p", "help-reconfirm", "这一项需要重新确认。请重新选择或填写后再发回。"));
+    }
 
     var controls = el("div", "help-controls");
     var controller = {

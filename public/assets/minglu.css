@@ -1380,6 +1380,16 @@ dialog.import-dlg h2 { font-size: 1.3rem; margin-bottom: 8px; }
 .help-requirement, .help-risk { margin: 5px 0; font-size: .94rem; line-height: 1.78; }
 .help-requirement strong, .help-risk strong { color: var(--muted); }
 .help-risk { color: var(--warn-ink); }
+.help-reconfirm {
+  margin: 10px 0 0;
+  padding: 9px 11px;
+  border: 1px solid var(--warn-line);
+  border-radius: 9px;
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+  font-size: .9rem;
+  font-weight: 700;
+}
 .help-controls { margin-top: 15px; }
 .help-input-label { display: block; margin-bottom: 6px; font-weight: 800; }
 .help-input-note, .help-counter { margin: 6px 0 0; color: var(--muted); font-size: .85rem; }
@@ -1499,3 +1509,13 @@ dialog.import-dlg h2 { font-size: 1.3rem; margin-bottom: 8px; }
 .defer-history summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; }
 .defer-history ul { margin: 4px 0 0; padding-left: 20px; color: var(--muted); font-size: .9rem; line-height: 1.7; }
 .defer-history li { margin: 4px 0; }
+.defer-close-confirm {
+  margin: 16px 0 0;
+  padding: 14px;
+  border: 1px solid var(--warn-line);
+  border-radius: 12px;
+  background: var(--warn-bg);
+}
+.defer-close-title { margin: 0 0 6px; font-weight: 800; color: var(--warn-ink); }
+.defer-close-summary { margin: 0 0 10px; color: var(--ink); font-size: .92rem; line-height: 1.7; }
+.defer-close-actions { display: flex; flex-wrap: wrap; gap: 9px; }

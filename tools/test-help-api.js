@@ -220,6 +220,73 @@ test("回答：revision 冲突、更新回复、owner status 读取", async () =
   assert.equal(customHeaderStatus.body.items[0].reply.displayValue, "李四");
 });
 
+test("重新询问与撤销：accepted 可撤销，reask 清空回复但保留本人操作记录", async () => {
+  const c = await req("POST", "/api/help/create", {
+    formTitle: "一张表",
+    items: [safeTextItem()]
+  });
+  const ownerToken = c.body.ownerToken;
+  const helperToken = c.body.helperToken;
+  const answered = await req("POST", "/api/help/answer", {
+    helperToken: helperToken,
+    itemId: "help-item1",
+    answer: "张三",
+    sourceLabel: "女儿",
+    expectedRevision: 0
+  });
+  assert.equal(answered.status, 200);
+
+  const accepted = await req("POST", "/api/help/decide", {
+    itemId: "help-item1",
+    decision: "accepted",
+    expectedReplyRevision: 1
+  }, { Authorization: "Bearer " + ownerToken });
+  assert.equal(accepted.status, 200);
+
+  const lockedReask = await req("POST", "/api/help/reask", {
+    itemId: "help-item1",
+    expectedReplyRevision: 1
+  }, { Authorization: "Bearer " + ownerToken });
+  assert.equal(lockedReask.status, 409);
+  assert.equal(lockedReask.body.code, "DECISION_LOCKED");
+
+  const undone = await req("POST", "/api/help/undo", {
+    itemId: "help-item1",
+    expectedReplyRevision: 1
+  }, { Authorization: "Bearer " + ownerToken });
+  assert.equal(undone.status, 200);
+  assert.equal(undone.body.items[0].ownerDecision, "pending");
+  assert.equal(undone.body.items[0].reply.displayValue, "张三");
+
+  const reasked = await req("POST", "/api/help/reask", {
+    itemId: "help-item1",
+    expectedReplyRevision: 1
+  }, { Authorization: "Bearer " + ownerToken });
+  assert.equal(reasked.status, 200);
+  assert.equal(reasked.body.items[0].ownerDecision, "pending");
+  assert.equal(reasked.body.items[0].reply, null);
+  assert.equal(reasked.body.items[0].reconfirmRequested, true);
+
+  const helperView = await req("GET", "/api/help/card?token=" + encodeURIComponent(helperToken));
+  assert.equal(helperView.status, 200);
+  assert.equal(helperView.body.items[0].needsReconfirm, true);
+  assert.equal(helperView.body.items[0].hasReply, false);
+
+  const newAnswer = await req("POST", "/api/help/answer", {
+    helperToken: helperToken,
+    itemId: "help-item1",
+    answer: "李四",
+    sourceLabel: "女儿",
+    expectedRevision: 0
+  });
+  assert.equal(newAnswer.status, 200);
+  assert.equal(newAnswer.body.reply.revision, 1);
+
+  const helperAfter = await req("GET", "/api/help/card?token=" + encodeURIComponent(helperToken));
+  assert.equal(helperAfter.status, 200);
+  assert.equal(helperAfter.body.items[0].needsReconfirm, false);
+});
+
 test("决定幂等、轮换后旧 helper 失效、关闭后 helper 不可访问", async () => {
   const c = await req("POST", "/api/help/create", {
     formTitle: "一张表",
@@ -317,6 +384,8 @@ test("方法矩阵与未知 help 路由", async () => {
     ["GET", "/api/help/answer"],
     ["POST", "/api/help/status"],
     ["GET", "/api/help/decide"],
+    ["GET", "/api/help/reask"],
+    ["GET", "/api/help/undo"],
     ["GET", "/api/help/rotate-helper"],
     ["GET", "/api/help/close"]
   ];
@@ -411,7 +480,9 @@ test("items 超量明确报错，不静默截断", async () => {
   const items = new Array(101).fill(0).map(function (_, i) {
     return safeTextItem({ itemId: "help-item" + i });
   });
-  const r = await req("POST", "/api/help/create", { formTitle: "一张表", items: items });
+  const r = await req("POST", "/api/help/create", { formTitle: "一张表", items: items }, {
+    "X-Forwarded-For": "203.0.113.77"
+  });
   assert.equal(r.status, 400);
   assert.equal(r.body.code, "INVALID_PAYLOAD");
 });

@@ -72,6 +72,8 @@ const HELP_RATE_LIMITS = {
   card: { windowMs: 60 * 1000, maxWindow: 120, hourMs: 60 * 60 * 1000, maxHour: 1200 },
   status: { windowMs: 60 * 1000, maxWindow: 120, hourMs: 60 * 60 * 1000, maxHour: 1200 },
   decide: { windowMs: 60 * 1000, maxWindow: 30, hourMs: 60 * 60 * 1000, maxHour: 300 },
+  reask: { windowMs: 60 * 1000, maxWindow: 30, hourMs: 60 * 60 * 1000, maxHour: 300 },
+  undo: { windowMs: 60 * 1000, maxWindow: 30, hourMs: 60 * 60 * 1000, maxHour: 300 },
   rotate: { windowMs: 60 * 1000, maxWindow: 10, hourMs: 60 * 60 * 1000, maxHour: 60 },
   close: { windowMs: 60 * 1000, maxWindow: 10, hourMs: 60 * 60 * 1000, maxHour: 60 }
 };
@@ -1194,6 +1196,8 @@ async function handleHelp(req, res, pathname, method, basePath, url) {
     answer: { method: 'POST', rate: 'answer' },
     status: { method: 'GET', rate: 'status' },
     decide: { method: 'POST', rate: 'decide' },
+    reask: { method: 'POST', rate: 'reask' },
+    undo: { method: 'POST', rate: 'undo' },
     'rotate-helper': { method: 'POST', rate: 'rotate' },
     close: { method: 'POST', rate: 'close' }
   };
@@ -1263,6 +1267,36 @@ async function handleHelp(req, res, pathname, method, basePath, url) {
         ownerToken,
         body.itemId,
         body.decision,
+        body.expectedReplyRevision
+      );
+      return helpJson(res, 200, Object.assign({ ok: true }, view));
+    }
+
+    if (action === 'reask') {
+      const ownerToken = helpOwnerToken(req);
+      if (!ownerToken) {
+        return helpJson(res, 401, { error: '需要本人令牌。', code: 'OWNER_TOKEN_REQUIRED' });
+      }
+      const body = await readHelpJson(req, res, HELP_ACTION_MAX_BODY);
+      if (!body) { return; }
+      const view = HelpStore.reaskItem(
+        ownerToken,
+        body.itemId,
+        body.expectedReplyRevision
+      );
+      return helpJson(res, 200, Object.assign({ ok: true }, view));
+    }
+
+    if (action === 'undo') {
+      const ownerToken = helpOwnerToken(req);
+      if (!ownerToken) {
+        return helpJson(res, 401, { error: '需要本人令牌。', code: 'OWNER_TOKEN_REQUIRED' });
+      }
+      const body = await readHelpJson(req, res, HELP_ACTION_MAX_BODY);
+      if (!body) { return; }
+      const view = HelpStore.undoDecision(
+        ownerToken,
+        body.itemId,
         body.expectedReplyRevision
       );
       return helpJson(res, 200, Object.assign({ ok: true }, view));
