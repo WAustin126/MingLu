@@ -26,6 +26,10 @@
   --radius: 20px;
   /* 个人端外壳（2026-12 追加） */
   --scrim: rgba(27, 49, 43, .4);
+  /* 表单库管理（2026-12 追加） */
+  --green-deep: #0e4536;
+  --scrim: rgba(27, 49, 43, .4);
+  /* 新版个人端外壳（2026-12 从 Wangzitai 移植） */
   --warn-bg: #fff6e5;
   --warn-line: #e3cf9a;
   --warn-ink: #9a3412;
@@ -542,6 +546,67 @@ table.plain th { background: var(--soft); color: var(--green); }
   .model .kv b { font-size:1.15em; }
   .gate { margin:12px 0; }
   .foot-note { font-size:.88em; color:var(--muted); }
+   表单库管理（2026-12 追加；色值全部走 :root 变量）
+   ============================================================ */
+.org-h2 { margin-top: 26px; }
+.lib-head { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.lib-total { color: var(--muted); font-size: .92rem; }
+.lib-table-scroll { overflow-x: auto; border-radius: 12px; }
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  font-size: .92rem;
+}
+.data-table th, .data-table td {
+  padding: 12px 14px;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--line);
+}
+.data-table th {
+  background: var(--soft);
+  color: var(--green);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.data-table tbody tr:last-child td { border-bottom: 0; }
+.data-table tbody tr:hover { background: var(--wash); }
+.lib-name { font-weight: 700; overflow-wrap: anywhere; }
+.lib-badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: .8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.lib-badge.on { background: var(--accent); color: var(--green-deep); }
+.lib-badge.off { background: var(--soft); color: var(--muted); }
+.lib-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn.btn-xs { min-height: 38px; padding: 4px 12px; font-size: .82rem; }
+.lib-empty { margin-top: 10px; }
+
+dialog.lib-dialog {
+  max-width: 720px;
+  width: calc(100% - 32px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 26px;
+  background: var(--paper);
+  color: var(--ink);
+}
+dialog.lib-dialog::backdrop { background: var(--scrim); }
+.lib-dialog h2 { font-size: 1.3rem; margin-bottom: 8px; }
+.lib-preview-meta { color: var(--muted); margin: 0 0 12px; }
+.lib-confirm-text { margin: 0 0 8px; }
+.lib-warn { color: var(--error); font-weight: 700; margin: 0; }
+
+/* ============================================================
+   新版个人端外壳所需样式（2026-12 从 Wangzitai 移植；机构端页面未改）
+   ============================================================ */
 
 /* ============================================================
    机构端左侧功能栏外壳（2026-12 追加；既有规则一律未动）
@@ -1537,4 +1602,115 @@ dialog.import-dlg h2 { font-size: 1.3rem; margin-bottom: 8px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+/* ============================================================
+   公告栏（2026-12 追加）
+   ============================================================ */
+.notice-item {
+  border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px;
+  background: var(--paper); margin-bottom: 14px;
+}
+.notice-item h2 { font-size: 1.08rem; margin: 0 0 8px; }
+.notice-item .notice-body { margin: 0 0 10px; line-height: 1.85; white-space: pre-wrap; }
+.notice-item .notice-time { margin: 0; color: var(--muted); font-size: .8rem; }
+
+/* ---------- 入口语音问候弹窗（2026-12） ---------- */
+dialog.greet-dlg { max-width: 660px; width: calc(100% - 32px); border: 2px solid var(--line); border-radius: var(--radius); padding: 30px; background: var(--paper); color: var(--ink); }
+dialog.greet-dlg::backdrop { background: var(--scrim); }
+dialog.greet-dlg h2 { font-size: 1.45rem; margin: 0 0 10px; line-height: 1.5; }
+.greet-desc { font-size: 1.08rem; line-height: 1.8; margin: 0; }
+.greet-btns { display: flex; gap: 14px; margin-top: 26px; flex-wrap: wrap; }
+.greet-btns button { min-height: 64px; min-width: 190px; font-size: 1.18rem; font-weight: 700; padding: 14px 26px; }
+.greet-note { margin: 18px 0 0; font-size: .95rem; color: var(--muted); line-height: 1.7; }
+
+/* ============================================================
+   我的信息 · 一键填入（2026-12 追加；色值全部走 :root 变量）
+   ============================================================ */
+.profile-card {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 26px 28px;
+}
+.profile-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.profile-h2 { font-size: 1.2rem; margin: 0; }
+.profile-badge {
+  background: var(--soft); color: var(--muted);
+  font-size: .85rem; font-weight: 800;
+  padding: 2px 12px; border-radius: 999px;
+}
+.profile-badge.has { background: var(--accent); color: var(--green-deep); }
+.profile-note { color: var(--muted); font-size: .9rem; margin: 8px 0 20px; }
+.profile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 18px; }
+.profile-field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.profile-field.wide { grid-column: 1 / -1; }
+.profile-field label { font-weight: 700; font-size: .95rem; }
+.profile-field input,
+.profile-field select,
+.profile-field textarea {
+  font: inherit; min-height: 50px; padding: 11px 14px;
+  border: 1.5px solid var(--line); border-radius: 10px;
+  background: var(--paper); color: var(--ink);
+}
+.profile-field textarea { min-height: 84px; resize: vertical; }
+.profile-field input:focus-visible,
+.profile-field select:focus-visible,
+.profile-field textarea:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.profile-msg { min-height: 1.6em; margin: 14px 0 0; font-weight: 700; color: var(--error); }
+.profile-msg.ok { color: var(--green); }
+
+/* 表单卡：开始填写 + 一键填入 */
+.form-card-hit {
+  flex: 1 1 auto; min-width: 0;
+  display: flex; flex-direction: column; gap: 7px;
+  text-align: left; font: inherit; color: inherit;
+  background: none; border: 0; padding: 0; cursor: pointer;
+}
+.form-card-hit:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; border-radius: 8px; }
+.form-card-actions { flex: 0 0 auto; display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
+.form-card-actions .form-card-go { width: 100%; text-align: center; }
+.form-card-fill {
+  font: inherit; font-size: .95rem; font-weight: 800; min-height: 46px;
+  padding: 10px 22px; border-radius: 12px; cursor: pointer;
+  background: var(--paper); color: var(--green);
+  border: 2px solid var(--green);
+}
+.form-card-fill:hover, .form-card-fill:focus-visible { background: var(--wash); }
+.form-card-fill:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+dialog.info-dialog {
+  max-width: 720px; width: calc(100% - 32px);
+  border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 26px;
+  background: var(--paper); color: var(--ink);
+}
+dialog.info-dialog::backdrop { background: var(--scrim); }
+.info-dialog h2 { font-size: 1.3rem; margin-bottom: 8px; }
+.prefill-desc { color: var(--muted); margin: 0 0 10px; }
+.prefill-list { list-style: none; padding: 0; margin: 12px 0; }
+.prefill-list li {
+  display: flex; justify-content: space-between; gap: 16px;
+  padding: 10px 4px; border-bottom: 1px solid var(--line);
+  font-size: .95rem;
+}
+.prefill-src { font-weight: 700; overflow-wrap: anywhere; }
+.prefill-val { color: var(--ink); overflow-wrap: anywhere; text-align: right; }
+.prefill-tag {
+  font-size: .75rem; font-weight: 800;
+  padding: 1px 8px; border-radius: 999px;
+  margin-left: 8px; white-space: nowrap;
+}
+.prefill-tag.exact { background: var(--wash); color: var(--green); }
+.prefill-tag.fuzzy { background: var(--warn-bg); color: var(--warn-ink); }
+.prefill-note { color: var(--muted); font-size: .88rem; margin: 12px 0 0; }
+
+@media (max-width: 900px) {
+  .profile-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+  .form-card-actions { width: 100%; }
+  .profile-card { padding: 20px 18px; }
+  .prefill-list li { flex-direction: column; gap: 4px; }
+  .prefill-val { text-align: left; }
 }

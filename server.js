@@ -492,7 +492,7 @@ async function handleAnnounce(req, res, pathname, method) {
       list.push(target);
     }
     writeAnnouncements(list);
-    console.log('[announce] ' + (id ? '重新发布' : '发布') + '公告');
+console.log('[announce] ' + (id ? '重新发布' : '发布') + '公告');
     return json(res, 200, { ok: true, item: target });
   }
 
@@ -511,7 +511,7 @@ async function handleAnnounce(req, res, pathname, method) {
     hit.updated_at = new Date().toISOString();
     hit.withdrawn_at = hit.updated_at;
     writeAnnouncements(list2);
-    console.log('[announce] 已撤回');
+console.log('[announce] 已撤回');
     return json(res, 200, { ok: true, item: hit });
   }
 

@@ -225,8 +225,14 @@ test("场景 A+B：个人端生成、helper 部分回答、逐项确认", async 
       createBodies.push(msg.params.request.postData || "");
     }
   });
-  await user.waitFor("document.querySelector('#pickerSample')");
-  assert.equal(await user.eval("Boolean(document.querySelector('dialog[open]'))"), false, "入口不应自动遮挡表单");
+await user.waitFor("document.querySelector('#pickerSample')");
+  // 入口语音问候会主动弹窗；测试显式选择“不需要”，不跳过核心流程。
+  for (let i = 0; i < 4; i++) {
+    const dismissed = await user.eval("(() => { const d = document.querySelector('dialog.greet-dlg[open]'); if (!d) return false; const b = Array.from(d.querySelectorAll('button')).find(x => x.textContent.indexOf('不需要') >= 0 || x.textContent.indexOf('保持现状') >= 0); if (!b) return false; b.click(); return true; })()");
+    if (!dismissed) { break; }
+    await sleep(120);
+  }
+  assert.equal(await user.eval("Boolean(document.querySelector('dialog[open]'))"), false, "入口问候应可显式关闭");
 
   await user.click("#pickerSample");
   await user.waitFor("!document.querySelector('#fillFlow').hidden");
