@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>帮忙确认几件事 · 明路</title>
+<link rel="stylesheet" href="../assets/minglu.css">
+</head>
+<body class="help-body">
+
+<main class="help-page" id="helpMain">
+  <header class="help-head">
+    <p class="help-kicker">明路 · 求助卡</p>
+    <h1 id="helpTitle" tabindex="-1">正在读取求助卡…</h1>
+    <p class="help-sub">这些是家人从一张表单里挑出来、需要你帮忙确认的少量问题。</p>
+    <ul class="help-rules">
+      <li>你可以只回答确定的部分。</li>
+      <li>回答只是建议，最后由本人自己决定。</li>
+      <li>你不能看到整张表，也不能替本人提交。</li>
+      <li>请不要上传或发送证件照片、密码、验证码。</li>
+      <li>求助卡默认 24 小时内有效，过期后链接会失效。</li>
+    </ul>
+    <p class="help-expiry" id="helpExpiry"></p>
+  </header>
+
+  <section class="help-state" id="helpLoading" role="status" aria-live="polite">
+    正在读取求助卡，请稍等…
+  </section>
+
+  <section class="help-state help-error" id="helpError" role="alert" hidden>
+    <h2 id="helpErrorTitle" tabindex="-1">这个链接打不开</h2>
+    <p id="helpErrorText"></p>
+    <button type="button" class="btn" id="helpRetry">重新检查</button>
+  </section>
+
+  <section id="helpContent" hidden>
+    <div class="help-source">
+      <label for="sourceLabel">你的称呼</label>
+      <input type="text" class="help-input" id="sourceLabel" maxlength="40" value="家人" autocomplete="off" aria-describedby="sourceNote">
+      <p class="help-source-note" id="sourceNote">称呼只用于让本人知道是谁回答的，不是实名认证；可以改成“女儿”“社区志愿者”等。</p>
+      <div class="help-source-quick" role="group" aria-label="快速选择称呼">
+        <button type="button" class="btn secondary" data-source="家人">家人</button>
+        <button type="button" class="btn secondary" data-source="女儿">女儿</button>
+        <button type="button" class="btn secondary" data-source="社区志愿者">社区志愿者</button>
+      </div>
+    </div>
+
+    <div id="helpItems" class="help-items"></div>
+
+    <div class="help-batch" id="helpBatch">
+      <h2>把已经填写的都发回去</h2>
+      <p>只发送你在这张卡里已经填写的答案；不等于本人已经接受。每项会单独发送并单独报告结果。</p>
+      <button type="button" class="btn secondary" id="batchSend">把已填写的都发回去</button>
+      <div class="help-batch-status" id="batchStatus" role="status" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <footer class="help-foot">
+    这是明路的联系人求助卡。你只能回答这张卡里的问题，看不到整张表单，也不能替本人提交。
+  </footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  var TOKEN = "";
+  try {
+    TOKEN = new URLSearchParams(location.search).get("t") || "";
+  } catch (e) {
+    TOKEN = "";
+  }
+
+  var state = {
+    card: null,
+    sourceLabel: "家人",
+    controllers: [],
+    batchBusy: false
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var sourceInput = $("sourceLabel");
+
+  function apiBase() {
+    var path = location.pathname;
+    var match = path.match(/^(.*?)\/help(?:\/index\.html)?\/?$/);
+    if (match) { return match[1]; }
+    var index = path.lastIndexOf("/help/");
+    if (index >= 0) { return path.slice(0, index); }
+    return "";
+  }
+
+  var API = apiBase() + "/api/help";
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) { node.className = className; }
+    if (text != null) { node.textContent = text; }
+    return node;
+  }
+
+  function itemDomId(itemId) {
+    return "help-item-" + String(itemId || "").replace(/[^A-Za-z0-9_-]/g, "");
+  }
+
+  function formatExpiry(timestamp) {
+    var n = Number(timestamp);
+    if (!Number.isFinite(n) || n <= 0) { return ""; }
+    var d = new Date(n);
+    if (isNaN(d.getTime())) { return ""; }
+    function pad(v) { return (v < 10 ? "0" : "") + v; }
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) +
+      " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+  }
+
+  function setHidden(node, hidden) {
+    if (node) { node.hidden = !!hidden; }
+  }
+
+  function showLoading() {
+    setHidden($("helpLoading"), false);
+    setHidden($("helpError"), true);
+    setHidden($("helpContent"), true);
+    $("helpTitle").textContent = "正在读取求助卡…";
+    $("helpExpiry").textContent = "";
+  }
+
+  function showError(title, text) {
+    setHidden($("helpLoading"), true);
+    setHidden($("helpContent"), true);
+    setHidden($("helpError"), false);
+    $("helpTitle").textContent = "求助卡";
+    $("helpErrorTitle").textContent = title;
+    $("helpErrorText").textContent = text;
+    try { $("helpErrorTitle").focus(); } catch (e) { /* ignore */ }
+  }
+
+  function showItemError(controller, text) {
+    if (!controller) { return; }
+    controller.error.textContent = text || "";
+    setHidden(controller.error, !text);
+  }
+
+  function setItemStatus(controller, text, done) {
+    controller.status.textContent = text;
+    controller.status.className = "help-item-status" + (done ? " done" : "");
+  }
+
+  function isFilled(item, answer) {
+    if (item.answerType === "multiChoice") {
+      return Array.isArray(answer) && answer.length > 0;
+    }
+    return String(answer == null ? "" : answer).trim() !== "";
+  }
+
+  function readAnswer(controller) {
+    var item = controller.item;
+    if (item.answerType === "singleChoice" || item.answerType === "yesNo") {
+      var checked = controller.root.querySelector('input[name="answer-' + item.itemId + '"]:checked');
+      return checked ? checked.value : "";
+    }
+    if (item.answerType === "multiChoice") {
+      return Array.prototype.map.call(
+        controller.root.querySelectorAll('input[name="answer-' + item.itemId + '"]:checked'),
+        function (input) { return input.value; }
+      );
+    }
+    var field = controller.answerInput;
+    return field ? field.value : "";
+  }
+
+  function validateAnswer(controller) {
+    var answer = readAnswer(controller);
+    if (!isFilled(controller.item, answer)) {
+      showItemError(controller, "这一项还没有填写。");
+      return null;
+    }
+    if (controller.item.answerType === "number") {
+      var text = String(answer).trim();
+      if (!/^-?(?:\d+|\d*\.\d+)$/.test(text)) {
+        showItemError(controller, "这一项需要填数字，不要带单位。");
+        return null;
+      }
+    }
+    showItemError(controller, "");
+    return answer;
+  }
+
+  function handleCardError(status, data) {
+    if (status === 404) {
+      showError("这个链接打不开", "链接可能不完整或已经失效。请让家人重新发一次求助卡。");
+      return;
+    }
+    if (status === 410 && data && data.code === "CARD_CLOSED") {
+      showError("这张求助卡已经关闭", "家人已经关闭了这张卡，不需要再回答。");
+      return;
+    }
+    if (status === 410) {
+      showError("这张求助卡已经过期", "有效期已经过去，请联系家人重新生成一张求助卡。");
+      return;
+    }
+    if (status === 429) {
+      showError("请求太频繁", "请等一会儿再点“重新检查”。");
+      return;
+    }
+    showError("暂时打不开", "服务暂时没有响应，请检查网络后重试。");
+  }
+
+  function loadCard(focusItemId, flashMessage) {
+    if (!TOKEN) {
+      showError("链接不完整", "这个链接里没有求助凭证。请让家人重新发一次求助卡。");
+      return Promise.resolve(false);
+    }
+    showLoading();
+    return fetch(API + "/card?token=" + encodeURIComponent(TOKEN), { cache: "no-store" })
+      .then(function (response) {
+        return response.json().catch(function () { return null; }).then(function (data) {
+          if (!response.ok) {
+            handleCardError(response.status, data);
+            return false;
+          }
+          renderCard(data, focusItemId, flashMessage);
+          return true;
+        });
+      })
+      .catch(function () {
+        showError("暂时连不上", "网络没有连上，请检查网络后再试。");
+        return false;
+      });
+  }
+
+  function buildSourceLabel() {
+    var value = sourceInput.value.trim();
+    if (!value) { value = "家人"; }
+    return value.slice(0, 40);
+  }
+
+  function submitItem(controller, batch) {
+    if (!controller || controller.busy) { return Promise.resolve(false); }
+    var answer = validateAnswer(controller);
+    if (answer === null) { return Promise.resolve(false); }
+
+    controller.busy = true;
+    controller.button.disabled = true;
+    showItemError(controller, "");
+
+    return fetch(API + "/answer", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      cache: "no-store",
+      body: JSON.stringify({
+        helperToken: TOKEN,
+        itemId: controller.item.itemId,
+        answer: answer,
+        sourceLabel: buildSourceLabel(),
+        expectedRevision: controller.item.replyRevision || 0
+      })
+    }).then(function (response) {
+      return response.json().catch(function () { return null; }).then(function (data) {
+        if (response.ok) {
+          controller.item.replyRevision = data.reply.revision;
+          controller.item.hasReply = true;
+          setItemStatus(controller, "已发回，可更新", true);
+          return true;
+        }
+        if (response.status === 409) {
+          showItemError(controller, "这一项已经被更新，请重新读取后再确认。");
+          if (!batch) {
+            loadCard(controller.item.itemId, "这一项已经被更新，请重新确认。");
+          }
+          return false;
+        }
+        if (response.status === 410) {
+          if (!batch) { handleCardError(410, data); }
+          else { showItemError(controller, "这张求助卡已经关闭或过期。"); }
+          return false;
+        }
+        if (response.status === 404) {
+          if (!batch) { handleCardError(404, data); }
+          else { showItemError(controller, "这张求助卡已经失效。"); }
+          return false;
+        }
+        if (response.status === 429) {
+          showItemError(controller, "请求太频繁，请稍后再试。");
+          return false;
+        }
+        showItemError(controller, (data && data.error) || "这一项没有发成功，请重试。");
+        return false;
+      });
+    }).catch(function () {
+      showItemError(controller, "连不上服务，请检查网络后再试。");
+      return false;
+    }).then(function (result) {
+      controller.busy = false;
+      controller.button.disabled = false;
+      return result;
+    });
+  }
+
+  function addTextCounter(controller, input, max) {
+    var counter = el("p", "help-counter");
+    counter.id = "counter-" + itemDomId(controller.item.itemId);
+    function update() {
+      var left = Math.max(0, max - input.value.length);
+      counter.textContent = "最多 " + max + " 字，还可输入 " + left + " 字";
+    }
+    input.addEventListener("input", update);
+    update();
+    controller.counter = counter;
+    return counter;
+  }
+
+  function buildItem(item, index) {
+    var root = el("article", "help-item");
+    root.id = itemDomId(item.itemId);
+    root.tabIndex = -1;
+
+    var head = el("div", "help-item-head");
+    var number = el("span", "help-item-no", (index + 1) + ".");
+    var title = el("h2", "help-item-title", item.label || "这一项");
+    title.id = "help-title-" + itemDomId(item.itemId);
+    title.tabIndex = -1;
+    var badge = el("span", "help-item-badge" + (item.required ? " req" : ""), item.required ? "必填" : "选填");
+    head.appendChild(number);
+    head.appendChild(title);
+    head.appendChild(badge);
+    root.appendChild(head);
+
+    root.appendChild(el("p", "help-question", item.question || "这一项需要填写什么？"));
+
+    var requirement = el("p", "help-requirement");
+    requirement.appendChild(el("strong", null, "原表要求："));
+    requirement.appendChild(document.createTextNode(item.requirement || "原表没有更多说明。"));
+    root.appendChild(requirement);
+
+    var risk = el("p", "help-risk");
+    risk.appendChild(el("strong", null, "最容易错："));
+    risk.appendChild(document.createTextNode(item.risk || "原表没有额外风险提示。"));
+    root.appendChild(risk);
+    if (item.needsReconfirm) {
+      root.appendChild(el("p", "help-reconfirm", "这一项需要重新确认。请重新选择或填写后再发回。"));
+    }
+
+    var controls = el("div", "help-controls");
+    var controller = {
+      item: item,
+      root: root,
+      title: title,
+      answerInput: null,
+      status: null,
+      error: null,
+      button: null,
+      busy: false,
+      counter: null
+    };
+
+    var headingId = title.id;
+    if (item.answerType === "singleChoice" || item.answerType === "yesNo") {
+      var group = el("div", "help-options");
+      group.setAttribute("role", "radiogroup");
+      group.setAttribute("aria-labelledby", headingId);
+      if (item.required) { group.setAttribute("aria-required", "true"); }
+      (item.options || []).forEach(function (option) {
+        var label = el("label", "help-option");
+        var input = document.createElement("input");
+        input.type = "radio";
+        input.name = "answer-" + item.itemId;
+        input.value = option.optionId;
+        label.appendChild(input);
+        label.appendChild(document.createTextNode(option.label));
+        group.appendChild(label);
+      });
+      controls.appendChild(group);
+    } else if (item.answerType === "multiChoice") {
+      var multi = el("div", "help-options");
+      multi.setAttribute("role", "group");
+      multi.setAttribute("aria-labelledby", headingId);
+      (item.options || []).forEach(function (option) {
+        var label = el("label", "help-option");
+        var input = document.createElement("input");
+        input.type = "checkbox";
+        input.name = "answer-" + item.itemId;
+        input.value = option.optionId;
+        label.appendChild(input);
+        label.appendChild(document.createTextNode(option.label));
+        multi.appendChild(label);
+      });
+      controls.appendChild(multi);
+    } else {
+      var input;
+      var note = null;
+      if (item.answerType === "date") {
+        input = document.createElement("input");
+        input.type = "date";
+        input.className = "help-input";
+        note = el("p", "help-input-note", "格式：年-月-日（YYYY-MM-DD）。");
+      } else if (item.answerType === "number") {
+        input = document.createElement("input");
+        input.type = "text";
+        input.inputMode = "decimal";
+        input.className = "help-input";
+        input.placeholder = "只填数字，不要带单位";
+        note = el("p", "help-input-note", "只填数字；单位或说明请写在原表要求之外的地方。");
+      } else {
+        input = document.createElement("textarea");
+        input.className = "help-input help-textarea";
+        input.rows = 3;
+        input.maxLength = 500;
+        note = null;
+      }
+      var label = el("label", "help-input-label", "填写这一项");
+      label.setAttribute("for", "answer-" + item.itemId);
+      input.id = "answer-" + item.itemId;
+      input.setAttribute("aria-labelledby", headingId);
+      if (note) {
+        note.id = "note-" + itemDomId(item.itemId);
+        input.setAttribute("aria-describedby", note.id);
+      }
+      controls.appendChild(label);
+      controls.appendChild(input);
+      if (note) { controls.appendChild(note); }
+      if (item.answerType !== "date" && item.answerType !== "number") {
+        controls.appendChild(addTextCounter(controller, input, 500));
+      }
+      controller.answerInput = input;
+    }
+
+    root.appendChild(controls);
+
+    var status = el("p", "help-item-status", item.hasReply ? "已发回，可更新" : "还没有回答");
+    status.setAttribute("role", "status");
+    status.setAttribute("aria-live", "polite");
+    if (item.hasReply) { status.className += " done"; }
+    root.appendChild(status);
+    controller.status = status;
+
+    var error = el("p", "help-item-error");
+    error.setAttribute("role", "alert");
+    error.hidden = true;
+    root.appendChild(error);
+    controller.error = error;
+
+    var actions = el("div", "help-item-actions");
+    var button = el("button", "btn", "回答这一项");
+    button.type = "button";
+    button.addEventListener("click", function () { submitItem(controller, false); });
+    controller.button = button;
+    actions.appendChild(button);
+    root.appendChild(actions);
+
+    state.controllers.push(controller);
+    return root;
+  }
+
+  function renderCard(card, focusItemId, flashMessage) {
+    state.card = card;
+    state.controllers = [];
+
+    var count = Array.isArray(card.items) ? card.items.length : 0;
+    $("helpTitle").textContent = "家人请你帮忙确认 " + count + " 件事";
+    var expiry = formatExpiry(card.expiresAt);
+    $("helpExpiry").textContent = expiry
+      ? "有效期至 " + expiry + "，到时会自动失效。"
+      : "这张求助卡有有效期，到期后会自动失效。";
+
+    sourceInput.value = state.sourceLabel || "家人";
+    var list = $("helpItems");
+    list.textContent = "";
+    (card.items || []).forEach(function (item, index) {
+      list.appendChild(buildItem(item, index));
+    });
+
+    setHidden($("helpLoading"), true);
+    setHidden($("helpError"), true);
+    setHidden($("helpContent"), false);
+
+    if (focusItemId) {
+      var controller = null;
+      state.controllers.forEach(function (item) {
+        if (item.item.itemId === focusItemId) { controller = item; }
+      });
+      if (controller) {
+        if (flashMessage) { showItemError(controller, flashMessage); }
+        try { controller.root.focus(); } catch (e) { /* ignore */ }
+      }
+    } else {
+      /* 首屏不抢焦点：避免标题出现无意义的聚焦框。 */
+    }
+  }
+
+  function sendBatch() {
+    if (state.batchBusy) { return; }
+    var targets = state.controllers.filter(function (controller) {
+      return isFilled(controller.item, readAnswer(controller));
+    });
+    if (!targets.length) {
+      $("batchStatus").textContent = "还没有填写任何一项。";
+      return;
+    }
+    state.batchBusy = true;
+    var button = $("batchSend");
+    button.disabled = true;
+    $("batchStatus").textContent = "正在逐项发送…";
+    var sent = 0;
+    var failed = [];
+
+    var chain = Promise.resolve();
+    targets.forEach(function (controller) {
+      chain = chain.then(function () {
+        return submitItem(controller, true).then(function (ok) {
+          if (ok) { sent += 1; }
+          else { failed.push(controller.item.label || "有一项"); }
+        });
+      });
+    });
+
+    chain.then(function () {
+      state.batchBusy = false;
+      button.disabled = false;
+      $("batchStatus").textContent = "已发回 " + sent + " 项。" +
+        (failed.length ? "有 " + failed.length + " 项没有发成功：" + failed.join("、") + "。" : "");
+    });
+  }
+
+  $("helpRetry").addEventListener("click", function () { loadCard(); });
+  $("batchSend").addEventListener("click", sendBatch);
+  sourceInput.addEventListener("input", function () {
+    state.sourceLabel = sourceInput.value;
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-source]"), function (button) {
+    button.addEventListener("click", function () {
+      sourceInput.value = button.getAttribute("data-source") || "家人";
+      state.sourceLabel = sourceInput.value;
+      sourceInput.focus();
+    });
+  });
+
+  loadCard();
+})();
+</script>
+</body>
+</html>

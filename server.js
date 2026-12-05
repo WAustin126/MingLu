@@ -34,6 +34,7 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
+const HelpStore = require('./lib/help-store');
 
 const PORT = Number(process.env.PORT || 8081);
 const HOST = process.env.HOST || '0.0.0.0';
@@ -61,6 +62,22 @@ const RATE_MAX_PER_WINDOW = 8;
 const RATE_HOUR_MS = 60 * 60 * 1000;
 const RATE_MAX_PER_HOUR = 60;
 const rateMap = new Map();
+
+// 求助卡接口使用独立限流，不占用 AI 接口额度
+const HELP_CREATE_MAX_BODY = 64 * 1024;
+const HELP_ACTION_MAX_BODY = 16 * 1024;
+const HELP_RATE_LIMITS = {
+  create: { windowMs: 60 * 1000, maxWindow: 10, hourMs: 60 * 60 * 1000, maxHour: 100 },
+  answer: { windowMs: 60 * 1000, maxWindow: 60, hourMs: 60 * 60 * 1000, maxHour: 600 },
+  card: { windowMs: 60 * 1000, maxWindow: 120, hourMs: 60 * 60 * 1000, maxHour: 1200 },
+  status: { windowMs: 60 * 1000, maxWindow: 120, hourMs: 60 * 60 * 1000, maxHour: 1200 },
+  decide: { windowMs: 60 * 1000, maxWindow: 30, hourMs: 60 * 60 * 1000, maxHour: 300 },
+  reask: { windowMs: 60 * 1000, maxWindow: 30, hourMs: 60 * 60 * 1000, maxHour: 300 },
+  undo: { windowMs: 60 * 1000, maxWindow: 30, hourMs: 60 * 60 * 1000, maxHour: 300 },
+  rotate: { windowMs: 60 * 1000, maxWindow: 10, hourMs: 60 * 60 * 1000, maxHour: 60 },
+  close: { windowMs: 60 * 1000, maxWindow: 10, hourMs: 60 * 60 * 1000, maxHour: 60 }
+};
+const helpRateMap = new Map();
 
 const EXPLAIN_PROMPT = `你是表单陪填解释助手，服务对象是视障用户和不熟悉线上填表的老年人。
 
@@ -165,6 +182,33 @@ setInterval(() => {
   }
 }, 10 * 60 * 1000).unref();
 
+function helpRateLimited(req, action) {
+  const config = HELP_RATE_LIMITS[action];
+  if (!config) return false;
+  const ip = clientIp(req);
+  const key = ip + ':' + action;
+  const now = Date.now();
+  let rec = helpRateMap.get(key);
+  if (!rec || now - rec.started > config.hourMs) {
+    rec = { started: now, windowStart: now, windowCount: 0, hourCount: 0 };
+    helpRateMap.set(key, rec);
+  }
+  if (now - rec.windowStart > config.windowMs) {
+    rec.windowStart = now;
+    rec.windowCount = 0;
+  }
+  rec.windowCount += 1;
+  rec.hourCount += 1;
+  return rec.windowCount > config.maxWindow || rec.hourCount > config.maxHour;
+}
+
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, rec] of helpRateMap) {
+    if (now - rec.started > 60 * 60 * 1000) helpRateMap.delete(key);
+  }
+}, 10 * 60 * 1000).unref();
+
 function readJsonBody(req, limit) {
   return new Promise((resolve) => {
     const chunks = [];
@@ -255,7 +299,7 @@ async function handlePublish(req, res) {
   const target = path.join(PUBLIC_DIR, 'data', 'published.schema.json');
   fs.writeFileSync(target + '.tmp', JSON.stringify(payload, null, 2));
   fs.renameSync(target + '.tmp', target);
-  console.log('[publish] 已发布到服务器：' + String(schema.form.title || '') + '，' + schema.fields.length + ' 项');
+  console.log('[publish] 已发布：' + schema.fields.length + ' 项');
   return json(res, 200, { ok: true, fields: schema.fields.length, at: payload.at });
 }
 
@@ -339,7 +383,7 @@ async function handleLibrarySave(req, res) {
     fs.writeFileSync(target + '.tmp', JSON.stringify(payload, null, 2));
     fs.renameSync(target + '.tmp', target);
   } catch (e) { /* 同步失败不影响入库 */ }
-  console.log('[library] 已存入表单库并发布：' + title + '，' + schema.fields.length + ' 项');
+  console.log('[library] 已存入表单库并发布：' + schema.fields.length + ' 项');
   return json(res, 200, { ok: true, id: existing.id, fields: schema.fields.length, at: now });
 }
 
@@ -355,13 +399,13 @@ async function handleLibraryFlag(req, res, mode) {
   if (mode === 'remove') {
     var removed = forms.splice(idx, 1)[0];
     writeLibrary(forms);
-    console.log('[library] 已删除：' + removed.title);
+    console.log('[library] 已删除');
     return json(res, 200, { ok: true, removed: removed.title });
   }
   forms[idx].published = !!(read.value && read.value.published);
   forms[idx].updated_at = new Date().toISOString();
   writeLibrary(forms);
-  console.log('[library] ' + (forms[idx].published ? '已发布' : '已下架') + '：' + forms[idx].title);
+  console.log('[library] ' + (forms[idx].published ? '已发布' : '已下架'));
   return json(res, 200, { ok: true, id: id, published: forms[idx].published });
 }
 
@@ -945,7 +989,8 @@ function serveStatic(req, res, pathname) {
     const headers = Object.assign(baseHeaders(rel.startsWith('/data/')), {
       'Content-Type': type,
       'Content-Length': stat.size,
-      'Cache-Control': (ext === '.html' || ext === '.js' || ext === '.css') ? 'no-cache' : 'public, max-age=300'
+      'Cache-Control': ext === '.html' ? 'no-store' :
+        (ext === '.js' || ext === '.css') ? 'no-cache' : 'public, max-age=300'
     });
     res.writeHead(200, headers);
     if (req.method === 'HEAD') return res.end();
@@ -1080,8 +1125,8 @@ async function handleParseForm(req, res) {
   }
   clearTimeout(timer);
   if (!upstream.ok) {
-    const errBody = await upstream.text().catch(() => '');
-    console.error('[parse-form] upstream HTTP ' + upstream.status + ' body=' + errBody.slice(0, 300));
+    await upstream.text().catch(() => '');
+    console.error('[parse-form] upstream HTTP ' + upstream.status);
     if (upstream.status === 401 || upstream.status === 403) {
       return json(res, 502, { error: '模型服务拒绝凭据（上游 ' + upstream.status + '），AI 解析暂不可用。' });
     }
@@ -1126,6 +1171,212 @@ async function handleParseForm(req, res) {
     model,
     aiLabel: 'AI 生成'
   });
+}
+
+/* ============================================================
+   求助卡 API（2026-12 追加；领域逻辑在 lib/help-store.js）
+   - 不写数据库、不落盘；内存演示，重启即清空
+   - ownerToken 只从 Authorization: Bearer 或 X-Minglu-Owner-Token 读取
+   - helperToken 只通过分享链接 query 或 answer 请求体进入
+   - 接口日志不输出 token、回答正文或完整请求体
+   ============================================================ */
+function helpSharePath(basePath, helperToken) {
+  const prefix = String(basePath || '').replace(/\/+$/, '');
+  return prefix + '/help/?t=' + encodeURIComponent(helperToken);
+}
+
+function helpJson(res, status, body, extraHeaders) {
+  return json(res, status, body, Object.assign({
+    'Referrer-Policy': 'no-referrer'
+  }, extraHeaders || {}));
+}
+
+function helpMethodNotAllowed(res, allow) {
+  return helpJson(res, 405, { error: 'method not allowed', code: 'METHOD_NOT_ALLOWED' }, {
+    Allow: allow
+  });
+}
+
+function helpOwnerToken(req) {
+  const auth = String(req.headers.authorization || '');
+  const bearer = auth.match(/^Bearer\s+(.+)$/i);
+  if (bearer && bearer[1].trim()) { return bearer[1].trim(); }
+  const custom = String(req.headers['x-minglu-owner-token'] || req.headers['x-owner-token'] || '');
+  return custom.trim();
+}
+
+async function readHelpJson(req, res, limit) {
+  const ctype = String(req.headers['content-type'] || '');
+  if (!ctype.toLowerCase().includes('application/json')) {
+    helpJson(res, 415, { error: 'Content-Type 必须是 application/json。', code: 'UNSUPPORTED_MEDIA_TYPE' });
+    return null;
+  }
+  const read = await readJsonBody(req, limit);
+  if (read.error) {
+    if (read.code === 413) {
+      res.on('finish', () => { try { req.destroy(); } catch (e) { /* ignore */ } });
+    }
+    helpJson(res, read.code || 400, { error: read.error, code: 'BAD_REQUEST' });
+    return null;
+  }
+  return read.value;
+}
+
+function helpErrorResponse(res, error) {
+  if (error instanceof HelpStore.HelpStoreError) {
+    const body = { error: error.message, code: error.code };
+    if (Number.isFinite(error.currentRevision)) {
+      body.currentRevision = error.currentRevision;
+    }
+    return helpJson(res, error.status || 400, body);
+  }
+  return helpJson(res, 500, {
+    error: '服务端内部错误，本次求助操作没有完成。',
+    code: 'INTERNAL'
+  });
+}
+
+async function handleHelp(req, res, pathname, method, basePath, url) {
+  const action = pathname.slice('/api/help/'.length);
+  const actions = {
+    create: { method: 'POST', rate: 'create' },
+    card: { method: 'GET', rate: 'card' },
+    answer: { method: 'POST', rate: 'answer' },
+    status: { method: 'GET', rate: 'status' },
+    decide: { method: 'POST', rate: 'decide' },
+    reask: { method: 'POST', rate: 'reask' },
+    undo: { method: 'POST', rate: 'undo' },
+    'rotate-helper': { method: 'POST', rate: 'rotate' },
+    close: { method: 'POST', rate: 'close' }
+  };
+  const spec = actions[action];
+  if (!spec) { return helpJson(res, 404, { error: 'not found', code: 'NOT_FOUND' }); }
+  if (method !== spec.method) { return helpMethodNotAllowed(res, spec.method); }
+  if (helpRateLimited(req, spec.rate)) {
+    return helpJson(res, 429, { error: '请求太频繁，请稍后再试。', code: 'RATE_LIMITED' }, {
+      'Retry-After': '60'
+    });
+  }
+
+  try {
+    if (action === 'create') {
+      const body = await readHelpJson(req, res, HELP_CREATE_MAX_BODY);
+      if (!body) { return; }
+      const created = HelpStore.createCard({
+        formTitle: body.formTitle,
+        items: body.items
+      });
+      return helpJson(res, 200, {
+        cardId: created.cardId,
+        ownerToken: created.ownerToken,
+        helperToken: created.helperToken,
+        sharePath: helpSharePath(basePath, created.helperToken),
+        expiresAt: created.expiresAt,
+        revision: created.revision
+      });
+    }
+
+    if (action === 'card') {
+      const helperToken = String(url.searchParams.get('token') || '');
+      const view = HelpStore.getForHelper(helperToken);
+      return helpJson(res, 200, view);
+    }
+
+    if (action === 'answer') {
+      const body = await readHelpJson(req, res, HELP_ACTION_MAX_BODY);
+      if (!body) { return; }
+      const result = HelpStore.submitReply(
+        body.helperToken,
+        body.itemId,
+        body.answer,
+        body.sourceLabel,
+        body.expectedRevision
+      );
+      return helpJson(res, 200, Object.assign({ ok: true }, result));
+    }
+
+    if (action === 'status') {
+      const ownerToken = helpOwnerToken(req);
+      if (!ownerToken) {
+        return helpJson(res, 401, { error: '需要本人令牌。', code: 'OWNER_TOKEN_REQUIRED' });
+      }
+      const view = HelpStore.getForOwner(ownerToken);
+      return helpJson(res, 200, Object.assign({ ok: true }, view));
+    }
+
+    if (action === 'decide') {
+      const ownerToken = helpOwnerToken(req);
+      if (!ownerToken) {
+        return helpJson(res, 401, { error: '需要本人令牌。', code: 'OWNER_TOKEN_REQUIRED' });
+      }
+      const body = await readHelpJson(req, res, HELP_ACTION_MAX_BODY);
+      if (!body) { return; }
+      const view = HelpStore.decide(
+        ownerToken,
+        body.itemId,
+        body.decision,
+        body.expectedReplyRevision
+      );
+      return helpJson(res, 200, Object.assign({ ok: true }, view));
+    }
+
+    if (action === 'reask') {
+      const ownerToken = helpOwnerToken(req);
+      if (!ownerToken) {
+        return helpJson(res, 401, { error: '需要本人令牌。', code: 'OWNER_TOKEN_REQUIRED' });
+      }
+      const body = await readHelpJson(req, res, HELP_ACTION_MAX_BODY);
+      if (!body) { return; }
+      const view = HelpStore.reaskItem(
+        ownerToken,
+        body.itemId,
+        body.expectedReplyRevision
+      );
+      return helpJson(res, 200, Object.assign({ ok: true }, view));
+    }
+
+    if (action === 'undo') {
+      const ownerToken = helpOwnerToken(req);
+      if (!ownerToken) {
+        return helpJson(res, 401, { error: '需要本人令牌。', code: 'OWNER_TOKEN_REQUIRED' });
+      }
+      const body = await readHelpJson(req, res, HELP_ACTION_MAX_BODY);
+      if (!body) { return; }
+      const view = HelpStore.undoDecision(
+        ownerToken,
+        body.itemId,
+        body.expectedReplyRevision
+      );
+      return helpJson(res, 200, Object.assign({ ok: true }, view));
+    }
+
+    if (action === 'rotate-helper') {
+      const ownerToken = helpOwnerToken(req);
+      if (!ownerToken) {
+        return helpJson(res, 401, { error: '需要本人令牌。', code: 'OWNER_TOKEN_REQUIRED' });
+      }
+      const result = HelpStore.rotateHelperToken(ownerToken);
+      return helpJson(res, 200, {
+        ok: true,
+        cardId: result.cardId,
+        helperToken: result.helperToken,
+        sharePath: helpSharePath(basePath, result.helperToken),
+        expiresAt: result.expiresAt,
+        revision: result.revision
+      });
+    }
+
+    if (action === 'close') {
+      const ownerToken = helpOwnerToken(req);
+      if (!ownerToken) {
+        return helpJson(res, 401, { error: '需要本人令牌。', code: 'OWNER_TOKEN_REQUIRED' });
+      }
+      const view = HelpStore.closeCard(ownerToken);
+      return helpJson(res, 200, Object.assign({ ok: true }, view));
+    }
+  } catch (e) {
+    return helpErrorResponse(res, e);
+  }
 }
 
 const server = http.createServer((req, res) => {
@@ -1185,8 +1436,8 @@ const server = http.createServer((req, res) => {
 
   if (pathname === '/api/asr') {
     if (req.method !== 'POST') { return json(res, 405, { error: '只接受 POST。' }); }
-    handleAsr(req, res).catch((e) => {
-      console.error('[asr] handler error', e && e.message);
+    handleAsr(req, res).catch(() => {
+      console.error('[asr] handler error');
       if (!res.headersSent) { json(res, 500, { error: '服务器出错了，请再试一次。' }); }
     });
     return;
@@ -1278,6 +1529,17 @@ const server = http.createServer((req, res) => {
     handleBuildForm(req, res).catch((e) => {
       console.error('[build-form] handler error ' + (e && e.name));
       if (!res.headersSent) json(res, 500, { error: '服务端内部错误，本次没有调用模型。' });
+    });
+    return;
+  }
+
+  // 求助卡 API（纯追加；必须放在 /api/* 兜底 404 之前）
+  if (pathname.startsWith('/api/help/')) {
+    handleHelp(req, res, pathname, method, BASE_PATH, url).catch((e) => {
+      console.error('[help] handler error ' + (e && e.name));
+      if (!res.headersSent) {
+        helpJson(res, 500, { error: '服务端内部错误，本次求助操作没有完成。', code: 'INTERNAL' });
+      }
     });
     return;
   }
@@ -1621,7 +1883,7 @@ function handleAuth(req, res, pathname, method) {
       if (!/^1\d{10}$/.test(phone)) return json(res, 400, { error: '手机号应为 11 位数字、以 1 开头。' });
       const code = String(Math.floor(100000 + Math.random() * 900000));
       smsCodes.set(phone, { code, expires: Date.now() + 5 * 60 * 1000 });
-      console.log('[sms] 演示验证码已生成 phone=' + phone.slice(0, 3) + '****' + phone.slice(-4));
+      console.log('[sms] 演示验证码已生成');
       return json(res, 200, { ok: true, demoCode: code, note: '演示环境直接回传验证码；正式环境须走短信通道，不回传。' });
     });
     return true;
