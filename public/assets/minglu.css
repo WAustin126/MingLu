@@ -1170,9 +1170,15 @@ dialog.import-dlg h2 { font-size: 1.3rem; margin-bottom: 8px; }
   margin: 0 0 8px;
   color: var(--warn-ink);
   font-size: .9rem;
-  overflow-wrap: anywhere;
 }
 .defer-item-draft span { font-weight: 700; }
+.defer-item-reply {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: .9rem;
+  overflow-wrap: anywhere;
+}
+.defer-item-reply span { font-weight: 700; }
 
 .defer-preview {
   margin: 16px 0 0;
@@ -1444,3 +1450,52 @@ dialog.import-dlg h2 { font-size: 1.3rem; margin-bottom: 8px; }
   .defer-create-confirm .btn { width: 100%; }
   .defer-create-confirm .btn + .btn { margin-top: 8px; }
 }
+
+/* ---------- 逐项回读与本人确认 ---------- */
+.defer-confirm-queue {
+  margin: 16px 0;
+  padding: 16px;
+  border: 2px solid var(--green);
+  border-radius: 14px;
+  background: var(--paper);
+}
+.defer-confirm-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-bottom: 12px;
+}
+.defer-confirm-title {
+  margin: 0;
+  font-size: 1.12rem;
+}
+.defer-confirm-progress {
+  color: var(--muted);
+  font-size: .86rem;
+  font-weight: 700;
+}
+.defer-confirm-card { border-top: 1px solid var(--line); padding-top: 12px; }
+.defer-confirm-label { margin: 0 0 4px; font-size: 1.02rem; font-weight: 800; }
+.defer-confirm-source { margin: 0 0 8px; color: var(--green); font-weight: 700; }
+.defer-confirm-answer {
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--wash);
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.defer-confirm-meta { margin: 3px 0; color: var(--muted); font-size: .9rem; line-height: 1.7; }
+.defer-confirm-meta b { color: var(--ink); }
+.defer-confirm-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 12px; }
+.defer-confirm-actions .btn { min-height: 46px; }
+.defer-confirm-status { min-height: 1.6em; margin: 8px 0 0; color: var(--green); font-weight: 700; }
+.defer-confirm-error { margin: 8px 0 0; color: var(--error-strong); font-weight: 700; }
+.defer-history { margin: 14px 0 0; border-top: 1px solid var(--line); padding-top: 10px; }
+.defer-history summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; }
+.defer-history ul { margin: 4px 0 0; padding-left: 20px; color: var(--muted); font-size: .9rem; line-height: 1.7; }
+.defer-history li { margin: 4px 0; }

@@ -128,8 +128,22 @@
         </div>
         <p class="defer-card-status" id="deferCardStatus" role="status" aria-live="polite"></p>
 
+        <section class="defer-confirm-queue" id="deferConfirmQueue" hidden aria-labelledby="deferConfirmTitle">
+          <div class="defer-confirm-head">
+            <h3 class="defer-confirm-title" id="deferConfirmTitle" tabindex="-1">逐条听，再决定</h3>
+            <span class="defer-confirm-progress" id="deferConfirmProgress"></span>
+          </div>
+          <div id="deferConfirmBody"></div>
+          <p class="defer-confirm-status" id="deferConfirmStatus" role="status" aria-live="polite"></p>
+        </section>
+
         <p class="defer-empty" id="deferEmpty" hidden>没有待问项，可以开始核对。</p>
         <ul class="defer-list" id="deferList" aria-live="polite"></ul>
+
+        <details class="defer-history" id="deferHistory" hidden>
+          <summary>已处理的回复</summary>
+          <ul id="deferHistoryList"></ul>
+        </details>
 
         <details class="defer-preview" id="deferPreview" hidden>
           <summary id="deferPreviewSummary">查看将要发送的内容</summary>
@@ -161,6 +175,7 @@
           <button type="button" class="btn" id="deferAskAll">把 0 项一次问清</button>
           <button type="button" class="btn secondary" id="deferKeepBlank" hidden>这些选填项保持空白</button>
           <button type="button" class="btn secondary" id="deferRepack" hidden>重新打包求助卡</button>
+          <button type="button" class="btn ghost" id="deferUndo" hidden>撤销上一次填入</button>
           <button type="button" class="btn ghost" id="deferContactsBtn">联系人设置</button>
           <button type="button" class="btn ghost" id="deferBackFill">返回继续填写</button>
         </div>
@@ -483,6 +498,7 @@
     deferStatusNotice = "";
     deferLastRevision = null;
     deferLastReplyIds = {};
+    selfFillReplyKey = "";
 
     var pa = $("#pickerArea");
     if (pa) { pa.hidden = true; }
@@ -1183,6 +1199,8 @@ var deferServerCard = null;
 var deferTerminalStatus = "";
 var deferStatusNotice = "";
 var deferPageUnloading = false;
+var selfFillReplyKey = "";
+var deferDecisionBusy = false;
 
   function deferReady() { return !!(DeferCore && DeferStore); }
 
@@ -1229,6 +1247,9 @@ var deferPageUnloading = false;
 
   function pendingStatusLabel(item, allItems) {
     var stateName = item && item.state;
+    if (item && item.postponed && (stateName === "replied" || stateName === "confirming")) {
+      return "先不填，待再看";
+    }
     if (stateName === "deferred") { return "待打包"; }
     if (stateName === "sent") { return "已发出，等待回复"; }
     if (stateName === "replied" || stateName === "confirming") {
@@ -1259,7 +1280,8 @@ var deferPageUnloading = false;
   function completedFieldCount() {
     if (!DeferCore) { return 0; }
     return state.fields.filter(function (f) {
-      if (pendingItem(f.key)) { return false; }
+      var item = pendingItem(f.key);
+      if (item && item.state !== "accepted" && item.state !== "superseded") { return false; }
       return DeferCore.isFilled(f, state.answers[f.key]);
     }).length;
   }
@@ -1865,6 +1887,7 @@ var deferPageUnloading = false;
       if (!result || !result.ok || !result.changed) { return; }
       var updated = previousRev > 0 && previousRev !== statusItem.reply.revision;
       result.item.replyUpdated = updated;
+      result.item.postponed = false;
       state.defer.pendingByKey[entry.fieldKey] = result.item;
       if (!previousRev) { newReplies.push(statusItem.itemId); }
       else if (updated) { updatedReplies.push(statusItem.itemId); }
@@ -2299,6 +2322,420 @@ var deferPageUnloading = false;
     return built;
   }
 
+  function fieldByKey(fieldKey) {
+    for (var i = 0; i < state.fields.length; i++) {
+      if (state.fields[i].key === fieldKey) { return state.fields[i]; }
+    }
+    return null;
+  }
+
+  function replyOptionIndex(optionId) {
+    var m = /^o(\d{1,2})$/.exec(String(optionId || ""));
+    return m ? parseInt(m[1], 10) - 1 : -1;
+  }
+
+  function optionValueForReply(field, raw) {
+    var options = field && Array.isArray(field.options) ? field.options : [];
+    var index = replyOptionIndex(raw);
+    if (index >= 0 && options[index]) { return options[index].value; }
+    for (var i = 0; i < options.length; i++) {
+      if (String(options[i].value) === String(raw) ||
+          String(options[i].label) === String(raw)) {
+        return options[i].value;
+      }
+    }
+    return null;
+  }
+
+  function replyValueForField(field, item) {
+    if (!item || !item.reply) { return { ok: false, code: "no-reply" }; }
+    var raw = item.reply.value;
+    if (!field) { return { ok: false, code: "field-missing" }; }
+    if (field.type === "radio") {
+      if (Array.isArray(raw)) { raw = raw[0]; }
+      var single = optionValueForReply(field, raw);
+      return single === null
+        ? { ok: false, code: "option-unmapped" }
+        : { ok: true, value: single };
+    }
+    if (field.type === "checkbox") {
+      var values = Array.isArray(raw) ? raw : [raw];
+      if (!values.length) { return { ok: false, code: "empty" }; }
+      var mapped = [];
+      for (var i = 0; i < values.length; i++) {
+        var value = optionValueForReply(field, values[i]);
+        if (value === null) { return { ok: false, code: "option-unmapped" }; }
+        if (mapped.indexOf(value) < 0) { mapped.push(value); }
+      }
+      return { ok: true, value: mapped };
+    }
+    return { ok: true, value: raw == null ? "" : String(raw) };
+  }
+
+  function replyDisplayFor(field, item, mask) {
+    var converted = replyValueForField(field, item);
+    if (!converted.ok) { return ""; }
+    try {
+      return DeferCore.displayValue(field, converted.value, { mask: mask !== false });
+    } catch (e) {
+      return String(converted.value == null ? "" : converted.value);
+    }
+  }
+
+  function formatReplyTime(timestamp) {
+    var n = Number(timestamp);
+    if (!Number.isFinite(n) || n <= 0) { return "时间未知"; }
+    try {
+      return new Date(n).toLocaleString("zh-CN", { hour12: false });
+    } catch (e) {
+      return "时间未知";
+    }
+  }
+
+  function confirmableItems() {
+    return pendingItems().filter(function (item) {
+      return (item.state === "replied" || item.state === "confirming") && !item.postponed;
+    });
+  }
+
+  function allReplyItems() {
+    return pendingItems().filter(function (item) {
+      return item.state === "replied" || item.state === "confirming";
+    });
+  }
+
+  function setConfirmStatus(text, isError) {
+    var el = $("#deferConfirmStatus");
+    if (!el) { return; }
+    el.textContent = text || "";
+    el.className = "defer-confirm-status" + (isError ? " defer-confirm-error" : "");
+  }
+
+  function confirmEl(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) { node.className = className; }
+    if (text != null) { node.textContent = text; }
+    return node;
+  }
+
+  function speakConfirmAnswer(item, full) {
+    var field = fieldForItem(item);
+    if (!field || !item.reply) { return; }
+    var shown = replyDisplayFor(field, item, !full);
+    var source = item.reply.from || "联系人";
+    var requirement = item.requirement || field.help || field.hint || "原表没有更多说明。";
+    var text = source + "说，「" + field.label + "」是 " + shown +
+      "。原表要求" + requirement + "。要填进去吗？";
+    Minglu.speak(text);
+  }
+
+  function renderConfirmQueue() {
+    var box = $("#deferConfirmQueue");
+    var body = $("#deferConfirmBody");
+    var progress = $("#deferConfirmProgress");
+    if (!box || !body) { return; }
+
+    var all = allReplyItems();
+    var list = confirmableItems();
+    if (!deferHelpSession || !deferHelpSession.ownerToken || !list.length || deferTerminalStatus) {
+      box.hidden = true;
+      body.textContent = "";
+      if (progress) { progress.textContent = ""; }
+      return;
+    }
+
+    var item = list[0];
+    var field = fieldForItem(item);
+    var index = all.indexOf(item);
+    var total = all.length;
+    item._fullReadArmed = false;
+    box.hidden = false;
+    if (progress) {
+      progress.textContent = "第 " + (index + 1) + " 条，共 " + total + " 条待确认";
+    }
+    body.textContent = "";
+
+    if (!field) {
+      body.appendChild(confirmEl("p", "defer-confirm-error", "这一项在当前表单里找不到了，暂时不能填入。"));
+      return;
+    }
+
+    var converted = replyValueForField(field, item);
+    var card = confirmEl("article", "defer-confirm-card");
+    card.appendChild(confirmEl("p", "defer-confirm-label", field.label || "这一项"));
+    card.appendChild(confirmEl("p", "defer-confirm-source", "来源：" + (item.reply.from || "联系人") + "说"));
+
+    var masked = converted.ok ? replyDisplayFor(field, item, true) : "";
+    var full = converted.ok ? replyDisplayFor(field, item, false) : "";
+    card.appendChild(confirmEl("p", "defer-confirm-answer", masked || "（回答内容无法显示）"));
+
+    if (item.question) {
+      card.appendChild(confirmEl("p", "defer-confirm-meta", "问题：" + item.question));
+    }
+    card.appendChild(confirmEl("p", "defer-confirm-meta",
+      "回答时间：" + formatReplyTime(item.reply.at)));
+    card.appendChild(confirmEl("p", "defer-confirm-meta",
+      "原表要求：" + (item.requirement || field.help || field.hint || "原表没有更多说明。")));
+    card.appendChild(confirmEl("p", "defer-confirm-meta",
+      "最容易错：" + (item.risk || "原表没有额外风险提示。")));
+    if (item.replyUpdated) {
+      card.appendChild(confirmEl("p", "defer-confirm-error", "回答已更新，请重新确认。"));
+    }
+
+    var actions = confirmEl("div", "defer-confirm-actions");
+    function addButton(label, handler, secondary) {
+      var button = confirmEl("button", "btn" + (secondary ? " secondary" : ""), label);
+      button.type = "button";
+      if (deferDecisionBusy) { button.disabled = true; }
+      button.addEventListener("click", handler);
+      actions.appendChild(button);
+      return button;
+    }
+
+    addButton("再听一次", function () {
+      speakConfirmAnswer(item, false);
+      setConfirmStatus("正在重读这项回答。");
+    }, true);
+
+    if (converted.ok && full && full !== masked) {
+      var fullReadButton = addButton("完整读取", function () {
+        if (!item._fullReadArmed) {
+          item._fullReadArmed = true;
+          fullReadButton.textContent = "确认完整读取";
+          setConfirmStatus("完整内容可能包含长号码。请先确认周围没有其他人，再点一次「确认完整读取」。");
+          return;
+        }
+        item._fullReadArmed = false;
+        fullReadButton.textContent = "完整读取";
+        setConfirmStatus("正在完整读取，请注意周围环境隐私。");
+        Minglu.speak("完整回答是：" + full);
+      }, true);
+    }
+
+    addButton("填进去", function () { acceptReply(item); });
+    addButton("这不是我要的", function () { rejectReply(item); }, true);
+    addButton("先不填", function () { postponeReply(item); }, true);
+    addButton("回到这一项自己填", function () { startSelfFill(item); }, true);
+
+    card.appendChild(actions);
+    body.appendChild(card);
+  }
+
+  function historyItems() {
+    return Object.keys(state.defer.pendingByKey).map(function (key) {
+      return state.defer.pendingByKey[key];
+    }).filter(function (item) {
+      return item && (item.state === "accepted" || item.state === "superseded");
+    }).sort(function (a, b) {
+      return (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0);
+    });
+  }
+
+  function renderDeferHistory() {
+    var box = $("#deferHistory");
+    var list = $("#deferHistoryList");
+    if (!box || !list) { return; }
+    var items = historyItems();
+    box.hidden = !items.length;
+    list.textContent = "";
+    items.forEach(function (item) {
+      var text = item.label + "：" +
+        (item.undone ? "已撤销填入" : (item.state === "accepted" ? "已填入" : "已自行填写")) +
+        "（来源：" + ((item.reply && item.reply.from) || "本人") + "）";
+      list.appendChild(confirmEl("li", "", text));
+    });
+  }
+
+  function decisionError(err, actionLabel) {
+    deferDecisionBusy = false;
+    if (err && err.status === 409) {
+      setConfirmStatus("联系人刚刚更新了回答，已重新读取，请再听一遍。", false);
+      refreshOwnerStatus().then(function () {
+        setConfirmStatus("联系人刚刚更新了回答，请再听一遍再决定。", false);
+      });
+      renderConfirmQueue();
+      return;
+    }
+    if (err && (err.status === 401 || err.status === 404 || err.status === 410)) {
+      var kind = err.status === 410
+        ? (err.code === "CARD_CLOSED" ? "closed" : "expired")
+        : "invalid";
+      markOwnerStatusUnavailable(kind,
+        kind === "closed" ? "求助卡已关闭，不能确认这一项。" :
+        kind === "expired" ? "求助卡已过期，不能确认这一项。" :
+        "求助链接已失效，不能确认这一项。");
+      return;
+    }
+    setConfirmStatus((err && err.status === 429)
+      ? "请求太频繁，请稍后再试。"
+      : "这一项还没有确认成功，请检查网络后重试。", true);
+    renderConfirmQueue();
+  }
+
+  function acceptReply(item) {
+    if (deferDecisionBusy) { return; }
+    var field = fieldForItem(item);
+    if (!field || !deferHelpSession || !DeferApi) {
+      setConfirmStatus("当前求助卡或字段不可用，不能填入。", true);
+      return;
+    }
+    if (!DeferCore || !item.reply) {
+      setConfirmStatus("这项回答不完整，不能填入。", true);
+      return;
+    }
+    var currentFp = DeferCore.fieldFingerprint(field);
+    if (item.fieldFingerprint && item.fieldFingerprint !== currentFp) {
+      setConfirmStatus("这一项的字段规则已经变化，不能直接填入。请自己填写或重新询问。", true);
+      return;
+    }
+    var converted = replyValueForField(field, item);
+    if (!converted.ok) {
+      setConfirmStatus("这项回答与当前选项对不上，不能填入。请让联系人重新回答或自己填写。", true);
+      return;
+    }
+    var validation = Minglu.validateField(field, converted.value);
+    if (validation) {
+      setConfirmStatus("这项回答没有通过原表校验：" + validation, true);
+      return;
+    }
+    var entry = helpSessionItems()[field.key];
+    if (!entry || !entry.itemId || !Number.isInteger(item.reply.rev)) {
+      setConfirmStatus("缺少可确认的卡片项，不能填入。", true);
+      return;
+    }
+
+    deferDecisionBusy = true;
+    renderConfirmQueue();
+    setConfirmStatus("正在记录你的确认…");
+    var oldValue = state.answers[field.key];
+    var oldState = item.state;
+    DeferApi.decide(deferHelpSession.ownerToken, entry.itemId, "accepted", item.reply.rev, {
+      timeoutMs: 10000
+    }).then(function (result) {
+      var applied = DeferCore.applyItemEvent(item, "ACCEPT", {
+        now: Date.now(),
+        replyRev: item.reply.rev
+      });
+      var nextItem = applied && applied.ok ? applied.item : item;
+      nextItem.state = "accepted";
+      nextItem.postponed = false;
+      nextItem.replyUpdated = false;
+      state.defer.pendingByKey[field.key] = nextItem;
+      state.answers[field.key] = converted.value;
+      state.defer.lastApplied = {
+        fieldKey: field.key,
+        fieldFingerprint: currentFp,
+        previousValue: oldValue === undefined ? "" : oldValue,
+        previousState: oldState,
+        replyRevision: item.reply.rev,
+        appliedValue: converted.value,
+        appliedAt: Date.now(),
+        itemId: entry.itemId
+      };
+      if (result && result.revision) { deferHelpSession.revision = result.revision; }
+      if (result) { deferServerCard = result; deferLastCardStatus = result.status; }
+      deferDecisionBusy = false;
+      persistDeferDraft();
+      updateDeferUI();
+      setConfirmStatus("已填入「" + field.label + "」。你可以撤销。");
+      setDeferPanelStatus("已填入「" + field.label + "」。你可以撤销上一次填入。");
+      Minglu.speak("已填入「" + field.label + "」。你可以撤销。");
+    }).catch(function (err) {
+      decisionError(err, "填入");
+    });
+  }
+
+  function rejectReply(item) {
+    if (deferDecisionBusy) { return; }
+    var field = fieldForItem(item);
+    if (!field || !deferHelpSession || !DeferApi || !item.reply) {
+      setConfirmStatus("当前求助卡不可用，不能记录拒绝。", true);
+      return;
+    }
+    var entry = helpSessionItems()[field.key];
+    if (!entry || !entry.itemId || !Number.isInteger(item.reply.rev)) {
+      setConfirmStatus("缺少可确认的卡片项，不能记录拒绝。", true);
+      return;
+    }
+
+    deferDecisionBusy = true;
+    renderConfirmQueue();
+    setConfirmStatus("正在记录你的选择…");
+    DeferApi.decide(deferHelpSession.ownerToken, entry.itemId, "rejected", item.reply.rev, {
+      timeoutMs: 10000
+    }).then(function (result) {
+      var applied = DeferCore.applyItemEvent(item, "REJECT", {
+        now: Date.now(),
+        replyRev: item.reply.rev
+      });
+      var nextItem = applied && applied.ok ? applied.item : item;
+      nextItem.state = "rejected";
+      nextItem.postponed = false;
+      nextItem.replyUpdated = false;
+      state.defer.pendingByKey[field.key] = nextItem;
+      if (result && result.revision) { deferHelpSession.revision = result.revision; }
+      if (result) { deferServerCard = result; deferLastCardStatus = result.status; }
+      deferDecisionBusy = false;
+      persistDeferDraft();
+      updateDeferUI();
+      setConfirmStatus("已记为不是你想要的，没有写入。可以让联系人重新回答、换联系人、自己填写，或问工作人员。");
+      setDeferPanelStatus("已记为不是你想要的，没有写入。原回答仍保留；可以重新打包、自己填写或问工作人员。");
+      Minglu.speak("已记为不是你想要的，没有写入。可以自己填写，或换联系人重新询问。");
+    }).catch(function (err) {
+      decisionError(err, "拒绝");
+    });
+  }
+
+  function postponeReply(item) {
+    if (!item) { return; }
+    item.postponed = true;
+    persistDeferDraft();
+    updateDeferUI();
+    setConfirmStatus("先不填，这条回答保留；最终必填项仍需本人处理。");
+    setDeferPanelStatus("先不填，这条回答保留；最终必填项仍需本人处理。");
+    Minglu.speak("先不填，这条回答保留。");
+  }
+
+  function startSelfFill(item) {
+    var field = fieldForItem(item);
+    if (!field) { return; }
+    selfFillReplyKey = field.key;
+    jumpToPendingItem(item);
+    setDeferStatus("请自己填写这一项；填写完成后会替代联系人建议，不会自动接受。");
+    Minglu.speak("请自己填写「" + field.label + "」。");
+  }
+
+  function undoLastApplied() {
+    var last = state.defer.lastApplied;
+    if (!last || !last.fieldKey) {
+      setDeferPanelStatus("没有可以撤销的填入记录。");
+      return;
+    }
+    var field = fieldByKey(last.fieldKey);
+    if (!field) {
+      setDeferPanelStatus("找不到上次填入的字段，不能撤销。");
+      return;
+    }
+    var previous = last.previousValue;
+    if (previous === undefined || previous === null || previous === "") {
+      delete state.answers[field.key];
+    } else {
+      state.answers[field.key] = previous;
+    }
+    var item = state.defer.pendingByKey[field.key] || null;
+    if (item) {
+      item.state = "superseded";
+      item.postponed = false;
+      item.undone = true;
+      item.updatedAt = Date.now();
+    }
+    state.defer.lastApplied = null;
+    persistDeferDraft();
+    updateDeferUI();
+    setDeferPanelStatus("已撤销上一次填入，恢复了原来的填写内容；求助卡里的确认记录仍保留。");
+    Minglu.speak("已撤销上一次填入，恢复了原来的填写内容。");
+  }
+
   function renderDeferPanel() {
     var panel = $("#deferPanel");
     var list = $("#deferList");
@@ -2307,6 +2744,7 @@ var deferPageUnloading = false;
     var ask = $("#deferAskAll");
     var keep = $("#deferKeepBlank");
     var repack = $("#deferRepack");
+    var undo = $("#deferUndo");
     if (!panel || !list) { return; }
 
     var items = pendingItems();
@@ -2318,13 +2756,19 @@ var deferPageUnloading = false;
         ? "这张求助卡已结束，填写进度还在本机，可以重新打包。"
         : "没有待问项，可以开始核对。";
     }
-    if (actions) { actions.hidden = items.length === 0 && !deferTerminalStatus; }
+    if (actions) {
+      actions.hidden = items.length === 0 && !deferTerminalStatus && !state.defer.lastApplied;
+    }
     if (ask) {
       ask.hidden = unsent.length === 0;
       ask.disabled = unsent.length === 0;
       updateAskLabel();
     }
-    if (repack) { repack.hidden = !deferTerminalStatus; }
+    if (repack) {
+      var hasRejected = items.some(function (item) { return item.state === "rejected"; });
+      repack.hidden = !deferTerminalStatus && !hasRejected;
+    }
+    if (undo) { undo.hidden = !state.defer.lastApplied; }
     if (keep) {
       var allDeferredOptional = items.length > 0 && items.every(function (item) {
         return !item.required && item.state === "deferred";
@@ -2344,6 +2788,9 @@ var deferPageUnloading = false;
       var requirement = (field && (field.help || field.hint)) || item.help || item.hint || "";
       if (requirement.length > 80) { requirement = requirement.slice(0, 78) + "…"; }
       var itemId = Minglu.escapeHtml(item.id || ("item-" + index));
+      var isAwaitingConfirm = item.state === "replied" || item.state === "confirming";
+      var rejectedReply = item.state === "rejected" && item.reply && field
+        ? replyDisplayFor(field, item, true) : "";
       return '<li class="defer-item">' +
         '<div class="defer-item-head">' +
           '<span class="defer-item-no">' + (index + 1) + ".</span>" +
@@ -2353,15 +2800,24 @@ var deferPageUnloading = false;
         "</div>" +
         '<p class="defer-item-requirement"><span>原表要求：</span>' +
           Minglu.escapeHtml(requirement || "原表没有更多说明") + "</p>" +
+        (rejectedReply ? '<p class="defer-item-reply"><span>原回答（' +
+          Minglu.escapeHtml(item.reply.from || "联系人") + "）：</span>" +
+          Minglu.escapeHtml(rejectedReply) + "</p>" : "") +
         (hasDraft ? '<p class="defer-item-draft"><span>未确认草稿：</span>' +
           Minglu.escapeHtml(draftSummary(item)) + "</p>" : "") +
         '<div class="defer-item-actions">' +
+          (isAwaitingConfirm ? '<button type="button" class="btn" data-defer-act="confirm" data-defer-id="' + itemId + '">去确认</button>' : "") +
           '<button type="button" class="btn secondary" data-defer-act="fill" data-defer-id="' + itemId + '">回去自己填</button>' +
           (!item.required && item.state === "deferred" ? '<button type="button" class="btn secondary" data-defer-act="blank" data-defer-id="' + itemId + '">保持空白</button>' : "") +
           '<button type="button" class="btn ghost" data-defer-act="cancel" data-defer-id="' + itemId + '">取消待问</button>' +
+          (item.state === "rejected" ? '<button type="button" class="btn secondary" data-defer-act="reask" data-defer-id="' + itemId + '">让联系人重新回答</button>' +
+            '<button type="button" class="btn ghost" data-defer-act="ask-staff" data-defer-id="' + itemId + '">问工作人员</button>' : "") +
         "</div>" +
       "</li>";
     }).join("");
+
+    renderDeferHistory();
+    renderConfirmQueue();
 
     if (!items.length) {
       var preview = $("#deferPreview");
@@ -2387,9 +2843,12 @@ var deferPageUnloading = false;
     var chip = $("#deferChip");
     if (!chip) { return; }
     var n = deferredItems().length;
-    chip.hidden = n === 0;
-    chip.textContent = "待问 " + n + " 项";
-    chip.setAttribute("aria-label", "待问 " + n + " 项，点击查看待问处理区");
+    var hasRecord = !!(state.defer.lastApplied || historyItems().length);
+    chip.hidden = n === 0 && !hasRecord;
+    chip.textContent = n ? ("待问 " + n + " 项") : "求助记录";
+    chip.setAttribute("aria-label", n
+      ? ("待问 " + n + " 项，点击查看待问处理区")
+      : "查看已处理的求助记录和撤销入口");
   }
 
   function updateDeferUI() {
@@ -2471,6 +2930,7 @@ var deferPageUnloading = false;
     deferStatusNotice = "";
     deferLastRevision = null;
     deferLastReplyIds = {};
+    selfFillReplyKey = "";
     state.defer.lastApplied = null;
     state.defer.restored = false;
 
@@ -2713,7 +3173,24 @@ var deferPageUnloading = false;
       var item = pendingById(btn.getAttribute("data-defer-id"));
       if (!item) { return; }
       var action = btn.getAttribute("data-defer-act");
-      if (action === "fill") { jumpToPendingItem(item); }
+      if (action === "confirm") {
+        item.postponed = false;
+        renderDeferPanel();
+        setConfirmStatus("请听这一项回答，再决定填不填。");
+        var confirmTitle = $("#deferConfirmTitle");
+        if (confirmTitle) { try { confirmTitle.focus(); } catch (e) { } }
+      } else if (action === "fill") {
+        if (item.state === "replied" || item.state === "confirming" || item.state === "rejected") {
+          selfFillReplyKey = item.fieldKey;
+        }
+        jumpToPendingItem(item);
+      } else if (action === "reask") {
+        setDeferPanelStatus("要让联系人重新回答，请点「重新打包求助卡」生成新的求助卡；原有回答和拒绝记录不会被删除，也不会发送拒绝原因。");
+        setDeferStatus("已保留原回答。重新打包时可再次询问这一项。");
+      } else if (action === "ask-staff") {
+        setDeferPanelStatus("请把这一项告诉工作人员；明路不会代你联系或发送。");
+        setDeferStatus("请向工作人员询问这一项。");
+      }
       else if (action === "blank") { keepBlankItem(item); }
       else { cancelPendingItem(item); }
     });
@@ -2773,6 +3250,10 @@ var deferPageUnloading = false;
   var deferRepackBtn = $("#deferRepack");
   if (deferRepackBtn) {
     deferRepackBtn.addEventListener("click", repackHelpCard);
+  }
+  var deferUndoBtn = $("#deferUndo");
+  if (deferUndoBtn) {
+    deferUndoBtn.addEventListener("click", undoLastApplied);
   }
 
   var deferKeepBlankBtn = $("#deferKeepBlank");
@@ -2836,6 +3317,8 @@ var deferPageUnloading = false;
     var v = readAnswer();
     var item = pendingItem(f.key);
     var isDeferred = !!(item && item.state === "deferred");
+    var isReplySelfFill = !!(item && selfFillReplyKey === f.key &&
+      (item.state === "replied" || item.state === "confirming" || item.state === "rejected"));
     var filled = DeferCore ? DeferCore.isFilled(f, v) : String(v == null ? "" : v).trim() !== "";
     var untouchedDraft = isDeferred && filled && item.draftValue != null &&
       !item._edited && sameAnswer(v, item.draftValue);
@@ -2874,6 +3357,17 @@ var deferPageUnloading = false;
       // 本人后来填了有效值：标记已自行完成，并从待问清单移除
       removed = markSelfFilled(f);
       updateDeferUI();
+    } else if (isReplySelfFill && DeferCore) {
+      var manual = DeferCore.applyItemEvent(item, "MANUAL_FILL", {
+        now: Date.now(),
+        value: v
+      });
+      if (manual && manual.ok) {
+        state.defer.pendingByKey[f.key] = manual.item;
+      }
+      selfFillReplyKey = "";
+      updateDeferUI();
+      removed = true;
     }
 
     $("#fieldAlert").innerHTML = removed

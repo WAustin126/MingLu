@@ -103,6 +103,8 @@ test("草稿：保存后能原样恢复，键名按 formFingerprint 隔离", () 
       fieldKey: "name",
       fieldFingerprint: item.fieldFingerprint,
       previousValue: "",
+      previousState: "replied",
+      replyRevision: 3,
       appliedValue: "张三",
       appliedAt: NOW
     }
@@ -122,6 +124,8 @@ test("草稿：保存后能原样恢复，键名按 formFingerprint 隔离", () 
   assert.equal(saved.helpSession.revision, 7);
   assert.deepEqual(saved.helpSession.items[item.id], { cardItemId: "help-1" });
   assert.equal(saved.lastApplied.appliedValue, "张三");
+  assert.equal(saved.lastApplied.previousState, "replied");
+  assert.equal(saved.lastApplied.replyRevision, 3);
 
   const key = Store.DRAFT_PREFIX + fp;
   assert.equal(storage._map.has(key), true);

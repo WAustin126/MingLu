@@ -317,6 +317,8 @@
       draftValue: null,
       reply: cleanReply(raw.reply),
       replyUpdated: !!raw.replyUpdated,
+      postponed: !!raw.postponed,
+      undone: !!raw.undone,
       createdAt: numOrNull(raw.createdAt) || 0,
       updatedAt: numOrNull(raw.updatedAt) || 0,
       timestamps: cleanTimestamps(raw.timestamps),
@@ -405,7 +407,9 @@
       fieldKey: fieldKey,
       fieldFingerprint: cleanString(raw.fieldFingerprint, 32),
       appliedAt: numOrNull(raw.appliedAt) || 0,
-      itemId: itemId
+      itemId: itemId,
+      previousState: cleanString(raw.previousState, 20),
+      replyRevision: intInRange(raw.replyRevision, 0, 999999, 0)
     };
     var previous = cleanValue(raw.previousValue);
     if (previous !== undefined) { out.previousValue = previous; }
