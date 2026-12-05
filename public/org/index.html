@@ -76,8 +76,22 @@
     <!-- ================= 收件箱 ================= -->
     <section class="view" data-view="inbox" hidden aria-labelledby="title-inbox">
       <h1 class="view-title" id="title-inbox" tabindex="-1">收件箱</h1>
-      <p class="view-desc">填表用户提交上来的表单会进入这里办理。当前待办 <span id="inboxCountText">3</span> 条（演示数据）。</p>
-      <div class="empty-state">内容待补充。</div>
+      <p class="view-desc">个人端提交上来的办件会进入这里。当前待办 <span id="inboxCountText">0</span> 条。</p>
+
+      <div class="inbox-tabs" role="group" aria-label="按状态筛选">
+        <button type="button" class="inbox-tab active" data-filter="all" aria-pressed="true">全部办件</button>
+        <button type="button" class="inbox-tab" data-filter="new" aria-pressed="false">新提交</button>
+        <button type="button" class="inbox-tab" data-filter="processing" aria-pressed="false">办理中</button>
+        <button type="button" class="inbox-tab" data-filter="done" aria-pressed="false">已办结</button>
+      </div>
+
+      <div class="inbox-list" id="inboxList"></div>
+      <p class="view-note" id="inboxEmpty" hidden>这个分类下还没有办件。</p>
+
+      <div id="inboxDetail" hidden>
+        <button type="button" class="btn ghost" id="inboxBack">← 返回列表</button>
+        <div class="inbox-detail" id="inboxDetailBody"></div>
+      </div>
     </section>
 
     <!-- ================= 表格发布（原有流程整体搬入） ================= -->
@@ -215,6 +229,19 @@
       <div id="recheckDetail"></div>
 
       <div id="deliverGate" class="gate"></div>
+
+      <!-- ================= 发布前预听：模拟视障用户会听到什么 ================= -->
+      <div class="card sim-card" aria-labelledby="simTitle">
+        <div class="sim-head">
+          <h2 class="sim-h2" id="simTitle">发布前预听：模拟视障用户会听到什么</h2>
+          <button type="button" class="btn secondary" id="simStart">开始预听</button>
+        </div>
+        <p class="sim-desc">按焦点顺序把这张表念一遍：控件类型、标签、必填与否、说明和选项。听到哪里别扭，视障用户大概率也会在那里卡住。</p>
+        <p class="sim-note" id="simNote">用系统朗读模拟常见读屏播报顺序，不等于真机读屏测试；正式上线前建议再用 VoiceOver / TalkBack 复核一次。</p>
+        <p class="sim-status" id="simStatus" role="status"></p>
+        <ol class="sim-list" id="simList" hidden></ol>
+        <p class="sim-foot"><a href="../user/index.html">去个人端实际填一遍 →</a></p>
+      </div>
 
       <div class="card" id="deliverBox">
         <h2 class="u-1">修好的表单和报告（每件都能复查）</h2>
@@ -1486,12 +1513,150 @@
 
   $("#backTo3").addEventListener("click", function () { goStep(3); });
 
+  /* ---------- 发布前预听：模拟视障用户会听到什么（2026-12） ---------- */
+  var SIM_TYPE = {
+    text: "编辑框", textarea: "多行编辑框", email: "邮箱编辑框", number: "数字编辑框",
+    tel: "电话编辑框", date: "日期编辑框", radio: "单选组", checkbox: "多选组", select: "下拉框"
+  };
+  var SIM_STAFF_RE = /盖章|签章|公章|签字|签名|审核|审批|审查|核查|经办人|承办人|复核人|评估机构|评估人|意见$/;
+  var sim = { items: [], i: 0, running: false, token: 0, timer: null };
+
+  function simSpeak(text, cb) {
+    var my = sim.token;
+    var done = false;
+    function fin() {
+      if (done) { return; }
+      done = true;
+      if (sim.timer) { clearTimeout(sim.timer); sim.timer = null; }
+      if (my === sim.token) { cb(); }
+    }
+    if (!window.speechSynthesis || typeof SpeechSynthesisUtterance !== "function") { fin(); return; }
+    try { speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = "zh-CN";
+    u.rate = 1.0;
+    u.onend = fin;
+    u.onerror = fin;
+    speechSynthesis.speak(u);
+    /* 有些环境 onend 不来，按文字长度兜底推进，避免卡住 */
+    sim.timer = setTimeout(fin, Math.min(45000, 2500 + text.length * 260));
+  }
+
+  function simStop(msg) {
+    sim.running = false;
+    sim.token++;
+    if (sim.timer) { clearTimeout(sim.timer); sim.timer = null; }
+    try { if (window.speechSynthesis) { speechSynthesis.cancel(); } } catch (e) { /* ignore */ }
+    var btn = $("#simStart");
+    if (btn) { btn.textContent = "开始预听"; }
+    if (msg) { $("#simStatus").textContent = msg; }
+  }
+
+  function buildSimItems(schema) {
+    var items = [];
+    var skipped = 0;
+    (schema.fields || []).forEach(function (f) {
+      var label = String(f.label || "").trim();
+      if (SIM_STAFF_RE.test(label)) { skipped++; return; }
+      var typeText = SIM_TYPE[f.type] || "输入框";
+      var text = "第 " + (items.length + 1) + " 项，" + typeText + "，" +
+        (label || "没有标签，读屏读不出这一项") + "，" + (f.required ? "必填" : "选填") + "。";
+      if (f.help) {
+        text += f.help;
+        if (!/[。！？；]$/.test(String(f.help).trim())) { text += "。"; }
+      }
+      if ((f.type === "radio" || f.type === "checkbox") && f.options && f.options.length) {
+        text += "共 " + f.options.length + " 个选项：" +
+          f.options.map(function (o) { return o.label; }).join("，") + "。";
+      }
+      items.push({ text: text });
+    });
+    items.push({ text: "最后是提交按钮。填完后由填表人自己决定要不要提交。" });
+    return { items: items, skipped: skipped };
+  }
+
+  function renderSimList(items) {
+    var list = $("#simList");
+    list.innerHTML = items.map(function (it, i) {
+      return "<li data-sim='" + i + "'>" + esc(it.text) + "</li>";
+    }).join("");
+    list.hidden = false;
+  }
+  function markSim(i) {
+    Array.prototype.forEach.call(document.querySelectorAll("#simList li"), function (li) {
+      var n = parseInt(li.getAttribute("data-sim"), 10);
+      li.classList.toggle("done", n < i);
+      li.classList.toggle("active", n === i);
+    });
+  }
+
+  function simNext() {
+    if (!sim.running) { return; }
+    if (sim.i >= sim.items.length) {
+      markSim(sim.items.length);
+      simStop();
+      $("#simStatus").textContent = "预听结束。以上是视障用户逐项填表时会听到的主要内容。";
+      return;
+    }
+    markSim(sim.i);
+    $("#simStatus").textContent = "正在播报第 " + (sim.i + 1) + " / " + sim.items.length + " 段…";
+    simSpeak(sim.items[sim.i].text, function () {
+      if (!sim.running) { return; }
+      sim.i++;
+      simNext();
+    });
+  }
+
+  function startSim() {
+    simStop();
+    var status = $("#simStatus");
+    var btn = $("#simStart");
+    status.textContent = "正在准备要念的内容…";
+    var getSchema;
+    if (state.schema && state.schema.fields && state.schema.fields.length) {
+      getSchema = Promise.resolve(state.schema);
+    } else if (isSample()) {
+      getSchema = Minglu.fetchJSON("../data/form.schema.json");
+    } else {
+      getSchema = Promise.resolve(null);
+    }
+    getSchema.then(function (schema) {
+      if (!schema || !schema.fields || !schema.fields.length) {
+        status.textContent = "还没有可预听的表单：请先在前面导入一张表，或点「使用示例表单」。";
+        return;
+      }
+      var built = buildSimItems(schema);
+      sim.items = built.items;
+      sim.i = 0;
+      sim.running = true;
+      sim.token++;
+      renderSimList(sim.items);
+      markSim(0);
+      if (btn) { btn.textContent = "停止预听"; }
+      var note = $("#simNote");
+      if (note) {
+        note.textContent = "共 " + sim.items.length + " 段" +
+          (built.skipped ? "；已跳过 " + built.skipped + " 项工作人员栏（盖章、签字等）" : "") +
+          "。用系统朗读模拟常见读屏播报顺序，不等于真机读屏测试。";
+      }
+      simNext();
+    }).catch(function () {
+      status.textContent = "读不到表单结构，暂时无法预听。";
+    });
+  }
+
+  $("#simStart").addEventListener("click", function () {
+    if (sim.running) { simStop("已停止预听。"); return; }
+    startSim();
+  });
+
   /* ---------- 工作台总览 ---------- */
   function benchSet(id, text) { var el = $(id); if (el) { el.textContent = text; } }
 
   /* ---------- 表单库管理：列表 / 查看预览 / 下架与重新发布 / 删除（2026-12） ---------- */
   var libById = {};
   var libPendingId = null;
+  var libSelected = {};
 
   function fmtTime(iso) {
     if (!iso) { return "—"; }
@@ -1534,6 +1699,8 @@
       var when = f.published ? fmtTime(f.updated_at) : "—";
       var tr = document.createElement("tr");
       tr.innerHTML =
+        "<td class='lib-check-col'><input type='checkbox' class='lib-check' data-libcheck='" +
+          esc(f.id) + "' aria-label='选择《" + esc(f.title) + "》'></td>" +
         "<td class='lib-name'>《" + esc(f.title) + "》</td>" +
         "<td>" + flds.length + " 项</td>" +
         "<td>" + req + " 项</td>" +
@@ -1546,7 +1713,9 @@
         "</div></td>";
       body.appendChild(tr);
     });
+    libSelected = {};
     setLibStats(forms);
+    updateBatchBar();
   }
   function refreshLibrary() {
     return MingluImport.getLibrary().then(function (lib) {
@@ -1933,7 +2102,7 @@
         title: tpl.title,
         description: "按模板新建的表单，字段可继续调整。",
         safety_notice: "演示环境，请勿填写真实个人信息",
-        privacy: "本页不向任何服务器发送数据；草稿只存在本机浏览器。"
+        privacy: "填写内容默认只在当前浏览器；提交后进入本机演示收件箱。"
       },
       fields: tpl.fields.map(function (f) { return JSON.parse(JSON.stringify(f)); }),
       crossChecks: []
@@ -1962,6 +2131,150 @@
   Array.prototype.forEach.call(document.querySelectorAll("[data-tpl]"), function (b) {
     b.addEventListener("click", function () { applyTemplate(b.getAttribute("data-tpl")); });
   });
+
+  /* ---------- 收件箱（2026-12 追加） ---------- */
+  var INBOX = { list: [], filter: "all", current: null };
+
+  var INBOX_LABEL = { "new": "新提交", processing: "办理中", done: "已办结" };
+
+  function inboxBadge(count) {
+    var b = document.getElementById("inboxBadge");
+    var txt = document.getElementById("inboxCountText");
+    if (txt) { txt.textContent = String(count); }
+    if (!b) { return; }
+    b.textContent = String(count);
+    b.hidden = (count === 0);
+  }
+
+  function fmtTimeInbox(iso) {
+    try {
+      var d = new Date(iso);
+      return d.toLocaleString("zh-CN", { hour12: false });
+    } catch (e) { return iso || ""; }
+  }
+
+  function renderInbox() {
+    var host = document.getElementById("inboxList");
+    if (!host) { return; }
+    var list = INBOX.list.filter(function (s) {
+      return INBOX.filter === "all" || s.status === INBOX.filter;
+    });
+    host.innerHTML = "";
+    var empty = document.getElementById("inboxEmpty");
+    if (empty) { empty.hidden = list.length > 0; }
+    list.forEach(function (s) {
+      var row = document.createElement("div");
+      row.className = "inbox-row";
+      row.setAttribute("data-id", s.id);
+      var act = s.status === "new" ? "受理办理" : (s.status === "processing" ? "继续办理" : "查看");
+      row.innerHTML =
+        '<div class="inbox-main"><span class="inbox-form">《' + esc(s.formTitle) + '》</span>' +
+        '<span class="inbox-code">' + esc(s.code) + "</span></div>" +
+        '<div class="inbox-meta"><span class="inbox-who">' + esc(s.nameMasked) + " · " + esc(s.phoneMasked) + "</span>" +
+        '<span class="inbox-time">' + esc(fmtTimeInbox(s.submittedAt)) + "</span></div>" +
+        '<span class="inbox-tag ' + s.status + '">' + INBOX_LABEL[s.status] + "</span>" +
+        '<button type="button" class="btn secondary inbox-act" data-open="' + esc(s.id) + '">' + act + "</button>";
+      host.appendChild(row);
+    });
+  }
+
+  function loadInbox() {
+    return fetch("../api/submissions", { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        INBOX.list = d.submissions || [];
+        var n = (d.counts && d.counts.new) || 0;
+        inboxBadge(n);
+        renderInbox();
+      })
+      .catch(function () {
+        var host = document.getElementById("inboxList");
+        if (host) { host.innerHTML = '<div class="alert alert-err">收件箱读取失败：请确认服务已启动。</div>'; }
+      });
+  }
+
+  function openInboxDetail(id) {
+    fetch("../api/submissions?id=" + encodeURIComponent(id), { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d.submission) { return; }
+        INBOX.current = d.submission;
+        var s = d.submission;
+        var rows = (s.fields || []).map(function (f) {
+          var v = s.values ? s.values[f.key] : "";
+          if (Array.isArray(v)) { v = v.join("、"); }
+          v = (v === undefined || v === null || String(v).trim() === "") ? "（未填写）" : String(v);
+          return "<tr><th scope='row'>" + esc(f.label) + "</th><td>" + esc(v) + "</td></tr>";
+        }).join("");
+        var body = document.getElementById("inboxDetailBody");
+        body.innerHTML =
+          '<div class="inbox-detail-head"><span class="inbox-code">' + esc(s.code) + "</span>" +
+          '<span class="inbox-tag ' + s.status + '">' + INBOX_LABEL[s.status] + "</span></div>" +
+          '<p class="view-note">《' + esc(s.formTitle) + "》 · 提交人 " + esc(s.nameMasked) + " · " + esc(s.phoneMasked) +
+          " · " + esc(fmtTimeInbox(s.submittedAt)) + "</p>" +
+          '<table class="data-table inbox-values"><tbody>' + rows + "</tbody></table>" +
+          '<div class="btn-row">' +
+          '<button type="button" class="btn secondary" data-set="processing">改为办理中</button>' +
+          '<button type="button" class="btn" data-set="done">改为已办结</button>' +
+          "</div>" +
+          '<p class="view-note" id="inboxSaveNote"></p>';
+        var detail = document.getElementById("inboxDetail");
+        var listBox = document.getElementById("inboxList");
+        if (detail) { detail.hidden = false; }
+        if (listBox) { listBox.hidden = true; }
+        Array.prototype.forEach.call(body.querySelectorAll("[data-set]"), function (b2) {
+          b2.addEventListener("click", function () {
+            setInboxStatus(s.id, b2.getAttribute("data-set"));
+          });
+        });
+        var h = document.getElementById("title-inbox");
+        if (h) { try { h.focus(); } catch (e) {} }
+      });
+  }
+
+  function setInboxStatus(id, status) {
+    var note = document.getElementById("inboxSaveNote");
+    if (note) { note.textContent = "正在保存…"; }
+    fetch("../api/submissions/status", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: id, status: status })
+    }).then(function (r) { return r.json(); }).then(function (d) {
+      if (!d.ok) { if (note) { note.textContent = d.error || "保存失败。"; } return; }
+      if (note) { note.textContent = "已改为「" + INBOX_LABEL[status] + "」，个人端「我的办件」会同步显示。"; }
+      return loadInbox().then(function () { openInboxDetail(id); });
+    }).catch(function () { if (note) { note.textContent = "连不上服务，未保存。"; } });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll(".inbox-tab"), function (b) {
+    b.addEventListener("click", function () {
+      INBOX.filter = b.getAttribute("data-filter");
+      Array.prototype.forEach.call(document.querySelectorAll(".inbox-tab"), function (x) {
+        var on = x === b;
+        x.classList.toggle("active", on);
+        x.setAttribute("aria-pressed", String(on));
+      });
+      renderInbox();
+    });
+  });
+
+  var inboxListEl = document.getElementById("inboxList");
+  if (inboxListEl) {
+    inboxListEl.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-open]");
+      if (b) { openInboxDetail(b.getAttribute("data-open")); }
+    });
+  }
+  var inboxBackBtn = document.getElementById("inboxBack");
+  if (inboxBackBtn) {
+    inboxBackBtn.addEventListener("click", function () {
+      var detail = document.getElementById("inboxDetail");
+      var listBox = document.getElementById("inboxList");
+      if (detail) { detail.hidden = true; }
+      if (listBox) { listBox.hidden = false; }
+      loadInbox();
+    });
+  }
 
   /* ---------- 工作台总览：三卡 + 表单库预览（2026-12 追加） ---------- */
   function renderOverview() {
@@ -2188,6 +2501,7 @@
     });
     if (name === "overview") { goStep(0); renderBench(); renderOverview(); }
     if (name === "notice") { loadNotices(); }
+    if (name === "inbox") { loadInbox(); }
     if (name === "publish") {
       var shown = document.querySelector("#panel-1:not([hidden]), #panel-3:not([hidden]), #panel-4:not([hidden])");
       if (!shown) { goStep(1); }
@@ -2214,9 +2528,181 @@
     });
   }
 
+  /* ---------- 表单库：批量选择 / 批量检查并发布 / 批量下架（2026-12） ---------- */
+  function selectedIds() {
+    return Object.keys(libSelected).filter(function (id) { return libSelected[id]; });
+  }
+  function updateBatchBar() {
+    var ids = selectedIds();
+    var n = ids.length;
+    var pub = $("#libBatchPublish"), unpub = $("#libBatchUnpublish");
+    var clr = $("#libBatchClear"), cnt = $("#libBatchCount");
+    if (cnt) { cnt.textContent = "已选 " + n + " 张"; }
+    if (pub) { pub.disabled = n === 0; }
+    if (unpub) { unpub.disabled = n === 0; }
+    if (clr) { clr.disabled = n === 0; }
+    var all = document.getElementById("libCheckAll");
+    if (all) {
+      var total = document.querySelectorAll("#benchLibBody .lib-check").length;
+      all.checked = n > 0 && n === total;
+      all.indeterminate = n > 0 && n < total;
+    }
+  }
+  /* 发布前的结构预检：只查“读屏读不出来/填不了”的结构问题，不替代完整无障碍扫描 */
+  function precheckSchema(schema) {
+    var issues = [];
+    if (!schema || !schema.form || !String(schema.form.title || "").trim()) {
+      issues.push({ level: "error", text: "缺少表单名称" });
+    }
+    var flds = (schema && schema.fields) || [];
+    if (!flds.length) { issues.push({ level: "error", text: "没有字段" }); }
+    var seenKey = {}, seenLabel = {};
+    flds.forEach(function (f, i) {
+      var lab = String(f.label || "").trim();
+      if (!lab) {
+        issues.push({ level: "error", text: "第 " + (i + 1) + " 项没有标签" });
+      } else {
+        if (seenLabel[lab]) { issues.push({ level: "warn", text: "字段标签重复：" + lab }); }
+        seenLabel[lab] = 1;
+      }
+      var key = String(f.key || "");
+      if (key) {
+        if (seenKey[key]) { issues.push({ level: "warn", text: "字段标识重复：" + key }); }
+        seenKey[key] = 1;
+      }
+      if ((f.type === "radio" || f.type === "checkbox") && (!f.options || !f.options.length)) {
+        issues.push({ level: "error", text: "「" + (lab || "未命名字段") + "」没有选项" });
+      }
+    });
+    return issues;
+  }
+  function libBatchResultHtml(summary, rows) {
+    var box = $("#libBatchResult");
+    if (!box) { return; }
+    var html = '<div class="alert alert-info">' + esc(summary) + "</div>";
+    if (rows && rows.length) {
+      html += '<ul class="lib-result-list">';
+      rows.forEach(function (r) {
+        html += "<li class='lib-result-" + r.status + "'><b>《" + esc(r.title) + "》</b>" + esc(r.text) + "</li>";
+      });
+      html += "</ul>";
+    }
+    box.innerHTML = html;
+  }
+  function setBatchBusy(on) {
+    ["libBatchPublish", "libBatchUnpublish", "libBatchClear"].forEach(function (id) {
+      var b = document.getElementById(id);
+      if (b) { b.disabled = on || selectedIds().length === 0; }
+    });
+  }
+
+  var libCheckAll = $("#libCheckAll");
+  if (libCheckAll) {
+    libCheckAll.addEventListener("change", function () {
+      libSelected = {};
+      Array.prototype.forEach.call(document.querySelectorAll("#benchLibBody .lib-check"), function (cb) {
+        cb.checked = libCheckAll.checked;
+        libSelected[cb.getAttribute("data-libcheck")] = libCheckAll.checked;
+      });
+      updateBatchBar();
+    });
+  }
+  var libBodyEl2 = document.getElementById("benchLibBody");
+  if (libBodyEl2) {
+    libBodyEl2.addEventListener("change", function (ev) {
+      var cb = ev.target && ev.target.closest ? ev.target.closest("[data-libcheck]") : null;
+      if (!cb) { return; }
+      libSelected[cb.getAttribute("data-libcheck")] = cb.checked;
+      updateBatchBar();
+    });
+  }
+  var libBatchClear = $("#libBatchClear");
+  if (libBatchClear) {
+    libBatchClear.addEventListener("click", function () {
+      libSelected = {};
+      Array.prototype.forEach.call(document.querySelectorAll("#benchLibBody .lib-check"), function (cb) { cb.checked = false; });
+      updateBatchBar();
+    });
+  }
+
+  var libBatchPublish = $("#libBatchPublish");
+  if (libBatchPublish) {
+    libBatchPublish.addEventListener("click", function () {
+      var ids = selectedIds();
+      if (!ids.length) { return; }
+      var targets = ids.map(function (id) { return libById[id]; }).filter(Boolean);
+      var rows = [], toPublish = [];
+      var already = 0, failed = 0, warned = 0;
+      targets.forEach(function (f) {
+        if (f.published) {
+          already++;
+          rows.push({ title: f.title, status: "skip", text: "已是发布状态，跳过。" });
+          return;
+        }
+        var issues = precheckSchema(f.schema);
+        var errors = issues.filter(function (x) { return x.level === "error"; });
+        var warns = issues.filter(function (x) { return x.level === "warn"; });
+        if (errors.length) {
+          failed++;
+          rows.push({ title: f.title, status: "fail", text: "未发布：" +
+            errors.map(function (x) { return x.text; }).join("；") + "。" });
+          return;
+        }
+        toPublish.push(f.id);
+        if (warns.length) { warned++; }
+        rows.push({ title: f.title, status: "ok", text: warns.length
+          ? "已发布，但有结构提醒：" + warns.map(function (x) { return x.text; }).join("；") + "。"
+          : "已发布。" });
+      });
+      if (!toPublish.length) {
+        libBatchResultHtml("已选 " + targets.length + " 张：没有需要发布的新表（已发布 " + already +
+          " 张，未通过 " + failed + " 张）。", rows);
+        return;
+      }
+      setBatchBusy(true);
+      MingluImport.libraryBatch(toPublish, true).then(function (r) {
+        libBatchResultHtml("已选 " + targets.length + " 张：发布成功 " + (r.updated || 0) +
+          " 张，跳过 " + already + " 张（已发布），未通过 " + failed + " 张" +
+          (warned ? "，另有 " + warned + " 张带结构提醒" : "") + "。", rows);
+        refreshLibrary();
+        updateBatchBar();
+      }).catch(function () {
+        libBatchResultHtml("批量发布失败：服务端没有响应。选中的表没有被改动，可以稍后重试。", rows);
+      }).then(function () { setBatchBusy(false); });
+    });
+  }
+
+  var libBatchUnpublish = $("#libBatchUnpublish");
+  if (libBatchUnpublish) {
+    libBatchUnpublish.addEventListener("click", function () {
+      var ids = selectedIds();
+      if (!ids.length) { return; }
+      var targets = ids.map(function (id) { return libById[id]; }).filter(Boolean);
+      var pubIds = targets.filter(function (f) { return f.published; }).map(function (f) { return f.id; });
+      var rows = targets.map(function (f) {
+        return { title: f.title, status: f.published ? "ok" : "skip",
+          text: f.published ? "已下架，个人端选不到。" : "本来就未发布，跳过。" };
+      });
+      if (!pubIds.length) {
+        libBatchResultHtml("已选 " + targets.length + " 张：没有需要下架的表。", rows);
+        return;
+      }
+      setBatchBusy(true);
+      MingluImport.libraryBatch(pubIds, false).then(function (r) {
+        libBatchResultHtml("已选 " + targets.length + " 张：下架成功 " + (r.updated || 0) +
+          " 张，跳过 " + (targets.length - pubIds.length) + " 张（本来就未发布）。", rows);
+        refreshLibrary();
+        updateBatchBar();
+      }).catch(function () {
+        libBatchResultHtml("批量下架失败：服务端没有响应。选中的表没有被改动，可以稍后重试。", rows);
+      }).then(function () { setBatchBusy(false); });
+    });
+  }
+
   /* ---------- 启动 ---------- */
   showView("overview");
   refreshGates();
+  loadInbox();
 })();
 </script>
 </body>
