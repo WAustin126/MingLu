@@ -1519,3 +1519,14 @@ dialog.import-dlg h2 { font-size: 1.3rem; margin-bottom: 8px; }
 .defer-close-title { margin: 0 0 6px; font-weight: 800; color: var(--warn-ink); }
 .defer-close-summary { margin: 0 0 10px; color: var(--ink); font-size: .92rem; line-height: 1.7; }
 .defer-close-actions { display: flex; flex-wrap: wrap; gap: 9px; }
+.defer-recovery-notice {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--warn-line);
+  border-radius: 10px;
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+  font-size: .9rem;
+  font-weight: 700;
+  line-height: 1.7;
+}

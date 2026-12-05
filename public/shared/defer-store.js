@@ -539,6 +539,33 @@
     return removeRaw(draftKey(fp));
   }
 
+  function hasAnyDraft() {
+    var s = getStorage();
+    if (!s) { return false; }
+    try {
+      for (var i = 0; i < s.length; i++) {
+        var key = s.key(i);
+        if (key && key.indexOf(DRAFT_PREFIX) === 0) { return true; }
+      }
+    } catch (e) { /* ignore */ }
+    return false;
+  }
+
+  function clearAllDrafts() {
+    var s = getStorage();
+    if (!s) { return 0; }
+    var keys = [];
+    try {
+      for (var i = 0; i < s.length; i++) {
+        var key = s.key(i);
+        if (key && key.indexOf(DRAFT_PREFIX) === 0) { keys.push(key); }
+      }
+    } catch (e) { return 0; }
+    var removed = 0;
+    keys.forEach(function (key) { if (removeRaw(key)) { removed += 1; } });
+    return removed;
+  }
+
   function clearExpiredDrafts(now) {
     var s = getStorage();
     if (!s) { return 0; }
@@ -783,6 +810,8 @@
     loadDraft: loadDraft,
     saveDraft: saveDraft,
     removeDraft: removeDraft,
+    hasAnyDraft: hasAnyDraft,
+    clearAllDrafts: clearAllDrafts,
     clearExpiredDrafts: clearExpiredDrafts,
     clearHelpSession: clearHelpSession,
 

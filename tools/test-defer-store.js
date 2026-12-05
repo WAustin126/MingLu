@@ -518,6 +518,16 @@ test("撤销数据：lastApplied.previousValue 保真空字符串、0 和数组"
   });
 });
 
+test("退出清理：hasAnyDraft 与 clearAllDrafts", () => {
+  installStorage();
+  const fp = Defer.formFingerprint(makeSchema("表", [field()]));
+  assert.equal(Store.hasAnyDraft(), false);
+  Store.saveDraft(fp, { answers: { name: "张三" } }, { now: NOW });
+  assert.equal(Store.hasAnyDraft(), true);
+  assert.equal(Store.clearAllDrafts(), 1);
+  assert.equal(Store.hasAnyDraft(), false);
+});
+
 test("待问项：保留必要状态，丢弃非法状态与未知字段", () => {
   installStorage();
   const schema = makeSchema("表", [field()]);
