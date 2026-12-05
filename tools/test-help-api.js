@@ -401,6 +401,10 @@ test("求助卡页面：可直接打开、禁止索引、无第三方引用", as
   const r = await fetch(BASE + "/help/?t=demo-token");
   assert.equal(r.status, 200);
   assert.match(r.headers.get("content-type") || "", /text\/html/);
+  assert.equal(r.headers.get("cache-control"), "no-store");
+  assert.equal(r.headers.get("referrer-policy"), "no-referrer");
+  assert.equal(r.headers.get("x-content-type-options"), "nosniff");
+  assert.match(r.headers.get("content-security-policy") || "", /default-src 'self'/);
   const html = await r.text();
   assert.match(html, /<meta name="robots" content="noindex,nofollow">/);
   assert.match(html, /<meta name="referrer" content="no-referrer">/);

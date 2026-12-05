@@ -77,3 +77,18 @@ test("过期、卡片丢失和限流都有明确恢复入口", () => {
   assert.match(helpPage, /请求太频繁/);
   assert.match(helpPage, /重新检查/);
 });
+
+test("动态字段进入 HTML 属性时也经过转义", () => {
+  assert.match(userPage, /data-jump="' \+ Minglu\.escapeHtml\(p\.key\)/);
+  assert.match(userPage, /autocomplete="' \+ Minglu\.escapeHtml\(f\.autocomplete\)/);
+  assert.match(userPage, /inputmode="' \+ Minglu\.escapeHtml\(f\.inputmode\)/);
+});
+
+test("隐私文案明确范围、建议性质、敏感信息和 24 小时有效期", () => {
+  assert.match(userPage, /只发送这些待问项/);
+  assert.match(userPage, /不要在待问项里写密码/);
+  assert.match(userPage, /求助卡默认 24 小时内有效/);
+  assert.match(helpPage, /回答只是建议/);
+  assert.match(helpPage, /请不要上传或发送证件照片、密码、验证码/);
+  assert.match(helpPage, /求助卡默认 24 小时内有效/);
+});

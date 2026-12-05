@@ -299,7 +299,7 @@ async function handlePublish(req, res) {
   const target = path.join(PUBLIC_DIR, 'data', 'published.schema.json');
   fs.writeFileSync(target + '.tmp', JSON.stringify(payload, null, 2));
   fs.renameSync(target + '.tmp', target);
-  console.log('[publish] 已发布到服务器：' + String(schema.form.title || '') + '，' + schema.fields.length + ' 项');
+  console.log('[publish] 已发布：' + schema.fields.length + ' 项');
   return json(res, 200, { ok: true, fields: schema.fields.length, at: payload.at });
 }
 
@@ -383,7 +383,7 @@ async function handleLibrarySave(req, res) {
     fs.writeFileSync(target + '.tmp', JSON.stringify(payload, null, 2));
     fs.renameSync(target + '.tmp', target);
   } catch (e) { /* 同步失败不影响入库 */ }
-  console.log('[library] 已存入表单库并发布：' + title + '，' + schema.fields.length + ' 项');
+  console.log('[library] 已存入表单库并发布：' + schema.fields.length + ' 项');
   return json(res, 200, { ok: true, id: existing.id, fields: schema.fields.length, at: now });
 }
 
@@ -399,13 +399,13 @@ async function handleLibraryFlag(req, res, mode) {
   if (mode === 'remove') {
     var removed = forms.splice(idx, 1)[0];
     writeLibrary(forms);
-    console.log('[library] 已删除：' + removed.title);
+    console.log('[library] 已删除');
     return json(res, 200, { ok: true, removed: removed.title });
   }
   forms[idx].published = !!(read.value && read.value.published);
   forms[idx].updated_at = new Date().toISOString();
   writeLibrary(forms);
-  console.log('[library] ' + (forms[idx].published ? '已发布' : '已下架') + '：' + forms[idx].title);
+  console.log('[library] ' + (forms[idx].published ? '已发布' : '已下架'));
   return json(res, 200, { ok: true, id: id, published: forms[idx].published });
 }
 
@@ -492,7 +492,7 @@ async function handleAnnounce(req, res, pathname, method) {
       list.push(target);
     }
     writeAnnouncements(list);
-    console.log('[announce] ' + (id ? '重新发布' : '发布') + '公告：' + title);
+    console.log('[announce] ' + (id ? '重新发布' : '发布') + '公告');
     return json(res, 200, { ok: true, item: target });
   }
 
@@ -511,7 +511,7 @@ async function handleAnnounce(req, res, pathname, method) {
     hit.updated_at = new Date().toISOString();
     hit.withdrawn_at = hit.updated_at;
     writeAnnouncements(list2);
-    console.log('[announce] 已撤回：' + hit.title);
+    console.log('[announce] 已撤回');
     return json(res, 200, { ok: true, item: hit });
   }
 
@@ -942,7 +942,8 @@ function serveStatic(req, res, pathname) {
     const headers = Object.assign(baseHeaders(rel.startsWith('/data/')), {
       'Content-Type': type,
       'Content-Length': stat.size,
-      'Cache-Control': (ext === '.html' || ext === '.js' || ext === '.css') ? 'no-cache' : 'public, max-age=300'
+      'Cache-Control': ext === '.html' ? 'no-store' :
+        (ext === '.js' || ext === '.css') ? 'no-cache' : 'public, max-age=300'
     });
     res.writeHead(200, headers);
     if (req.method === 'HEAD') return res.end();
@@ -1077,8 +1078,8 @@ async function handleParseForm(req, res) {
   }
   clearTimeout(timer);
   if (!upstream.ok) {
-    const errBody = await upstream.text().catch(() => '');
-    console.error('[parse-form] upstream HTTP ' + upstream.status + ' body=' + errBody.slice(0, 300));
+    await upstream.text().catch(() => '');
+    console.error('[parse-form] upstream HTTP ' + upstream.status);
     if (upstream.status === 401 || upstream.status === 403) {
       return json(res, 502, { error: '模型服务拒绝凭据（上游 ' + upstream.status + '），AI 解析暂不可用。' });
     }
@@ -1388,8 +1389,8 @@ const server = http.createServer((req, res) => {
 
   if (pathname === '/api/asr') {
     if (req.method !== 'POST') { return json(res, 405, { error: '只接受 POST。' }); }
-    handleAsr(req, res).catch((e) => {
-      console.error('[asr] handler error', e && e.message);
+    handleAsr(req, res).catch(() => {
+      console.error('[asr] handler error');
       if (!res.headersSent) { json(res, 500, { error: '服务器出错了，请再试一次。' }); }
     });
     return;
@@ -1668,7 +1669,7 @@ function handleAuth(req, res, pathname, method) {
       if (!/^1\d{10}$/.test(phone)) return json(res, 400, { error: '手机号应为 11 位数字、以 1 开头。' });
       const code = String(Math.floor(100000 + Math.random() * 900000));
       smsCodes.set(phone, { code, expires: Date.now() + 5 * 60 * 1000 });
-      console.log('[sms] 演示验证码已生成 phone=' + phone.slice(0, 3) + '****' + phone.slice(-4));
+      console.log('[sms] 演示验证码已生成');
       return json(res, 200, { ok: true, demoCode: code, note: '演示环境直接回传验证码；正式环境须走短信通道，不回传。' });
     });
     return true;

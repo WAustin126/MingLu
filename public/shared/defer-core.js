@@ -272,8 +272,13 @@
     var type = toStr(f.type).toLowerCase();
     if (!TYPES[type]) { type = "text"; }
 
+    var rawKey = toStr(f.key).trim();
+    if (/^(?:__proto__|constructor|prototype)$/i.test(rawKey)) {
+      rawKey = "field_" + (i + 1);
+    }
+
     return {
-      key: toStr(f.key).trim() || ("field_" + (i + 1)),
+      key: rawKey || ("field_" + (i + 1)),
       label: toStr(f.label).trim() || ("第 " + (i + 1) + " 项"),
       type: type,
       required: !!f.required,
@@ -500,7 +505,7 @@
 
   function cleanText(value, max) {
     var s = toStr(value)
-      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, " ")
+      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/g, " ")
       .replace(/\s+/g, " ")
       .trim();
     return clipCodePoints(s, max);

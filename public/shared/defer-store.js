@@ -184,7 +184,7 @@
   function unsafeDataKey(key) {
     var n = toStr(key).toLowerCase().replace(/[^a-z0-9]/g, "");
     if (!n) { return true; }
-    if (n === "prototype" || n === "constructor") { return true; }
+    if (n === "proto" || n === "prototype" || n === "constructor") { return true; }
     if (n.indexOf("helpertoken") >= 0) { return true; }
     if (n.indexOf("ownertoken") >= 0) { return true; }
     if (n === "token") { return true; }
@@ -292,7 +292,7 @@
   function cleanPendingItem(raw, formFp) {
     if (!isPlainObject(raw)) { return null; }
     var fieldKey = cleanString(raw.fieldKey, 80);
-    if (!fieldKey) { return null; }
+    if (!fieldKey || unsafeDataKey(fieldKey)) { return null; }
     if (raw.formFingerprint && formFp && raw.formFingerprint !== formFp) { return null; }
 
     var state = cleanString(raw.state, 20);
@@ -402,7 +402,7 @@
     if (!isPlainObject(raw)) { return null; }
     var fieldKey = cleanString(raw.fieldKey, 80);
     var itemId = cleanString(raw.itemId, 80);
-    if (!fieldKey && !itemId) { return null; }
+    if ((!fieldKey && !itemId) || (fieldKey && unsafeDataKey(fieldKey))) { return null; }
     var out = {
       fieldKey: fieldKey,
       fieldFingerprint: cleanString(raw.fieldFingerprint, 32),

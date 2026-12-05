@@ -106,7 +106,7 @@
         <button type="button" class="btn" id="nextField">下一项</button>
       </div>
       <div class="defer-status" id="deferStatus" role="status" aria-live="polite"></div>
-      <p class="defer-help" id="deferHelp">不确定的项可以点「这项我先放着」，也可以按 Alt + D，或对着麦克风说「这项我先放着」。先放着只记在这台设备里；生成求助卡时只发送这些待问项，不发送其他填写内容。</p>
+      <p class="defer-help" id="deferHelp">不确定的项可以点「这项我先放着」，也可以按 Alt + D，或对着麦克风说「这项我先放着」。先放着只记在这台设备里；生成求助卡时只发送这些待问项，不发送其他填写内容；也不要在待问项里写密码、验证码或证件照片。</p>
       <p class="shortcut-note">键盘快捷键：Alt + N 下一项，Alt + P 上一项，Alt + A 让 AI 解释，Alt + R 朗读原表说明，Alt + D 这项我先放着。</p>
     </section>
 
@@ -117,7 +117,7 @@
 
 <section class="defer-panel" id="deferPanel" hidden aria-labelledby="deferPanelTitle">
         <h2 class="defer-panel-title" id="deferPanelTitle" tabindex="-1">待问处理区</h2>
-        <p class="defer-panel-desc">这些项你选择了「这项我先放着」。可以核对后生成一张求助卡，只发送这些待问项；也可以回去自己填写，或取消待问。</p>
+        <p class="defer-panel-desc">这些项你选择了「这项我先放着」。可以核对后生成一张求助卡，只发送这些待问项；求助卡默认 24 小时内有效。也可以回去自己填写，或取消待问。</p>
         <p class="defer-contact-line" id="deferContactLine">可信联系人：未设置</p>
 
         <div class="defer-stats" id="deferStats" aria-live="polite">
@@ -528,6 +528,11 @@
     state.staffFields = allFields.filter(isStaffOnly);
     state.fields = allFields.filter(function (f) { return !isStaffOnly(f); });
     if (!state.fields.length) { state.fields = allFields; state.staffFields = []; }
+    state.fields.forEach(function (f, i) {
+      if (!f.key || /^(?:__proto__|constructor|prototype)$/i.test(String(f.key).trim())) {
+        f.key = "field_" + (i + 1);
+      }
+    });
     state.answers = {};
     state.idx = 0;
     state.source = source;
@@ -771,15 +776,15 @@
       "</div>";
     }
     if (f.type === "text" || f.type === "email" || f.type === "number" || f.type === "tel" || f.type === "date") {
-      html += '<input type="' + f.type + '" id="answer" aria-labelledby="flabel"' +
+      html += '<input type="' + Minglu.escapeHtml(f.type) + '" id="answer" aria-labelledby="flabel"' +
         (f.placeholder ? ' placeholder="' + Minglu.escapeHtml(f.placeholder) + '"' : "") +
-        (f.type === "number" ? ' min="' + f.min + '" max="' + f.max + '" step="' + (f.step || 1) + '"' : "") +
-        (f.autocomplete ? ' autocomplete="' + f.autocomplete + '"' : "") +
-        (f.inputmode ? ' inputmode="' + f.inputmode + '"' : "") +
+        (f.type === "number" ? ' min="' + Minglu.escapeHtml(f.min) + '" max="' + Minglu.escapeHtml(f.max) + '" step="' + Minglu.escapeHtml(f.step || 1) + '"' : "") +
+        (f.autocomplete ? ' autocomplete="' + Minglu.escapeHtml(f.autocomplete) + '"' : "") +
+        (f.inputmode ? ' inputmode="' + Minglu.escapeHtml(f.inputmode) + '"' : "") +
         ' value="' + Minglu.escapeHtml(val != null ? val :
           ((pending && pending.state === "deferred") ? "" : (f["default"] != null ? f["default"] : ""))) + '">';
     } else if (f.type === "textarea") {
-      html += '<textarea id="answer" rows="' + (f.rows || 3) + '" aria-labelledby="flabel"' +
+      html += '<textarea id="answer" rows="' + Minglu.escapeHtml(f.rows || 3) + '" aria-labelledby="flabel"' +
         (f.placeholder ? ' placeholder="' + Minglu.escapeHtml(f.placeholder) + '"' : "") + ">" +
         Minglu.escapeHtml(val || "") + "</textarea>";
     } else if (f.type === "radio") {
@@ -1049,8 +1054,8 @@
     MingluAI.voiceFill(f, text).then(function (r) {
       if (note) { note.textContent = ""; }
       showVoiceCard(f, r);
-    }).catch(function (err) {
-      if (window.console && err && err.message) { console.warn("[明路] 语音规整失败：", err.message); }
+    }).catch(function () {
+      if (window.console) { console.warn("[明路] 语音规整失败"); }
       if (note) { note.textContent = "AI 整理失败，可以打字填，或再点一下说一次。"; }
       speakNow("整理失败了。可以打字填，或者再说一次。");
     });
@@ -1163,9 +1168,9 @@
       box.innerHTML = '<span class="who">AI 解释（' + Minglu.escapeHtml(r.model || "百炼") + "）</span>" +
         Minglu.escapeHtml(r.answer);
       Minglu.speak(r.answer);
-    }).catch(function (err) {
-      // 用户端只说人话；技术原因留在控制台，不打扰用户
-      if (window.console && err && err.message) { console.warn("[明路] AI 讲解失败：", err.message); }
+    }).catch(function () {
+      // 用户端只说人话；技术原因不打印到控制台
+      if (window.console) { console.warn("[明路] AI 讲解失败"); }
       box.innerHTML = '<span class="who">已改用原表说明</span>' +
         "AI 这会儿用不了，我直接按原表的说明念给你听。<br><br>" +
         Minglu.escapeHtml(localHintSpeech(f));
@@ -3761,7 +3766,7 @@ function broadcastDraftUpdated() {
       html = '<div class="alert alert-err" role="alert">发现 ' + problems.length +
         " 处需要修改，点任意一条可以直接跳回去改：</div><ul class='check-list'>";
       problems.forEach(function (p) {
-        html += '<li><a href="#" data-jump="' + p.key + '">' + Minglu.escapeHtml(p.label) +
+        html += '<li><a href="#" data-jump="' + Minglu.escapeHtml(p.key) + '">' + Minglu.escapeHtml(p.label) +
           "：" + Minglu.escapeHtml(p.message) + "</a></li>";
       });
       html += "</ul>";
@@ -3949,8 +3954,8 @@ function broadcastDraftUpdated() {
             var schema = MingluImport.fromAiResult(r.result, "AI 解析的表单");
             if (!schema.fields.length) { throw { message: "AI 没有整理出字段，请换一张更清楚的照片。" }; }
             afterImport(schema, "AI 已把照片整理成 " + schema.fields.length + " 项，");
-          }).catch(function (err) {
-            if (window.console && err && err.message) { console.warn("[明路] AI 图片解析失败：", err.message); }
+          }).catch(function () {
+            if (window.console) { console.warn("[明路] AI 图片解析失败"); }
             $("#importMsg").innerHTML = '<div class="alert alert-err">这次没能用 AI 读这张照片。<br>可以改用「粘贴表格文字」，把表格上的文字打出来，AI 一样能整理。</div>';
           });
         };
@@ -3973,8 +3978,8 @@ function broadcastDraftUpdated() {
       var schema = MingluImport.fromAiResult(r.result, "AI 解析的表单");
       if (!schema.fields.length) { throw { message: "AI 没有整理出字段，请补充更多表格文字。" }; }
       afterImport(schema, "AI 已把文字整理成 " + schema.fields.length + " 项，");
-    }).catch(function (err) {
-      if (window.console && err && err.message) { console.warn("[明路] AI 解析失败：", err.message); }
+    }).catch(function () {
+      if (window.console) { console.warn("[明路] AI 解析失败"); }
       $("#importMsg").innerHTML = '<div class="alert alert-err">这次没能用 AI 帮你整理文字。' +
         "<br>可以改用「上传 .html 文件」或「粘贴网页源码」，这两种不需要联网，也能自动整理成可逐项填写的结构。</div>";
     });

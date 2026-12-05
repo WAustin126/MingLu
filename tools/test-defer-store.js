@@ -562,6 +562,26 @@ test("待问项：保留必要状态，丢弃非法状态与未知字段", () =>
   assert.equal(saved.pendingItems[0].reply.rev, 2);
 });
 
+test("键名清洗：__proto__、constructor、prototype 不进入草稿结构", () => {
+  installStorage();
+  const schema = makeSchema("表", [field()]);
+  const fp = Defer.formFingerprint(schema);
+  const good = Defer.createDeferredItem({ field: field(), schema, index: 0, now: NOW });
+  const polluted = JSON.parse('{"__proto__":"x","constructor":"y","prototype":"z","name":"ok"}');
+
+  const saved = Store.saveDraft(fp, {
+    answers: polluted,
+    pendingItems: [Object.assign({}, good, { fieldKey: "__proto__", id: "bad" })]
+  }, { now: NOW });
+
+  assert.equal(saved.answers.name, "ok");
+  assert.equal(Object.prototype.hasOwnProperty.call(saved.answers, "__proto__"), false);
+  assert.equal(Object.prototype.hasOwnProperty.call(saved.answers, "constructor"), false);
+  assert.equal(Object.prototype.hasOwnProperty.call(saved.answers, "prototype"), false);
+  assert.equal(saved.pendingItems.length, 0);
+  assert.equal({}.x, undefined);
+});
+
 test("联系人：读取不篡改时间戳，多个默认只保留第一个", () => {
   const storage = installStorage();
   storage.setItem(Store.CONTACTS_KEY, JSON.stringify({

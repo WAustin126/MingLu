@@ -393,6 +393,32 @@ test("helper token 轮换不改变卡片 revision", () => {
   assert.equal(after.revision, before.revision);
 });
 
+test("输入：data URL 和内嵌文件在创建与回答时都拒绝", () => {
+  expectCode(() => create([textItem({ label: "资料 data:image/png;base64,AAAA" })]), "INVALID_PAYLOAD");
+  expectCode(() => create([textItem({ question: "请看 data:image/png;base64,AAAA" })]), "INVALID_PAYLOAD");
+  expectCode(() => create([choiceItem({
+    options: [{ optionId: "o1", label: "data:text/html,<b>x</b>" }, { optionId: "o2", label: "正常" }]
+  })]), "INVALID_PAYLOAD");
+
+  const c = create();
+  expectCode(() => Help.submitReply(
+    c.helperToken,
+    "help-item1",
+    "data:image/png;base64,AAAA",
+    "家人",
+    0,
+    { now: 2000 }
+  ), "INVALID_ANSWER");
+  expectCode(() => Help.submitReply(
+    c.helperToken,
+    "help-item1",
+    "正常回答",
+    "家人 data:image/png;base64,AAAA",
+    0,
+    { now: 2000 }
+  ), "INVALID_SOURCE");
+});
+
 test("源码不输出日志，避免 token/回答进入 console", () => {
   const fs = require("node:fs");
   const path = require("node:path");
