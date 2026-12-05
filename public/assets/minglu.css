@@ -1944,3 +1944,71 @@ dialog.info-dialog::backdrop { background: var(--scrim); }
 .lib-result-ok { border-left: 4px solid var(--green); }
 .lib-result-fail { border-left: 4px solid var(--error); background: var(--error-bg); }
 .lib-result-skip { border-left: 4px solid var(--muted); background: var(--soft); color: var(--muted); }
+
+/* ============ 数据统计（机构端，2026-12 追加；色值全部走 :root 变量） ============ */
+.stats-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin: 0 0 4px; }
+.stats-head .view-note { margin: 0; flex: 1; min-width: 240px; }
+
+.stats-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 18px 0 8px; }
+.stat-card {
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 22px 24px;
+  background: var(--paper);
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+}
+.stat-card.is-key { background: var(--wash); border-color: var(--green); }
+.stat-label { font-size: 1rem; font-weight: 700; color: var(--muted); }
+.stat-figure { display: flex; align-items: baseline; gap: 10px; }
+.stat-value {
+  font-size: clamp(2.6rem, 4.8vw, 3.4rem);
+  font-weight: 900; line-height: 1; letter-spacing: -.03em;
+  color: var(--green-deep);
+  font-variant-numeric: tabular-nums;
+}
+.stat-unit { font-size: 1.05rem; font-weight: 700; color: var(--muted); }
+.stat-cap { font-size: 1rem; line-height: 1.55; color: var(--muted); }
+
+.chart-card {
+  padding: 24px 24px 18px;
+  background: var(--paper);
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  margin: 0 0 8px;
+}
+.chart-note { margin: 14px 0 0; font-size: 1rem; color: var(--muted); }
+.chart-null { margin: 0; padding: 8px 0; color: var(--muted); list-style: none; }
+
+.col-chart { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 12px; }
+.col {
+  height: 220px;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  gap: 6px; min-width: 0;
+}
+.col-val { font-size: 1.05rem; font-weight: 900; color: var(--ink); font-variant-numeric: tabular-nums; }
+.col-bar {
+  width: 100%; max-width: 56px;
+  height: calc(var(--pct, 0) * 1.15px);
+  min-height: 3px;
+  background: var(--green);
+  border-radius: 8px 8px 2px 2px;
+}
+.col-bar.is-zero { background: var(--line); }
+.col-x { font-size: 1rem; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.col-meta { font-size: .95rem; color: var(--muted); white-space: nowrap; }
+
+.bar-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.bar-row { display: grid; grid-template-columns: minmax(7em, 11em) minmax(0, 1fr) auto; gap: 14px; align-items: center; }
+.bar-label { font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-track { height: 18px; background: var(--soft); border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.bar-fill { display: block; height: 100%; width: var(--pct, 0%); min-width: 2px; background: var(--green); border-radius: 999px; }
+.bar-val { font-size: 1rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+@media (max-width: 980px) {
+  .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .stats-grid { grid-template-columns: 1fr; }
+  .bar-row { grid-template-columns: 1fr; gap: 6px; }
+  .bar-val { justify-self: start; }
+}

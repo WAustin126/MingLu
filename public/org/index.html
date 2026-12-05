@@ -414,8 +414,63 @@
     <!-- ================= 数据统计 ================= -->
     <section class="view" data-view="stats" hidden aria-labelledby="title-stats">
       <h1 class="view-title" id="title-stats" tabindex="-1">数据统计</h1>
-      <p class="view-desc">表单的发布量、填写量与无障碍修复情况会在这里汇总。</p>
-      <div class="empty-state">内容待补充。</div>
+      <p class="view-desc">发布量、办理量和填写完成度都从服务器的表单库与收件箱实时算出来，每次进入本页重新汇总。</p>
+
+      <div class="stats-head">
+        <p class="view-note" id="statsStamp">正在读取统计…</p>
+        <button type="button" class="btn secondary" id="statsRefresh">刷新数据</button>
+      </div>
+
+      <div class="stats-grid" role="group" aria-label="六项关键数字">
+        <div class="stat-card">
+          <span class="stat-label">累计发布表单</span>
+          <span class="stat-figure"><span class="stat-value" id="stForms">—</span><span class="stat-unit">张</span></span>
+          <span class="stat-cap">表单库里现有的表，下架没删的也算</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">累计收到办件</span>
+          <span class="stat-figure"><span class="stat-value" id="stReceived">—</span><span class="stat-unit">件</span></span>
+          <span class="stat-cap">个人端提交进收件箱的全部办件</span>
+        </div>
+        <div class="stat-card is-key">
+          <span class="stat-label">本月收到办件</span>
+          <span class="stat-figure"><span class="stat-value" id="stMonth">—</span><span class="stat-unit">件</span></span>
+          <span class="stat-cap">按提交时间落在本自然月统计</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">已办结办件</span>
+          <span class="stat-figure"><span class="stat-value" id="stDone">—</span><span class="stat-unit">件</span></span>
+          <span class="stat-cap">状态已改为「已办结」的办件</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">平均办结时长</span>
+          <span class="stat-figure"><span class="stat-value" id="stAvgDone">—</span><span class="stat-unit" id="stAvgUnit">小时</span></span>
+          <span class="stat-cap">从提交到改为已办结的平均用时</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">用户填写完成率</span>
+          <span class="stat-figure"><span class="stat-value" id="stFill">—</span><span class="stat-unit">%</span></span>
+          <span class="stat-cap">每份办件已填字段数 ÷ 表单字段数，再逐件平均</span>
+        </div>
+      </div>
+
+      <h2 class="view-h2">近 6 个月办件量</h2>
+      <div class="chart-card">
+        <div class="col-chart" id="chartMonthly" role="img" aria-label="近 6 个月办件量，正在读取"></div>
+        <p class="chart-note">柱高是当月收到的办件数，柱下小字是其中已办结的件数。</p>
+      </div>
+
+      <h2 class="view-h2">办件状态分布</h2>
+      <div class="chart-card">
+        <ul class="bar-list" id="chartStatus" role="img" aria-label="办件状态分布，正在读取"></ul>
+      </div>
+
+      <h2 class="view-h2">各表单累计办件（前 5 张）</h2>
+      <div class="chart-card">
+        <ul class="bar-list" id="chartForms" role="img" aria-label="各表单累计办件，正在读取"></ul>
+      </div>
+
+      <p class="view-note">数据源是本机演示库：<code>public/data/library.json</code> 与 <code>public/data/submissions.json</code>；数字随真实的发布、提交、办结动作变化，不预置样例。</p>
     </section>
 
   </main>
@@ -2331,6 +2386,207 @@
     });
   }
 
+  /* ---------- 数据统计（2026-12 追加；只读 /api/stats 的聚合数字） ---------- */
+  var STATS_STATUS = [
+    { key: "new", label: "新提交" },
+    { key: "processing", label: "办理中" },
+    { key: "done", label: "已办结" }
+  ];
+
+  function statsPut(id, text) {
+    var el = document.getElementById(id);
+    if (el) { el.textContent = text; }
+  }
+
+  function statsFail(msg) {
+    ["stForms", "stReceived", "stMonth", "stDone", "stAvgDone", "stFill"].forEach(function (id) {
+      statsPut(id, "—");
+    });
+    statsPut("stAvgUnit", "");
+    statsPut("statsStamp", msg || "统计读取失败：请确认服务已启动（node server.js）。");
+    statsPut("chartMonthly", "");
+    statsPut("chartStatus", "");
+    statsPut("chartForms", "");
+    var box = document.getElementById("chartMonthly");
+    if (box) {
+      box.setAttribute("aria-label", "近 6 个月办件量：读取失败");
+      var p = document.createElement("p");
+      p.className = "chart-null";
+      p.textContent = "统计图暂时读不出来，稍后点「刷新数据」再试。";
+      box.appendChild(p);
+    }
+    var st = document.getElementById("chartStatus");
+    if (st) {
+      st.setAttribute("aria-label", "办件状态分布：读取失败");
+      var li = document.createElement("li");
+      li.className = "chart-null";
+      li.textContent = "暂无数据。";
+      st.appendChild(li);
+    }
+    var fm = document.getElementById("chartForms");
+    if (fm) {
+      fm.setAttribute("aria-label", "各表单累计办件：读取失败");
+      var li2 = document.createElement("li");
+      li2.className = "chart-null";
+      li2.textContent = "暂无数据。";
+      fm.appendChild(li2);
+    }
+  }
+
+  function statsBarRow(label, valueText, pct, fillClass) {
+    var li = document.createElement("li");
+    li.className = "bar-row";
+    var l = document.createElement("span");
+    l.className = "bar-label";
+    l.textContent = label;
+    l.title = label;
+    var track = document.createElement("span");
+    track.className = "bar-track";
+    var fill = document.createElement("span");
+    fill.className = "bar-fill" + (fillClass ? " " + fillClass : "");
+    fill.style.setProperty("--pct", String(pct) + "%");
+    track.appendChild(fill);
+    var val = document.createElement("span");
+    val.className = "bar-val";
+    val.textContent = valueText;
+    li.appendChild(l);
+    li.appendChild(track);
+    li.appendChild(val);
+    return li;
+  }
+
+  function renderStatsMonthly(rows) {
+    var box = document.getElementById("chartMonthly");
+    if (!box) { return; }
+    box.innerHTML = "";
+    var max = 0;
+    rows.forEach(function (r) { max = Math.max(max, Number(r.received) || 0); });
+    var spoken = [];
+    rows.forEach(function (r) {
+      var n = Number(r.received) || 0;
+      var dn = Number(r.done) || 0;
+      var pct = max > 0 ? Math.round((n / max) * 100) : 0;
+      var col = document.createElement("div");
+      col.className = "col";
+      var v = document.createElement("span");
+      v.className = "col-val";
+      v.textContent = String(n);
+      var bar = document.createElement("span");
+      bar.className = "col-bar" + (n > 0 ? "" : " is-zero");
+      bar.style.setProperty("--pct", String(pct));
+      var x = document.createElement("span");
+      x.className = "col-x";
+      x.textContent = r.label;
+      var meta = document.createElement("span");
+      meta.className = "col-meta";
+      meta.textContent = "办结 " + dn;
+      col.appendChild(v);
+      col.appendChild(bar);
+      col.appendChild(x);
+      col.appendChild(meta);
+      box.appendChild(col);
+      spoken.push(r.label + " 收到 " + n + " 件，办结 " + dn + " 件");
+    });
+    box.setAttribute("aria-label", "近 6 个月办件量：" + spoken.join("；"));
+  }
+
+  function renderStatsStatus(status) {
+    var box = document.getElementById("chartStatus");
+    if (!box) { return; }
+    box.innerHTML = "";
+    var total = 0;
+    STATS_STATUS.forEach(function (s) { total += Number(status[s.key]) || 0; });
+    if (!total) {
+      box.setAttribute("aria-label", "办件状态分布：还没有办件");
+      var li = document.createElement("li");
+      li.className = "chart-null";
+      li.textContent = "还没有办件：个人端提交一张表之后，这里会出现分布。";
+      box.appendChild(li);
+      return;
+    }
+    var spoken = [];
+    STATS_STATUS.forEach(function (s) {
+      var n = Number(status[s.key]) || 0;
+      var pct = Math.round((n / total) * 100);
+      var row = statsBarRow(s.label, n + " 件 · " + pct + "%", pct);
+      box.appendChild(row);
+      spoken.push(s.label + " " + n + " 件，占 " + pct + "%");
+    });
+    box.setAttribute("aria-label", "办件状态分布：" + spoken.join("；"));
+  }
+
+  function renderStatsForms(list) {
+    var box = document.getElementById("chartForms");
+    if (!box) { return; }
+    box.innerHTML = "";
+    if (!list.length) {
+      box.setAttribute("aria-label", "各表单累计办件：还没有办件");
+      var li = document.createElement("li");
+      li.className = "chart-null";
+      li.textContent = "还没有收到办件，暂时没有可比的表单。";
+      box.appendChild(li);
+      return;
+    }
+    var max = 0;
+    list.forEach(function (f) { max = Math.max(max, Number(f.count) || 0); });
+    var spoken = [];
+    list.forEach(function (f) {
+      var n = Number(f.count) || 0;
+      var dn = Number(f.done) || 0;
+      var pct = max > 0 ? Math.round((n / max) * 100) : 0;
+      box.appendChild(statsBarRow(f.title || "未命名表单", n + " 件（办结 " + dn + "）", pct));
+      spoken.push((f.title || "未命名表单") + " " + n + " 件，办结 " + dn + " 件");
+    });
+    box.setAttribute("aria-label", "各表单累计办件：" + spoken.join("；"));
+  }
+
+  function renderStats() {
+    statsPut("statsStamp", "正在读取统计…");
+    return fetch("../api/stats", { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d || !d.ok) { throw new Error("统计读取失败"); }
+        var forms = d.forms || {};
+        var inbox = d.inbox || {};
+        statsPut("stForms", String(Number(forms.total) || 0));
+        statsPut("stReceived", String(Number(inbox.total) || 0));
+        statsPut("stMonth", String(Number(inbox.thisMonth) || 0));
+        statsPut("stDone", String(Number(inbox.done) || 0));
+
+        var h = inbox.avgDoneHours;
+        if (h === null || h === undefined || !isFinite(h)) {
+          statsPut("stAvgDone", "—");
+          statsPut("stAvgUnit", "");
+        } else if (h >= 24) {
+          statsPut("stAvgDone", (h / 24).toFixed(1));
+          statsPut("stAvgUnit", "天");
+        } else if (h >= 10) {
+          statsPut("stAvgDone", String(Math.round(h)));
+          statsPut("stAvgUnit", "小时");
+        } else {
+          statsPut("stAvgDone", h.toFixed(1));
+          statsPut("stAvgUnit", "小时");
+        }
+
+        var fr = inbox.fillRate;
+        statsPut("stFill", (fr === null || fr === undefined || !isFinite(fr)) ? "—" : String(Math.round(fr * 100)));
+
+        renderStatsMonthly(d.monthly || []);
+        renderStatsStatus(d.status || {});
+        renderStatsForms(d.byForm || []);
+
+        var when = "";
+        try { when = new Date(d.generatedAt).toLocaleString("zh-CN", { hour12: false }); } catch (e) { when = ""; }
+        statsPut("statsStamp", when ? "统计时间 " + when + " · 数字由服务器实时汇总" : "数字由服务器实时汇总");
+      })
+      .catch(function () { statsFail(); });
+  }
+
+  var statsRefreshBtn = document.getElementById("statsRefresh");
+  if (statsRefreshBtn) {
+    statsRefreshBtn.addEventListener("click", function () { renderStats(); });
+  }
+
   /* ---------- 公告栏（2026-12 追加；纯新增，不改上方逻辑） ---------- */
   var noticeEditingId = null;
   var noticeCache = [];
@@ -2513,6 +2769,7 @@
     if (name === "overview") { goStep(0); renderBench(); renderOverview(); }
     if (name === "notice") { loadNotices(); }
     if (name === "inbox") { loadInbox(); }
+    if (name === "stats") { renderStats(); }
     if (name === "publish") {
       var shown = document.querySelector("#panel-1:not([hidden]), #panel-3:not([hidden]), #panel-4:not([hidden])");
       if (!shown) { goStep(1); }
