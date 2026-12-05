@@ -1,4 +1,4 @@
-/* ============================================================
+﻿/* ============================================================
    明路 · Web 设计系统 v2（对齐正式版视觉语言）
    米白绿调 · 白卡大圆角 · 深绿主色 · 收紧字距大标题
    基准 16px，Aa 大字循环：标准 → 大 → 特大
@@ -207,7 +207,7 @@ button, input, textarea, select { font: inherit; -webkit-tap-highlight-color: tr
 .step-panel { margin-top: 4px; }
 .step-title { font-size: 1.85rem; letter-spacing: -.03em; margin-bottom: 10px; }
 /* 标题只在切换步骤时被程序聚焦（tabindex=-1，Tab 不可达），不需要描边 */
-.step-title:focus, .step-title:focus-visible { outline: none; }
+.step-title:focus, .step-title:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .step-desc { color: var(--muted); font-size: .9rem; margin-bottom: 22px; max-width: 640px; }
 
 /* ---------- 卡片 / 结论块 ---------- */
@@ -939,7 +939,9 @@ dialog.import-dlg h2 { font-size: 1.3rem; margin-bottom: 8px; }
 .dlg-tabs button {
   padding: 9px 14px; border: 1px solid var(--line); border-radius: 9px;
   background: var(--paper); color: var(--ink); font-size: .85rem; font-weight: 600;
+  min-height: 44px;
 }
+.dlg-field-label { display: block; margin: 10px 0 6px; font-weight: 800; }
 .dlg-tabs button[aria-selected="true"] { background: var(--green); color: var(--paper); border-color: var(--green); }
 .dlg-pane textarea {
   width: 100%; min-height: 130px; padding: 14px;
@@ -955,7 +957,9 @@ dialog.import-dlg h2 { font-size: 1.3rem; margin-bottom: 8px; }
 .opts-tools { margin: 0 0 10px; }
 .opt-speak {
   float: right; border: 1px solid var(--line); background: var(--paper);
-  color: var(--ink); border-radius: 999px; padding: 2px 10px;
+  color: var(--ink); border-radius: 999px; padding: 8px;
+  min-width: 44px; min-height: 44px;
+  display: inline-flex; align-items: center; justify-content: center;
   font-size: .95rem; cursor: pointer; line-height: 1.5;
 }
 .voice-row { margin-top: 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -1370,7 +1374,7 @@ dialog.import-dlg h2 { font-size: 1.3rem; margin-bottom: 8px; }
 .help-textarea { min-height: 96px; resize: vertical; }
 .help-items { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .help-item { min-width: 0; padding: 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
-.help-item:focus { outline: none; }
+.help-item:focus { outline: 3px solid var(--focus); outline-offset: 3px; }
 .help-item-head { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 8px 10px; min-width: 0; }
 .help-item-no { padding-top: 2px; color: var(--muted); font-weight: 800; }
 .help-item-title { flex: 1 1 12rem; min-width: 0; margin: 0; font-size: 1.16rem; line-height: 1.45; overflow-wrap: anywhere; }
@@ -1529,4 +1533,8 @@ dialog.import-dlg h2 { font-size: 1.3rem; margin-bottom: 8px; }
   font-size: .9rem;
   font-weight: 700;
   line-height: 1.7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }

@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN" class="user-side fs-2">
 <head>
 <meta charset="UTF-8">
@@ -75,7 +75,7 @@
       </div>
 
       <div id="pickerArea" hidden></div>
-      <div id="overviewArea" aria-live="polite"></div>
+      <div id="overviewArea"></div>
       <div id="fieldList"></div>
       <div class="btn-row">
         <button type="button" class="btn" id="startFill" disabled>开始填写</button>
@@ -86,7 +86,7 @@
     <section class="step-panel" id="panel-2" hidden aria-labelledby="title-2">
       <h1 class="step-title" id="title-2" tabindex="-1">第 2 步：一项一项填</h1>
 
-      <div id="fieldAlert" aria-live="assertive"></div>
+      <div id="fieldAlert"></div>
 
       <div class="field-stage" id="fieldStage"></div>
 
@@ -102,7 +102,7 @@
 
       <div class="btn-row defer-nav">
         <button type="button" class="btn ghost" id="prevField">上一项</button>
-        <button type="button" class="btn secondary defer-btn" id="deferField">这项我先放着</button>
+        <button type="button" class="btn secondary defer-btn" id="deferField" aria-keyshortcuts="Alt+D">这项我先放着</button>
         <button type="button" class="btn" id="nextField">下一项</button>
       </div>
       <div class="defer-status" id="deferStatus" role="status" aria-live="polite"></div>
@@ -120,7 +120,7 @@
         <p class="defer-panel-desc">这些项你选择了「这项我先放着」。可以核对后生成一张求助卡，只发送这些待问项；求助卡默认 24 小时内有效。也可以回去自己填写，或取消待问。</p>
         <p class="defer-contact-line" id="deferContactLine">可信联系人：未设置</p>
 
-        <div class="defer-stats" id="deferStats" aria-live="polite">
+        <div class="defer-stats" id="deferStats" role="group" aria-label="待问统计">
           <span class="defer-stat"><b id="deferStatDone">0</b> 已正常完成</span>
           <span class="defer-stat"><b id="deferStatPending">0</b> 待问</span>
           <span class="defer-stat"><b id="deferStatReplied">0</b> 已收到回复</span>
@@ -132,14 +132,14 @@
         <section class="defer-confirm-queue" id="deferConfirmQueue" hidden aria-labelledby="deferConfirmTitle">
           <div class="defer-confirm-head">
             <h3 class="defer-confirm-title" id="deferConfirmTitle" tabindex="-1">逐条听，再决定</h3>
-            <span class="defer-confirm-progress" id="deferConfirmProgress"></span>
+            <span class="defer-confirm-progress" id="deferConfirmProgress" role="status" aria-live="polite"></span>
           </div>
           <div id="deferConfirmBody"></div>
           <p class="defer-confirm-status" id="deferConfirmStatus" role="status" aria-live="polite"></p>
         </section>
 
         <p class="defer-empty" id="deferEmpty" hidden>没有待问项，可以开始核对。</p>
-        <ul class="defer-list" id="deferList" aria-live="polite"></ul>
+        <ul class="defer-list" id="deferList" aria-label="待问清单"></ul>
 
         <details class="defer-history" id="deferHistory" hidden>
           <summary>已处理的回复</summary>
@@ -172,7 +172,7 @@
           <p class="defer-share-status" id="deferShareStatus" role="status" aria-live="polite"></p>
         </div>
 
-        <div class="defer-close-confirm" id="deferCloseConfirm" hidden role="alertdialog" aria-labelledby="deferCloseTitle">
+        <div class="defer-close-confirm" id="deferCloseConfirm" hidden role="alertdialog" aria-modal="true" aria-labelledby="deferCloseTitle" aria-describedby="deferCloseSummary">
           <p class="defer-close-title" id="deferCloseTitle">确认关闭求助卡？</p>
           <p class="defer-close-summary" id="deferCloseSummary"></p>
           <div class="defer-close-actions">
@@ -195,7 +195,8 @@
       <div class="btn-row mt-0">
         <button type="button" class="btn" id="doCheck">开始核对</button>
       </div>
-      <div id="checkResult" aria-live="polite"></div>
+      <div id="checkResult"></div>
+      <p class="visually-hidden" id="checkAnnounce" role="status" aria-live="polite"></p>
 
       <div class="btn-row">
         <button type="button" class="btn ghost" id="checkBack">返回继续填写</button>
@@ -228,7 +229,7 @@
     <section class="view" data-view="notice" hidden aria-labelledby="title-notice">
       <h1 class="view-title" id="title-notice" tabindex="-1">公告栏</h1>
       <p class="view-desc">这里是与办事机构发布的通知。公告和你要填的表没有关系，看不看都不影响填表。</p>
-      <div id="userNoticeList" aria-live="polite">
+      <div id="userNoticeList" role="region" aria-label="公告列表">
         <div class="empty-state">正在读取公告…</div>
       </div>
     </section>
@@ -280,7 +281,7 @@
     </div>
   </div>
 
-  <ul class="contact-list" id="contactList" aria-live="polite"></ul>
+  <ul class="contact-list" id="contactList" aria-label="可信联系人列表"></ul>
 
   <form id="contactForm" class="contact-form">
     <h3 id="contactFormTitle">添加联系人</h3>
@@ -333,19 +334,23 @@
   </div>
 
   <div class="dlg-pane" id="pane-file">
+    <label class="dlg-field-label" for="importFile">选择表单文件</label>
     <input type="file" id="importFile" accept=".html,.htm">
     <p class="step-desc dlg-hint">本地解析，不联网，不需要 Key。</p>
   </div>
   <div class="dlg-pane" id="pane-html" hidden>
+    <label class="dlg-field-label" for="importHtml">粘贴网页源码</label>
     <textarea id="importHtml" placeholder="&lt;form&gt;…&lt;/form&gt;"></textarea>
     <p class="step-desc dlg-hint">本地解析，不联网，不需要 Key。</p>
   </div>
   <div class="dlg-pane" id="pane-image" hidden>
+    <label class="dlg-field-label" for="importImage">选择表单照片</label>
     <input type="file" id="importImage" accept="image/*">
     <p class="step-desc dlg-hint">拍一张空白表单的照片（或截图）上传，AI 帮你整理成可逐项填写的结构。照片只用于这一次解析；请勿上传已经填了真实个人信息的表单。</p>
   </div>
 
   <div class="dlg-pane" id="pane-text" hidden>
+    <label class="dlg-field-label" for="importText">粘贴表格文字</label>
     <textarea id="importText" placeholder="把表格上的文字按顺序粘贴进来，例如：&#10;姓名（必填）&#10;手机号（必填，11 位）&#10;参加场次：周六上午 / 周六下午"></textarea>
     <p class="step-desc dlg-hint">需要 AI 解析：会调用百炼，把文字整理成可逐项填写的结构。</p>
   </div>
@@ -763,7 +768,11 @@
       }
     }
 
-    var html = '<span class="flabel" id="flabel">' + Minglu.escapeHtml(f.label) + reqMark + "</span>";
+    var isChoiceGroup = f.type === "radio" || f.type === "checkbox";
+    var labelTag = isChoiceGroup ? "span" : "label";
+    var html = '<' + labelTag + ' class="flabel" id="flabel"' +
+      (isChoiceGroup ? "" : ' for="answer"') + ">" +
+      Minglu.escapeHtml(f.label) + reqMark + "</" + labelTag + ">";
     if (f.uncertain) {
       html += '<div class="alert alert-info alert-inline">这一项原表没写清楚，标为「待确认」：' + Minglu.escapeHtml(f.uncertain) + "</div>";
     }
@@ -1362,9 +1371,12 @@ function broadcastDraftUpdated() {
     }).length;
   }
 
-  function setDeferPanelStatus(text) {
+  function setDeferPanelStatus(text, isError) {
     var el = $("#deferPanelStatus");
-    if (el) { el.textContent = text || ""; }
+    if (!el) { return; }
+    el.textContent = text || "";
+    el.setAttribute("role", isError ? "alert" : "status");
+    el.setAttribute("aria-live", isError ? "assertive" : "polite");
   }
 
   function defaultContact() {
@@ -1734,6 +1746,9 @@ function broadcastDraftUpdated() {
     contactsCloseBtn.addEventListener("click", function () {
       var dlg = $("#contactsDialog");
       if (dlg && dlg.open) { dlg.close(); }
+      var target = $("#deferContactsBtn");
+      if (!target || target.offsetParent === null) { target = $("#helpBtn"); }
+      if (target) { try { target.focus(); } catch (e) { /* ignore */ } }
     });
   }
   var contactForm = $("#contactForm");
@@ -1939,7 +1954,7 @@ function broadcastDraftUpdated() {
       }
     });
     return labels.length
-      ? "本机与服务端的确认状态不一致，未自动覆盖本地填写内容；请重新核对：" + labels.join("、") + "。"
+      ? "这张求助卡上记的，和你本机记的不一样，我没有自动改你的填写。请重新核对：" + labels.join("、") + "。"
       : "";
   }
 
@@ -2093,7 +2108,7 @@ function broadcastDraftUpdated() {
       renderHelpCardStatus();
 
       if (applied.newReplies.length) {
-        Minglu.speak("联系人回复了 " + applied.newReplies.length + " 项。请逐项听一遍，再决定填不填。");
+        Minglu.speak("联系人回复了。先听一遍，再决定填不填。");
       } else if (applied.updatedReplies.length) {
         Minglu.speak("有一项回答更新了，需要重新确认。");
       } else if (previousStatus && previousStatus !== "answered" &&
@@ -2144,9 +2159,12 @@ function broadcastDraftUpdated() {
     scheduleOwnerPolling(0);
   }
 
-  function setDeferCreateStatus(text) {
+  function setDeferCreateStatus(text, isError) {
     var el = $("#deferCreateStatus");
-    if (el) { el.textContent = text || ""; }
+    if (!el) { return; }
+    el.textContent = text || "";
+    el.setAttribute("role", isError ? "alert" : "status");
+    el.setAttribute("aria-live", isError ? "assertive" : "polite");
   }
 
   function hideCreateConfirmation() {
@@ -2185,17 +2203,17 @@ function broadcastDraftUpdated() {
   function createHelpCard() {
     if (deferCreateInFlight) { return; }
     if (!DeferApi || !DeferCore) {
-      setDeferCreateStatus("求助卡服务尚未接入，暂时不能生成。");
+      setDeferCreateStatus("求助卡服务尚未接入，暂时不能生成。", true);
       return;
     }
     if (deferHelpSession) {
-      setDeferCreateStatus("已有一张求助卡在进行中，请先分享、关闭或重新生成。");
+      setDeferCreateStatus("已有一张求助卡在进行中，请先分享、关闭或重新生成。", true);
       return;
     }
 
     var built = buildHelpPreview();
     if (!built.ok) {
-      setDeferCreateStatus("预览没有通过安全检查（" + built.code + "），已停止生成。");
+      setDeferCreateStatus("预览没有通过安全检查（" + built.code + "），已停止生成。", true);
       return;
     }
 
@@ -2203,7 +2221,7 @@ function broadcastDraftUpdated() {
     try {
       safeItems.forEach(function (item) { DeferCore.assertSafeHelpPayload(item); });
     } catch (e) {
-      setDeferCreateStatus("发送内容没有通过安全检查，已停止生成。");
+      setDeferCreateStatus("发送内容没有通过安全检查，已停止生成。", true);
       return;
     }
 
@@ -2282,11 +2300,11 @@ function broadcastDraftUpdated() {
         setDeferCreateStatus("已取消生成求助卡。");
         setDeferPanelStatus("已取消生成求助卡，填写进度还在。");
       } else if (err && err.status === 429) {
-        setDeferCreateStatus("请求太频繁，请稍后再试。");
-        setDeferPanelStatus("请求太频繁，求助卡尚未生成。");
+        setDeferCreateStatus("请求太频繁，请稍后再试。", true);
+        setDeferPanelStatus("请求太频繁，求助卡尚未生成。", true);
       } else {
-        setDeferCreateStatus("求助卡尚未生成，请检查网络后重试。");
-        setDeferPanelStatus("求助卡尚未生成，当前填写内容已保留。");
+        setDeferCreateStatus("求助卡尚未生成，请检查网络后重试。", true);
+        setDeferPanelStatus("求助卡尚未生成，当前填写内容已保留。", true);
       }
       if (confirmBtn) { confirmBtn.disabled = false; }
       if (askBtn) { askBtn.disabled = false; }
@@ -2295,7 +2313,7 @@ function broadcastDraftUpdated() {
 
   function rotateHelpCard() {
     if (!DeferApi || !deferHelpSession) {
-      setDeferPanelStatus("请先生成求助卡。");
+      setDeferPanelStatus("请先生成求助卡。", true);
       return;
     }
     var button = $("#deferRotateBtn");
@@ -2316,7 +2334,7 @@ function broadcastDraftUpdated() {
       .catch(function (err) {
         setDeferPanelStatus(err && err.status === 429
           ? "请求太频繁，请稍后再换联系人。"
-          : "换联系人没有完成，旧链接仍可能有效，请重试。");
+          : "换联系人没有完成，旧链接仍可能有效，请重试。", true);
       })
       .then(function () {
         if (button) { button.disabled = false; }
@@ -2325,7 +2343,7 @@ function broadcastDraftUpdated() {
 
   function requestCloseHelpCard() {
     if (!deferHelpSession) {
-      setDeferPanelStatus("没有可以关闭的求助卡。");
+      setDeferPanelStatus("没有可以关闭的求助卡。", true);
       return;
     }
     var items = pendingItems();
@@ -2351,7 +2369,7 @@ function broadcastDraftUpdated() {
 
   function closeHelpCard() {
     if (!DeferApi || !deferHelpSession) {
-      setDeferPanelStatus("没有可以关闭的求助卡。");
+      setDeferPanelStatus("没有可以关闭的求助卡。", true);
       return;
     }
     var box = $("#deferCloseConfirm");
@@ -2375,12 +2393,15 @@ function broadcastDraftUpdated() {
         renderDeferPanel();
         renderHelpCardStatus();
         setDeferPanelStatus("求助卡已关闭。填写进度还在本机。");
+        var title = $("#deferPanelTitle");
+        if (title) { try { title.focus(); } catch (e) { /* ignore */ } }
         Minglu.speak("求助卡已关闭，填写进度还在本机。");
       })
       .catch(function (err) {
         setDeferPanelStatus(err && err.status === 429
           ? "请求太频繁，请稍后再关闭。"
-          : "关闭没有完成，求助卡仍可能有效，请重试。");
+          : "关闭没有完成，求助卡仍可能有效，请重试。", true);
+        if (button) { try { button.focus(); } catch (e) { /* ignore */ } }
       })
       .then(function () {
         if (button) { button.disabled = false; }
@@ -2579,6 +2600,8 @@ function broadcastDraftUpdated() {
     if (!el) { return; }
     el.textContent = text || "";
     el.className = "defer-confirm-status" + (isError ? " defer-confirm-error" : "");
+    el.setAttribute("role", isError ? "alert" : "status");
+    el.setAttribute("aria-live", isError ? "assertive" : "polite");
   }
 
   function confirmEl(tag, className, text) {
@@ -2949,12 +2972,12 @@ function broadcastDraftUpdated() {
   function undoLastApplied() {
     var last = state.defer.lastApplied;
     if (!last || !last.fieldKey) {
-      setDeferPanelStatus("没有可以撤销的填入记录。");
+      setDeferPanelStatus("没有可以撤销的填入记录。", true);
       return;
     }
     var field = fieldByKey(last.fieldKey);
     if (!field) {
-      setDeferPanelStatus("找不到上次填入的字段，不能撤销。");
+      setDeferPanelStatus("找不到上次填入的字段，不能撤销。", true);
       return;
     }
 
@@ -2996,10 +3019,10 @@ function broadcastDraftUpdated() {
       }).catch(function (err) {
         deferDecisionBusy = false;
         if (err && err.status === 409) {
-          setDeferPanelStatus("这次填入已经被更新，不能直接撤销；请重新读取后再决定。");
+          setDeferPanelStatus("这次填入已经被更新，不能直接撤销；请重新读取后再决定。", true);
           refreshOwnerStatus();
         } else {
-          setDeferPanelStatus("撤销没有完成，原来的填写内容没有变化，请重试。");
+          setDeferPanelStatus("撤销没有完成，原来的填写内容没有变化，请重试。", true);
         }
       });
       return;
@@ -3140,6 +3163,8 @@ function broadcastDraftUpdated() {
     if (toReview) { toReview.disabled = true; }
     var checkResult = $("#checkResult");
     if (checkResult) { checkResult.innerHTML = ""; }
+    var checkAnnounce = $("#checkAnnounce");
+    if (checkAnnounce) { checkAnnounce.textContent = ""; }
   }
 
   function persistDeferDraft() {
@@ -3385,8 +3410,8 @@ function broadcastDraftUpdated() {
     }).catch(function (err) {
       selfFillReplyKey = "";
       setDeferStatus(err && err.status === 409
-        ? "联系人刚刚更新了这一项，自己的填写还没有同步；请重新处理这一项。"
-        : "自己的填写已保留，但还没有同步到求助卡，请重试。");
+        ? "联系人刚刚更新了这一项，你的填写还没记到求助卡上；请重新处理这一项。"
+        : "你的填写已保留，但还没记到求助卡上，请重试。");
       return false;
     });
   }
@@ -3473,6 +3498,8 @@ function broadcastDraftUpdated() {
     if (!panel2 || panel2.hidden || panel2.offsetParent === null) { return false; }
     if (!state.fields || !state.fields.length) { return false; }
     if (document.querySelector("dialog[open]")) { return false; }
+    var closeBox = $("#deferCloseConfirm");
+    if (closeBox && !closeBox.hidden) { return false; }
     return true;
   }
 
@@ -3516,11 +3543,11 @@ function broadcastDraftUpdated() {
   if (deferAskAllBtn) {
     deferAskAllBtn.addEventListener("click", function () {
       if (!DeferApi) {
-        setDeferPanelStatus("求助卡服务尚未接入，暂时不能生成。");
+        setDeferPanelStatus("求助卡服务尚未接入，暂时不能生成。", true);
         return;
       }
       if (deferHelpSession && !deferTerminalStatus) {
-        setDeferPanelStatus("已有一张求助卡在进行中，请先分享、关闭或重新生成，避免重复生成。");
+        setDeferPanelStatus("已有一张求助卡在进行中，请先分享、关闭或重新生成，避免重复生成。", true);
         renderShareUi();
         return;
       }
@@ -3577,6 +3604,28 @@ function broadcastDraftUpdated() {
       if (closeButton) { try { closeButton.focus(); } catch (e) { /* ignore */ } }
     });
   }
+  document.addEventListener("keydown", function (e) {
+    var box = $("#deferCloseConfirm");
+    if (!box || box.hidden) { return; }
+    if (e.key === "Escape") {
+      e.preventDefault();
+      box.hidden = true;
+      setDeferPanelStatus("已保留求助卡，没有关闭。");
+      var closeButton = $("#deferCloseBtn");
+      if (closeButton) { try { closeButton.focus(); } catch (err) { /* ignore */ } }
+      return;
+    }
+    if (e.key !== "Tab") { return; }
+    var buttons = box.querySelectorAll("button:not([disabled])");
+    if (!buttons.length) { return; }
+    var first = buttons[0];
+    var last = buttons[buttons.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault(); last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault(); first.focus();
+    }
+  });
   var deferRepackBtn = $("#deferRepack");
   if (deferRepackBtn) {
     deferRepackBtn.addEventListener("click", repackHelpCard);
@@ -3690,7 +3739,7 @@ function broadcastDraftUpdated() {
     } else if (isReplySelfFill && DeferCore) {
       var selfEntry = helpSessionItems()[f.key];
       if (deferHelpSession && DeferApi && selfEntry && selfEntry.itemId) {
-        setDeferStatus("自己的填写已保留，正在同步到求助卡…");
+        setDeferStatus("你的填写已保留，正在记到求助卡上…");
         syncManualReplyFill(item, f, v);
         removed = false;
       } else {
@@ -3739,7 +3788,7 @@ function broadcastDraftUpdated() {
   document.addEventListener("keydown", function (e) {
     if (!e.altKey) { return; }
     var k = (e.key || "").toLowerCase();
-    if (k === "d") { e.preventDefault(); if (canUseFillShortcut()) { deferCurrent(); } }
+    if (k === "d") { if (canUseFillShortcut()) { e.preventDefault(); deferCurrent(); } }
     else if (k === "n") { e.preventDefault(); if ($("#panel-2").hidden === false) { advance(); } }
     else if (k === "p") { e.preventDefault(); if ($("#panel-2").hidden === false) { $("#prevField").click(); } }
     else if (k === "a") { e.preventDefault(); if ($("#panel-2").hidden === false) { $("#aiExplain").click(); } }
@@ -3779,6 +3828,15 @@ function broadcastDraftUpdated() {
     }
 
     $("#checkResult").innerHTML = html;
+
+    var checkAnnounce = $("#checkAnnounce");
+    if (checkAnnounce) {
+      checkAnnounce.textContent = problems.length
+        ? ""
+        : (pending.length
+          ? "填写内容暂时通过，还有 " + pending.length + " 项待问，处理完才能提交。"
+          : "检查完成，全部通过。");
+    }
 
     if (problems.length === 0 && !pending.length) {
       Minglu.speak("检查完成，全部通过。" + (uncertain.length ? "有 " + uncertain.length + " 项需要你自己确认。" : ""));
