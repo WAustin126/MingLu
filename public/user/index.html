@@ -106,7 +106,7 @@
         <button type="button" class="btn" id="nextField">下一项</button>
       </div>
       <div class="defer-status" id="deferStatus" role="status" aria-live="polite"></div>
-      <p class="defer-help" id="deferHelp">不确定的项可以点「这项我先放着」，也可以按 Alt + D，或对着麦克风说「这项我先放着」。先放着只记在这台设备里，不会提交，也不会发给别人。</p>
+      <p class="defer-help" id="deferHelp">不确定的项可以点「这项我先放着」，也可以按 Alt + D，或对着麦克风说「这项我先放着」。先放着只记在这台设备里；生成求助卡时只发送这些待问项，不发送其他填写内容。</p>
       <p class="shortcut-note">键盘快捷键：Alt + N 下一项，Alt + P 上一项，Alt + A 让 AI 解释，Alt + R 朗读原表说明，Alt + D 这项我先放着。</p>
     </section>
 
@@ -117,7 +117,7 @@
 
 <section class="defer-panel" id="deferPanel" hidden aria-labelledby="deferPanelTitle">
         <h2 class="defer-panel-title" id="deferPanelTitle" tabindex="-1">待问处理区</h2>
-        <p class="defer-panel-desc">这些项你选择了「这项我先放着」。本轮先把它们记在这台设备里；联网请家人帮忙的功能还没接入。你可以回去自己填写，或取消待问。</p>
+        <p class="defer-panel-desc">这些项你选择了「这项我先放着」。可以核对后生成一张求助卡，只发送这些待问项；也可以回去自己填写，或取消待问。</p>
         <p class="defer-contact-line" id="deferContactLine">可信联系人：未设置</p>
 
         <div class="defer-stats" id="deferStats" aria-live="polite">
@@ -126,6 +126,7 @@
           <span class="defer-stat"><b id="deferStatReplied">0</b> 已收到回复</span>
           <span class="defer-stat"><b id="deferStatConfirm">0</b> 尚待本人确认</span>
         </div>
+        <p class="defer-card-status" id="deferCardStatus" role="status" aria-live="polite"></p>
 
         <p class="defer-empty" id="deferEmpty" hidden>没有待问项，可以开始核对。</p>
         <ul class="defer-list" id="deferList" aria-live="polite"></ul>
@@ -137,11 +138,20 @@
         </details>
         <div id="deferPreviewError" role="alert"></div>
 
+        <div class="defer-create-confirm" id="deferCreateConfirm" hidden>
+          <p class="defer-create-note">请先核对上面的内容。生成后仍可在当前页面分享或关闭求助卡。</p>
+          <button type="button" class="btn" id="deferCreateBtn">确认生成求助卡</button>
+          <button type="button" class="btn ghost" id="deferCreateCancel">先不生成</button>
+          <p class="defer-create-status" id="deferCreateStatus" role="status" aria-live="polite"></p>
+        </div>
+
         <div class="defer-share-panel" id="deferSharePanel" hidden>
           <p class="defer-share-preview" id="deferSharePreview"></p>
           <div class="defer-share-actions">
             <button type="button" class="btn" id="deferShareBtn">发给可信联系人</button>
             <button type="button" class="btn secondary" id="deferCopyBtn">复制求助链接</button>
+            <button type="button" class="btn secondary" id="deferRotateBtn">换联系人</button>
+            <button type="button" class="btn ghost" id="deferCloseBtn">关闭求助</button>
           </div>
           <div id="deferShareError" role="alert" tabindex="-1"></div>
           <p class="defer-share-status" id="deferShareStatus" role="status" aria-live="polite"></p>
@@ -150,6 +160,7 @@
         <div class="defer-panel-actions" id="deferPanelActions" hidden>
           <button type="button" class="btn" id="deferAskAll">把 0 项一次问清</button>
           <button type="button" class="btn secondary" id="deferKeepBlank" hidden>这些选填项保持空白</button>
+          <button type="button" class="btn secondary" id="deferRepack" hidden>重新打包求助卡</button>
           <button type="button" class="btn ghost" id="deferContactsBtn">联系人设置</button>
           <button type="button" class="btn ghost" id="deferBackFill">返回继续填写</button>
         </div>
@@ -330,6 +341,7 @@
 <script src="../shared/defer-core.js"></script>
 <script src="../shared/defer-store.js"></script>
 <script src="../shared/defer-share.js"></script>
+<script src="../shared/defer-api.js"></script>
 <script>
 (function () {
   "use strict";
@@ -464,6 +476,13 @@
   function applySchema(schema, source) {
     // 切换表单前，先把旧表进度存回它自己的 formFingerprint
     if (state.defer.formFingerprint) { persistDeferDraft(); }
+    stopOwnerPolling(true);
+    deferHelperUrl = "";
+    deferServerCard = null;
+    deferTerminalStatus = "";
+    deferStatusNotice = "";
+    deferLastRevision = null;
+    deferLastReplyIds = {};
 
     var pa = $("#pickerArea");
     if (pa) { pa.hidden = true; }
@@ -505,6 +524,7 @@
     setDeferPanelStatus("");
     updateDeferUI();
     $("#startFill").disabled = false;
+    startOwnerPolling();
   }
 
   function loadDefaultSchema() {
@@ -1135,18 +1155,34 @@
   /* ============================================================
      不断表求助 · 这项我先放着（2026-12 接入）
      ------------------------------------------------------------
-     - 只做本地暂缓：不联网、不生成求助卡、不发送任何内容。
-     - pendingItem 只存在 state.defer.pendingByKey 与本机草稿里。
+     - 待问项先保存在本机；用户确认后才生成求助卡并发送安全投影。
+     - pendingItem 存在 state.defer.pendingByKey 与本机草稿里。
      - 最终提交仍由 checkAll 拦截；暂缓不会绕过最终校验。
      ============================================================ */
-  var DeferCore = window.MingluDeferCore || null;
-  var DeferStore = window.MingluDeferStore || null;
-  var DeferShare = window.MingluDeferShare || null;
-  var DEFER_HINT_TEXT = "这一项已记在待问清单里。你也可以现在自己填写。";
-  var DEFER_STATUS_TEXT = "好的，我替你记下，继续下一项。";
-  var suppressNextFieldSpeech = false;
-  // ownerToken 只留在闭包里，不挂到 window.__ml 暴露的 state 上
-  var deferHelpSession = null;
+var DeferCore = window.MingluDeferCore || null;
+var DeferStore = window.MingluDeferStore || null;
+var DeferShare = window.MingluDeferShare || null;
+var DeferApi = window.MingluDeferApi || null;
+var DEFER_HINT_TEXT = "这一项已记在待问清单里。你也可以现在自己填写。";
+var DEFER_STATUS_TEXT = "好的，我替你记下，继续下一项。";
+var suppressNextFieldSpeech = false;
+// ownerToken 只留在闭包里，不挂到 window.__ml 暴露的 state 上
+var deferHelpSession = null;
+// helper 链接只在当前页面内存里；helperToken 绝不写进草稿对象
+var deferHelperUrl = "";
+var deferCreateInFlight = false;
+var deferCreateAbort = null;
+var deferStatusTimer = 0;
+var deferStatusAbort = null;
+var deferStatusInFlight = false;
+var deferStatusFailures = 0;
+var deferLastRevision = null;
+var deferLastReplyIds = {};
+var deferLastCardStatus = "";
+var deferServerCard = null;
+var deferTerminalStatus = "";
+var deferStatusNotice = "";
+var deferPageUnloading = false;
 
   function deferReady() { return !!(DeferCore && DeferStore); }
 
@@ -1194,15 +1230,16 @@
   function pendingStatusLabel(item, allItems) {
     var stateName = item && item.state;
     if (stateName === "deferred") { return "待打包"; }
-    if (stateName === "sent") { return "已发出"; }
-    if (stateName === "replied") {
+    if (stateName === "sent") { return "已发出，等待回复"; }
+    if (stateName === "replied" || stateName === "confirming") {
+      if (item.replyUpdated) { return "回答已更新，需要重新确认"; }
+      if (stateName === "confirming") { return "待本人确认"; }
       var repliedCount = (allItems || []).filter(function (x) { return x.reply; }).length;
-      return repliedCount < (allItems || []).length ? "部分回复" : "待本人确认";
+      return repliedCount < (allItems || []).length ? "已回复，待确认" : "待本人确认";
     }
-    if (stateName === "confirming") { return "待本人确认"; }
-    if (stateName === "rejected") { return "待打包"; }
+    if (stateName === "rejected") { return "待重新打包"; }
     if (stateName === "expired") { return "已过期"; }
-    if (stateName === "closed") { return "已过期"; }
+    if (stateName === "closed") { return "已关闭"; }
     if (stateName === "accepted" || stateName === "superseded" || stateName === "normal") {
       return "已解决";
     }
@@ -1249,11 +1286,9 @@
     return value || "其他";
   }
 
-  // helper 链接由未来的求助卡服务返回；本机没有服务时永远为空
+  // helper 链接是服务端 sharePath 形成的当前页面内存值；刷新后不还原，避免 helperToken 落盘
   function helperShareUrl() {
-    return deferHelpSession && deferHelpSession.helperUrl
-      ? String(deferHelpSession.helperUrl)
-      : "";
+    return deferHelperUrl ? String(deferHelperUrl) : "";
   }
 
   function renderShareUi() {
@@ -1261,24 +1296,35 @@
     if (!panel) { return; }
     var contact = defaultContact();
     var url = helperShareUrl();
-    var count = unsentItems().length;
+    var count = pendingItems().length;
 
-    if (!DeferShare || !contact || !url || !count) {
+    if (!deferHelpSession || !deferHelpSession.ownerToken || !count ||
+        deferTerminalStatus ||
+        (deferServerCard && (deferServerCard.status === "closed" || deferServerCard.status === "expired"))) {
       panel.hidden = true;
       return;
     }
 
-    var text = DeferShare.buildShareText({
-      count: count,
-      expiresAt: deferHelpSession.expiresAt,
-      helperUrl: url
-    });
+    var text = url && DeferShare
+      ? DeferShare.buildShareText({
+          count: count,
+          expiresAt: deferHelpSession.expiresAt,
+          helperUrl: url
+        })
+      : "求助卡已生成并保存在本机。刷新后原分享链接不会再次显示；如需重新发送，请点「换联系人」生成新链接。";
     var preview = $("#deferSharePreview");
     var shareBtn = $("#deferShareBtn");
     var copyBtn = $("#deferCopyBtn");
+    var rotateBtn = $("#deferRotateBtn");
+    var closeBtn = $("#deferCloseBtn");
     if (preview) { preview.textContent = text; }
-    if (shareBtn) { shareBtn.textContent = "发给" + contact.displayName; }
-    if (copyBtn) { copyBtn.textContent = "复制求助链接"; }
+    if (shareBtn) {
+      shareBtn.textContent = contact ? ("发给" + contact.displayName) : "分享求助链接";
+      shareBtn.disabled = !url;
+    }
+    if (copyBtn) { copyBtn.textContent = "复制求助链接"; copyBtn.disabled = !url; }
+    if (rotateBtn) { rotateBtn.disabled = false; }
+    if (closeBtn) { closeBtn.disabled = false; }
     panel.hidden = false;
   }
 
@@ -1297,7 +1343,7 @@
   /* ============================================================
      可信联系人：本地称呼设置 + 系统分享/复制链接
      - 没有通讯录、微信、短信接口，界面必须如实写“只在本机”
-     - 求助卡链接未接入时只提示，不伪造发送成功
+     - 卡片生成与分享取消必须区分，不伪造“已发送”
      ============================================================ */
   var contactEditingId = "";
   var contactPendingDeleteId = "";
@@ -1510,17 +1556,20 @@
   }
 
   function startShare() {
-    var contact = defaultContact();
     var url = helperShareUrl();
     var status = $("#deferShareStatus");
     var error = $("#deferShareError");
-    if (!DeferShare || !contact || !url) {
-      if (status) { status.textContent = "求助卡服务尚未接入，暂时不能生成可分享的链接。"; }
+    if (!DeferShare || !deferHelpSession) {
+      if (status) { status.textContent = "请先生成求助卡，再分享链接。"; }
+      return;
+    }
+    if (!url) {
+      if (status) { status.textContent = "求助卡已生成，但刷新后原链接不再显示；请点「换联系人」生成新链接。"; }
       return;
     }
     if (error) { error.textContent = ""; }
     var text = DeferShare.buildShareText({
-      count: unsentItems().length,
+      count: pendingItems().length,
       expiresAt: deferHelpSession.expiresAt,
       helperUrl: url
     });
@@ -1533,7 +1582,7 @@
       if (result.status === "shared") {
         if (status) { status.textContent = "已打开系统分享面板。"; }
       } else if (result.status === "cancelled") {
-        if (status) { status.textContent = "已取消分享。"; }
+        if (status) { status.textContent = "求助卡已生成，尚未确认发送。"; }
       } else if (result.status === "unsupported") {
         if (status) { status.textContent = "这个浏览器不支持系统分享，请点「复制求助链接」。"; }
         var copyBtn = $("#deferCopyBtn");
@@ -1550,8 +1599,12 @@
     var url = helperShareUrl();
     var status = $("#deferShareStatus");
     var error = $("#deferShareError");
-    if (!DeferShare || !url) {
-      if (status) { status.textContent = "求助卡服务尚未接入，暂时没有可复制的链接。"; }
+    if (!DeferShare || !deferHelpSession) {
+      if (status) { status.textContent = "请先生成求助卡，再复制链接。"; }
+      return;
+    }
+    if (!url) {
+      if (status) { status.textContent = "求助卡已生成，但刷新后原链接不再显示；请点「换联系人」生成新链接。"; }
       return;
     }
     if (error) { error.textContent = ""; }
@@ -1654,12 +1707,524 @@
           formFingerprint: state.defer.formFingerprint
         });
         DeferCore.assertSafeHelpPayload(payload);
-        out.push({ id: item.id, payload: payload });
+        out.push({ id: item.id, item: item, field: field, payload: payload });
       });
     } catch (e) {
       return { ok: false, code: (e && e.code) || "preview-failed", items: [] };
     }
     return { ok: true, code: "", items: out };
+  }
+
+  function helpSessionItems() {
+    var source = deferHelpSession && deferHelpSession.items;
+    return source && typeof source === "object" ? source : {};
+  }
+
+  function helpSessionMap() {
+    var map = {};
+    var items = helpSessionItems();
+    Object.keys(items).forEach(function (fieldKey) {
+      var entry = items[fieldKey];
+      if (entry && entry.itemId) {
+        map[String(entry.itemId)] = { fieldKey: fieldKey, entry: entry };
+      }
+    });
+    return map;
+  }
+
+  function setDeferCardStatus(text) {
+    deferStatusNotice = text || "";
+    renderHelpCardStatus();
+  }
+
+  function helpStatusCounts(card) {
+    var items = card && Array.isArray(card.items) ? card.items : null;
+    if (!items) {
+      var sessionItems = helpSessionItems();
+      return { total: Object.keys(sessionItems).length, answered: 0 };
+    }
+    return {
+      total: items.length,
+      answered: items.filter(function (item) { return !!item.reply; }).length
+    };
+  }
+
+  function renderHelpCardStatus() {
+    var el = $("#deferCardStatus");
+    if (!el) { return; }
+    if (deferTerminalStatus === "invalid") {
+      el.textContent = "求助链接已失效。填写进度还在本机，可以重新打包一张求助卡。";
+      return;
+    }
+    if (deferTerminalStatus === "expired" || (deferServerCard && deferServerCard.status === "expired")) {
+      el.textContent = "求助卡已过期。填写进度还在本机，可以重新打包一张求助卡。";
+      return;
+    }
+    if (deferTerminalStatus === "closed" || (deferServerCard && deferServerCard.status === "closed")) {
+      el.textContent = "求助卡已关闭。填写进度还在本机。";
+      return;
+    }
+    if (!deferHelpSession) {
+      var closedItems = pendingItems().filter(function (item) { return item.state === "closed"; });
+      el.textContent = closedItems.length ? "求助卡已关闭。填写进度还在本机。" : "";
+      return;
+    }
+    if (deferStatusNotice) { el.textContent = deferStatusNotice; return; }
+
+    var card = deferServerCard;
+    var counts = helpStatusCounts(card);
+    var suffix = counts.total ? " 已答 " + counts.answered + "/" + counts.total + "。" : "";
+    if (!card) {
+      el.textContent = "求助卡已生成，尚未确认发送。" + suffix;
+      return;
+    }
+    var base = "等待回复。";
+    if (card.status === "partial") { base = "已回复一部分。"; }
+    else if (card.status === "answered") { base = "已全部回复，等待本人确认。"; }
+    else if (card.status === "resolved") { base = "本人已确认全部回复。"; }
+    else if (card.status === "pending") { base = "等待回复。"; }
+    el.textContent = base + suffix;
+  }
+
+  function helperUrlFromSharePath(sharePath) {
+    var path = String(sharePath || "").trim();
+    if (!path) { return ""; }
+    try {
+      var url = new URL(path, window.location.origin).href;
+      if (DeferShare && typeof DeferShare.isSafeHelperUrl === "function" &&
+          !DeferShare.isSafeHelperUrl(url)) {
+        return "";
+      }
+      return url;
+    } catch (e) {
+      return "";
+    }
+  }
+
+  function markTerminalPendingItems(kind) {
+    if (!DeferCore) { return; }
+    var event = kind === "closed" ? "CLOSE" : "EXPIRE";
+    var now = Date.now();
+    Object.keys(state.defer.pendingByKey).forEach(function (key) {
+      var item = state.defer.pendingByKey[key];
+      if (!item || item.state === "accepted" || item.state === "superseded") { return; }
+      var result = DeferCore.applyItemEvent(item, event, { now: now });
+      if (result && result.ok && result.item) {
+        state.defer.pendingByKey[key] = result.item;
+      }
+    });
+  }
+
+  function stopOwnerPolling(abortRequest) {
+    if (deferStatusTimer) {
+      clearTimeout(deferStatusTimer);
+      deferStatusTimer = 0;
+    }
+    if (abortRequest && deferStatusAbort) {
+      try { deferStatusAbort.abort(); } catch (e) { /* ignore */ }
+    }
+    deferStatusAbort = null;
+    deferStatusInFlight = false;
+  }
+
+  function scheduleOwnerPolling(delay) {
+    if (deferPageUnloading || document.hidden) { return; }
+    if (!deferHelpSession || !deferHelpSession.ownerToken) { return; }
+    if (deferTerminalStatus) { return; }
+    if (deferServerCard && (deferServerCard.status === "closed" || deferServerCard.status === "expired")) {
+      return;
+    }
+    if (deferStatusTimer) { clearTimeout(deferStatusTimer); }
+    deferStatusTimer = setTimeout(function () {
+      deferStatusTimer = 0;
+      refreshOwnerStatus();
+    }, Math.max(0, Number(delay) || 0));
+  }
+
+  function applyOwnerStatusToItems(view) {
+    var byId = helpSessionMap();
+    var newReplies = [];
+    var updatedReplies = [];
+    var now = Date.now();
+    (view.items || []).forEach(function (statusItem) {
+      var entry = byId[statusItem.itemId];
+      if (!entry) { return; }
+      var local = state.defer.pendingByKey[entry.fieldKey];
+      if (!local || !statusItem.reply) { return; }
+
+      var previousRev = local.reply ? local.reply.rev : 0;
+      var result = DeferCore.applyItemEvent(local, "REPLY_RECEIVED", {
+        now: now,
+        reply: {
+          value: statusItem.reply.value,
+          from: statusItem.reply.sourceLabel || "家人",
+          at: statusItem.reply.repliedAt || now,
+          rev: statusItem.reply.revision
+        }
+      });
+      if (!result || !result.ok || !result.changed) { return; }
+      var updated = previousRev > 0 && previousRev !== statusItem.reply.revision;
+      result.item.replyUpdated = updated;
+      state.defer.pendingByKey[entry.fieldKey] = result.item;
+      if (!previousRev) { newReplies.push(statusItem.itemId); }
+      else if (updated) { updatedReplies.push(statusItem.itemId); }
+    });
+    return { newReplies: newReplies, updatedReplies: updatedReplies };
+  }
+
+  function markOwnerStatusUnavailable(kind, message) {
+    deferTerminalStatus = kind;
+    deferServerCard = null;
+    deferHelperUrl = "";
+    deferStatusNotice = "";
+    markTerminalPendingItems(kind === "closed" ? "closed" : "expired");
+    stopOwnerPolling(true);
+    if (deferHelpSession) {
+      persistDeferDraft();
+    }
+    renderDeferPanel();
+    renderHelpCardStatus();
+    setDeferPanelStatus(message || "这张求助卡暂时不可用，填写进度已保留。");
+    Minglu.speak(message || "这张求助卡暂时不可用，填写进度已保留。");
+  }
+
+  function refreshOwnerStatus() {
+    if (!DeferApi || !deferHelpSession || !deferHelpSession.ownerToken) {
+      return Promise.resolve(false);
+    }
+    if (deferPageUnloading || document.hidden || deferStatusInFlight) {
+      return Promise.resolve(false);
+    }
+    if (deferTerminalStatus) { return Promise.resolve(false); }
+
+    deferStatusInFlight = true;
+    var controller = null;
+    if (typeof window.AbortController === "function") {
+      controller = new window.AbortController();
+      deferStatusAbort = controller;
+    }
+
+    return DeferApi.getOwnerStatus(deferHelpSession.ownerToken, {
+      signal: controller ? controller.signal : undefined,
+      timeoutMs: 10000
+    }).then(function (view) {
+      deferStatusFailures = 0;
+      deferStatusNotice = "";
+      var previousStatus = deferLastCardStatus;
+      var applied = applyOwnerStatusToItems(view);
+      deferServerCard = view;
+      deferLastRevision = view.revision;
+      deferLastCardStatus = view.status;
+      deferHelpSession.revision = view.revision;
+      if (view.expiresAt) { deferHelpSession.expiresAt = view.expiresAt; }
+
+      if (view.status === "expired") {
+        markOwnerStatusUnavailable("expired", "求助卡已过期。填写进度已保留，可以重新打包。");
+        return true;
+      }
+      if (view.status === "closed") {
+        markOwnerStatusUnavailable("closed", "求助卡已关闭。填写进度已保留。");
+        return true;
+      }
+
+      persistDeferDraft();
+      renderDeferPanel();
+      renderHelpCardStatus();
+
+      if (applied.newReplies.length) {
+        Minglu.speak("联系人回复了 " + applied.newReplies.length + " 项。请逐项听一遍，再决定填不填。");
+      } else if (applied.updatedReplies.length) {
+        Minglu.speak("有一项回答更新了，需要重新确认。");
+      } else if (previousStatus && previousStatus !== "answered" &&
+                 view.status === "answered") {
+        Minglu.speak("联系人已经全部回复，请逐项听一遍，再决定填不填。");
+      }
+
+      if (view.status !== "resolved") {
+        scheduleOwnerPolling(6000);
+      }
+      return true;
+    }).catch(function (err) {
+      if (deferPageUnloading || (err && err.code === "ABORTED")) {
+        return false;
+      }
+      if (err && (err.status === 401 || err.status === 404 || err.status === 410)) {
+        var kind = "invalid";
+        if (err.status === 410) {
+          kind = err.code === "CARD_CLOSED" ? "closed" : "expired";
+        }
+        markOwnerStatusUnavailable(kind,
+          kind === "closed" ? "求助卡已关闭。填写进度已保留。" :
+          kind === "expired" ? "求助卡已过期。填写进度已保留，可以重新打包。" :
+          "求助链接已失效。填写进度已保留，可以重新打包。");
+        return false;
+      }
+      deferStatusFailures += 1;
+      setDeferCardStatus("网络暂时断开，保留当前进度。");
+      var wait = Math.min(60000, 6000 * Math.pow(2, Math.max(0, deferStatusFailures - 1)));
+      scheduleOwnerPolling(wait);
+      return false;
+    }).then(function (result) {
+      deferStatusInFlight = false;
+      deferStatusAbort = null;
+      return result;
+    }, function (err) {
+      deferStatusInFlight = false;
+      deferStatusAbort = null;
+      throw err;
+    });
+  }
+
+  function startOwnerPolling() {
+    if (!DeferApi || !deferHelpSession || !deferHelpSession.ownerToken) { return; }
+    if (deferTerminalStatus) { return; }
+    stopOwnerPolling(true);
+    deferStatusFailures = 0;
+    scheduleOwnerPolling(0);
+  }
+
+  function setDeferCreateStatus(text) {
+    var el = $("#deferCreateStatus");
+    if (el) { el.textContent = text || ""; }
+  }
+
+  function hideCreateConfirmation() {
+    var box = $("#deferCreateConfirm");
+    if (box) { box.hidden = true; }
+    setDeferCreateStatus("");
+  }
+
+  function showCreateConfirmation(built) {
+    var box = $("#deferCreateConfirm");
+    var button = $("#deferCreateBtn");
+    if (!box || !button) { return; }
+    box.hidden = false;
+    button.disabled = false;
+    setDeferCreateStatus("请确认将发送 " + built.items.length + " 项，然后点「确认生成求助卡」。");
+    try { button.focus(); } catch (e) { /* ignore */ }
+  }
+
+  function applyCreateResultToPending(built) {
+    built.items.forEach(function (entry) {
+      var field = entry.field;
+      if (!field) { return; }
+      var current = state.defer.pendingByKey[field.key];
+      if (!current) { return; }
+      if (current.state === "deferred") {
+        var result = DeferCore.applyItemEvent(current, "CREATE_CARD", { now: Date.now() });
+        if (result && result.ok && result.item) {
+          state.defer.pendingByKey[field.key] = result.item;
+        } else {
+          current.state = "sent";
+        }
+      }
+    });
+  }
+
+  function createHelpCard() {
+    if (deferCreateInFlight) { return; }
+    if (!DeferApi || !DeferCore) {
+      setDeferCreateStatus("求助卡服务尚未接入，暂时不能生成。");
+      return;
+    }
+    if (deferHelpSession) {
+      setDeferCreateStatus("已有一张求助卡在进行中，请先分享、关闭或重新打包。");
+      return;
+    }
+
+    var built = buildHelpPreview();
+    if (!built.ok) {
+      setDeferCreateStatus("预览没有通过安全检查（" + built.code + "），已停止生成。");
+      return;
+    }
+
+    var safeItems = built.items.map(function (entry) { return entry.payload; });
+    try {
+      safeItems.forEach(function (item) { DeferCore.assertSafeHelpPayload(item); });
+    } catch (e) {
+      setDeferCreateStatus("发送内容没有通过安全检查，已停止生成。");
+      return;
+    }
+
+    deferCreateInFlight = true;
+    var confirmBtn = $("#deferCreateBtn");
+    var askBtn = $("#deferAskAll");
+    if (confirmBtn) { confirmBtn.disabled = true; }
+    if (askBtn) { askBtn.disabled = true; }
+    setDeferCreateStatus("正在整理 " + built.items.length + " 个问题…");
+    setDeferPanelStatus("正在整理 " + built.items.length + " 个问题…");
+
+    var controller = null;
+    if (typeof window.AbortController === "function") {
+      controller = new window.AbortController();
+      deferCreateAbort = controller;
+    }
+
+    var formTitle = state.schema && state.schema.form ? state.schema.form.title : "一张表";
+    Promise.resolve().then(function () {
+      return DeferApi.createCard({
+        formTitle: formTitle || "一张表",
+        items: safeItems
+      }, {
+        signal: controller ? controller.signal : undefined,
+        timeoutMs: 15000
+      });
+    }).then(function (created) {
+      if (!created || !created.ownerToken || !created.cardId) {
+        throw new Error("创建结果不完整");
+      }
+      var helperUrl = helperUrlFromSharePath(created.sharePath);
+      var itemMap = {};
+      built.items.forEach(function (entry) {
+        var field = entry.field;
+        if (!field) { return; }
+        itemMap[field.key] = {
+          itemId: entry.payload.itemId,
+          fieldKey: field.key,
+          fieldFingerprint: entry.payload.fieldFingerprint,
+          index: entry.item && Number.isFinite(entry.item.index) ? entry.item.index : 0
+        };
+      });
+      deferHelpSession = {
+        cardId: created.cardId,
+        ownerToken: created.ownerToken,
+        expiresAt: created.expiresAt,
+        revision: created.revision,
+        items: itemMap
+      };
+      deferHelperUrl = helperUrl;
+      deferServerCard = null;
+      deferTerminalStatus = "";
+      deferStatusNotice = "";
+      deferLastRevision = created.revision;
+      deferLastCardStatus = "pending";
+      deferLastReplyIds = {};
+      applyCreateResultToPending(built);
+      persistDeferDraft();
+      hideCreateConfirmation();
+      deferCreateInFlight = false;
+      deferCreateAbort = null;
+      renderDeferPanel();
+      renderHelpCardStatus();
+      setDeferPanelStatus(helperUrl
+        ? "求助卡已生成，尚未确认发送。"
+        : "求助卡已生成，但分享链接格式异常；请点「换联系人」重新生成链接。");
+      Minglu.speak(helperUrl
+        ? "求助卡已生成，尚未确认发送。可以分享给联系人，或复制链接。"
+        : "求助卡已生成，但分享链接暂时不可用。");
+      startOwnerPolling();
+    }).catch(function (err) {
+      deferCreateInFlight = false;
+      deferCreateAbort = null;
+      if (err && err.code === "ABORTED") {
+        setDeferCreateStatus("已取消生成求助卡。");
+        setDeferPanelStatus("已取消生成求助卡，填写进度还在。");
+      } else if (err && err.status === 429) {
+        setDeferCreateStatus("请求太频繁，请稍后再试。");
+        setDeferPanelStatus("请求太频繁，求助卡尚未生成。");
+      } else {
+        setDeferCreateStatus("求助卡尚未生成，请检查网络后重试。");
+        setDeferPanelStatus("求助卡尚未生成，当前填写内容已保留。");
+      }
+      if (confirmBtn) { confirmBtn.disabled = false; }
+      if (askBtn) { askBtn.disabled = false; }
+    });
+  }
+
+  function rotateHelpCard() {
+    if (!DeferApi || !deferHelpSession) {
+      setDeferPanelStatus("请先生成求助卡。");
+      return;
+    }
+    var button = $("#deferRotateBtn");
+    if (button) { button.disabled = true; }
+    setDeferPanelStatus("正在生成新的联系人链接…");
+    DeferApi.rotateHelperToken(deferHelpSession.ownerToken, { timeoutMs: 15000 })
+      .then(function (result) {
+        deferHelperUrl = helperUrlFromSharePath(result.sharePath);
+        if (result.expiresAt) { deferHelpSession.expiresAt = result.expiresAt; }
+        if (result.revision) { deferHelpSession.revision = result.revision; }
+        persistDeferDraft();
+        renderShareUi();
+        setDeferPanelStatus(deferHelperUrl
+          ? "已换联系人，旧求助链接已失效，请重新分享。"
+          : "已换联系人，但新链接格式异常，请重试。");
+        Minglu.speak("已换联系人，旧求助链接已经失效。");
+      })
+      .catch(function (err) {
+        setDeferPanelStatus(err && err.status === 429
+          ? "请求太频繁，请稍后再换联系人。"
+          : "换联系人没有完成，旧链接仍可能有效，请重试。");
+      })
+      .then(function () {
+        if (button) { button.disabled = false; }
+      });
+  }
+
+  function closeHelpCard() {
+    if (!DeferApi || !deferHelpSession) {
+      setDeferPanelStatus("没有可以关闭的求助卡。");
+      return;
+    }
+    var button = $("#deferCloseBtn");
+    if (button) { button.disabled = true; }
+    setDeferPanelStatus("正在关闭求助卡…");
+    DeferApi.closeCard(deferHelpSession.ownerToken, { timeoutMs: 15000 })
+      .then(function (result) {
+        var fp = state.defer.formFingerprint;
+        markTerminalPendingItems("closed");
+        deferTerminalStatus = "closed";
+        deferServerCard = result || null;
+        deferHelperUrl = "";
+        stopOwnerPolling(true);
+        if (fp && DeferStore) { DeferStore.clearHelpSession(fp); }
+        deferHelpSession = null;
+        persistDeferDraft();
+        renderDeferPanel();
+        renderHelpCardStatus();
+        setDeferPanelStatus("求助卡已关闭。填写进度还在本机。");
+        Minglu.speak("求助卡已关闭，填写进度还在本机。");
+      })
+      .catch(function (err) {
+        setDeferPanelStatus(err && err.status === 429
+          ? "请求太频繁，请稍后再关闭。"
+          : "关闭没有完成，求助卡仍可能有效，请重试。");
+      })
+      .then(function () {
+        if (button) { button.disabled = false; }
+      });
+  }
+
+  function repackHelpCard() {
+    var now = Date.now();
+    Object.keys(state.defer.pendingByKey).forEach(function (key) {
+      var item = state.defer.pendingByKey[key];
+      if (!item || (item.state !== "expired" && item.state !== "closed" && item.state !== "rejected")) {
+        return;
+      }
+      item.state = "deferred";
+      item.reply = null;
+      item.replyUpdated = false;
+      item.updatedAt = now;
+      item.lastEvent = "REOPEN";
+      item.timestamps = item.timestamps || {};
+      item.timestamps.updatedAt = now;
+    });
+    deferHelpSession = null;
+    deferHelperUrl = "";
+    deferServerCard = null;
+    deferTerminalStatus = "";
+    deferStatusNotice = "";
+    deferLastRevision = null;
+    deferLastReplyIds = {};
+    stopOwnerPolling(true);
+    if (state.defer.formFingerprint && DeferStore) {
+      DeferStore.clearHelpSession(state.defer.formFingerprint);
+    }
+    persistDeferDraft();
+    updateDeferUI();
+    setDeferPanelStatus("旧的求助链接已清除，可以重新打包求助卡。");
+    Minglu.speak("旧的求助链接已清除，可以重新打包。");
   }
 
   function renderDeferStats(items) {
@@ -1741,24 +2306,34 @@
     var actions = $("#deferPanelActions");
     var ask = $("#deferAskAll");
     var keep = $("#deferKeepBlank");
+    var repack = $("#deferRepack");
     if (!panel || !list) { return; }
 
     var items = pendingItems();
     var unsent = unsentItems();
     panel.hidden = false;
-    if (empty) { empty.hidden = items.length > 0; }
-    if (actions) { actions.hidden = items.length === 0; }
+    if (empty) {
+      empty.hidden = items.length > 0;
+      empty.textContent = deferTerminalStatus
+        ? "这张求助卡已结束，填写进度还在本机，可以重新打包。"
+        : "没有待问项，可以开始核对。";
+    }
+    if (actions) { actions.hidden = items.length === 0 && !deferTerminalStatus; }
     if (ask) {
       ask.hidden = unsent.length === 0;
       ask.disabled = unsent.length === 0;
       updateAskLabel();
     }
+    if (repack) { repack.hidden = !deferTerminalStatus; }
     if (keep) {
       var allDeferredOptional = items.length > 0 && items.every(function (item) {
         return !item.required && item.state === "deferred";
       });
       keep.hidden = !allDeferredOptional;
       keep.textContent = "这些选填项保持空白";
+    }
+    if (deferTerminalStatus || items.length === 0) {
+      hideCreateConfirmation();
     }
 
     renderDeferStats(items);
@@ -1795,10 +2370,12 @@
       if (preview) { preview.hidden = true; preview.open = false; }
       if (error) { error.textContent = ""; }
       if (sharePanel) { sharePanel.hidden = true; }
+      renderHelpCardStatus();
       return;
     }
     renderDeferPreview();
     renderShareUi();
+    renderHelpCardStatus();
   }
 
   function setDeferStatus(text) {
@@ -1888,6 +2465,12 @@
   function restoreDeferDraft(schema) {
     state.defer.pendingByKey = {};
     deferHelpSession = null;
+    deferHelperUrl = "";
+    deferServerCard = null;
+    deferTerminalStatus = "";
+    deferStatusNotice = "";
+    deferLastRevision = null;
+    deferLastReplyIds = {};
     state.defer.lastApplied = null;
     state.defer.restored = false;
 
@@ -1919,6 +2502,18 @@
     state.idx = Math.max(0, Math.min(idx, maxIdx));
     state.defer.lastApplied = draft.lastApplied || null;
     deferHelpSession = draft.helpSession || null;
+    var restoredItems = Object.keys(state.defer.pendingByKey).map(function (key) {
+      return state.defer.pendingByKey[key];
+    });
+    if (restoredItems.length && restoredItems.every(function (item) { return item.state === "closed"; })) {
+      deferTerminalStatus = "closed";
+    } else if (restoredItems.length && restoredItems.every(function (item) { return item.state === "expired"; })) {
+      deferTerminalStatus = "expired";
+    } else if (!deferHelpSession && restoredItems.some(function (item) {
+      return item.state === "sent" || item.state === "replied" || item.state === "confirming";
+    })) {
+      deferTerminalStatus = "expired";
+    }
     state.defer.restored = true;
     return draft;
   }
@@ -2127,6 +2722,15 @@
   var deferAskAllBtn = $("#deferAskAll");
   if (deferAskAllBtn) {
     deferAskAllBtn.addEventListener("click", function () {
+      if (!DeferApi) {
+        setDeferPanelStatus("求助卡服务尚未接入，暂时不能生成。");
+        return;
+      }
+      if (deferHelpSession && !deferTerminalStatus) {
+        setDeferPanelStatus("已有一张求助卡在进行中，请先分享、关闭或重新打包，避免重复生成。");
+        renderShareUi();
+        return;
+      }
       var built = buildHelpPreview();
       if (!built.ok) {
         var err = $("#deferPreviewError");
@@ -2140,17 +2744,35 @@
       }
       var preview = $("#deferPreview");
       if (preview) { preview.hidden = false; preview.open = true; }
-
-      if (helperShareUrl() && defaultContact()) {
-        renderShareUi();
-        startShare();
-        return;
-      }
-
-      setDeferPanelStatus("已在本机核对将发送的 " + built.items.length +
-        " 项内容，并通过安全检查；联网求助尚未接入，本次没有生成或发送求助卡。");
-      Minglu.speak("已在本机核对将要发送的内容。联网求助还没接入，这次没有发送。");
+      showCreateConfirmation(built);
+      setDeferPanelStatus("请核对预览，再点「确认生成求助卡」。");
+      Minglu.speak("请核对将要发送的 " + built.items.length + " 项内容，确认后再生成求助卡。");
     });
+  }
+
+  var deferCreateBtn = $("#deferCreateBtn");
+  if (deferCreateBtn) {
+    deferCreateBtn.addEventListener("click", createHelpCard);
+  }
+  var deferCreateCancelBtn = $("#deferCreateCancel");
+  if (deferCreateCancelBtn) {
+    deferCreateCancelBtn.addEventListener("click", function () {
+      hideCreateConfirmation();
+      setDeferPanelStatus("已取消生成求助卡，填写进度还在本机。");
+      Minglu.speak("已取消生成求助卡。");
+    });
+  }
+  var deferRotateBtn = $("#deferRotateBtn");
+  if (deferRotateBtn) {
+    deferRotateBtn.addEventListener("click", rotateHelpCard);
+  }
+  var deferCloseBtn = $("#deferCloseBtn");
+  if (deferCloseBtn) {
+    deferCloseBtn.addEventListener("click", closeHelpCard);
+  }
+  var deferRepackBtn = $("#deferRepack");
+  if (deferRepackBtn) {
+    deferRepackBtn.addEventListener("click", repackHelpCard);
   }
 
   var deferKeepBlankBtn = $("#deferKeepBlank");
@@ -2615,6 +3237,25 @@
       } else { done(); }
     });
   }
+
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) {
+      stopOwnerPolling(true);
+    } else if (deferHelpSession && !deferTerminalStatus) {
+      refreshOwnerStatus();
+    }
+  });
+  window.addEventListener("pagehide", function () {
+    deferPageUnloading = true;
+    stopOwnerPolling(true);
+    if (deferCreateAbort) {
+      try { deferCreateAbort.abort(); } catch (e) { /* ignore */ }
+    }
+  });
+  window.addEventListener("pageshow", function () {
+    deferPageUnloading = false;
+    if (deferHelpSession && !deferTerminalStatus) { startOwnerPolling(); }
+  });
 
   initSchema();
   loadUserNotices();

@@ -96,6 +96,7 @@ test("草稿：保存后能原样恢复，键名按 formFingerprint 隔离", () 
       cardId: "card-1",
       ownerToken: "a".repeat(64),
       expiresAt: NOW + 60 * 60 * 1000,
+      revision: 7,
       items: { [item.id]: { cardItemId: "help-1" } }
     },
     lastApplied: {
@@ -118,6 +119,7 @@ test("草稿：保存后能原样恢复，键名按 formFingerprint 隔离", () 
   assert.equal(saved.pendingItems[0].fieldKey, "name");
   assert.equal(saved.pendingItems[0].draftValue, "张");
   assert.equal(saved.helpSession.ownerToken, "a".repeat(64));
+  assert.equal(saved.helpSession.revision, 7);
   assert.deepEqual(saved.helpSession.items[item.id], { cardItemId: "help-1" });
   assert.equal(saved.lastApplied.appliedValue, "张三");
 
@@ -504,6 +506,8 @@ test("待问项：保留必要状态，丢弃非法状态与未知字段", () =>
   });
   good.extra = "drop-me";
   good.helperToken = "drop-me";
+  good.replyUpdated = true;
+  good.reply = { value: "张三", from: "女儿", at: NOW, rev: 2 };
 
   const badState = Object.assign({}, good, { id: "bad", state: "hacked" });
   const wrongForm = Object.assign({}, good, { id: "wrong", formFingerprint: "ffffffffffffffff" });
@@ -518,6 +522,8 @@ test("待问项：保留必要状态，丢弃非法状态与未知字段", () =>
   assert.deepEqual(saved.pendingItems[0].options, [{ value: "a", label: "甲" }]);
   assert.equal(Object.prototype.hasOwnProperty.call(saved.pendingItems[0], "extra"), false);
   assert.equal(Object.prototype.hasOwnProperty.call(saved.pendingItems[0], "helperToken"), false);
+  assert.equal(saved.pendingItems[0].replyUpdated, true);
+  assert.equal(saved.pendingItems[0].reply.rev, 2);
 });
 
 test("联系人：读取不篡改时间戳，多个默认只保留第一个", () => {

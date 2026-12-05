@@ -316,6 +316,7 @@
       state: state,
       draftValue: null,
       reply: cleanReply(raw.reply),
+      replyUpdated: !!raw.replyUpdated,
       createdAt: numOrNull(raw.createdAt) || 0,
       updatedAt: numOrNull(raw.updatedAt) || 0,
       timestamps: cleanTimestamps(raw.timestamps),
@@ -390,6 +391,7 @@
       cardId: cleanString(raw.cardId, 80),
       ownerToken: ownerToken,
       expiresAt: expiresAt,
+      revision: intInRange(raw.revision, 0, 999999, 1),
       items: cleanHelpItems(raw.items)
     };
   }
