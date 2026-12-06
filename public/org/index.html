@@ -170,8 +170,7 @@
       <ol class="stepbar" id="stepbar" aria-label="流程步骤">
         <li data-step="0"><span class="no">⌂</span>工作台总览</li>
         <li data-step="1"><span class="no">1</span>导入表单</li>
-        <li data-step="3"><span class="no">2</span>修复</li>
-        <li data-step="4"><span class="no">3</span>完成发布</li>
+                <li data-step="4"><span class="no">2</span>完成发布</li>
       </ol>
 
       <div class="publish-status">
@@ -230,9 +229,10 @@
       </div>
 
       <div class="btn-row">
-        <button type="button" class="btn" id="toStep2" disabled>下一步：直接修复</button>
+        <button type="button" class="btn" id="toStep2" disabled>下一步：处理并发布</button>
       </div>
       <p class="foot-note" id="gate1"></p>
+      <p class="view-note" id="autoStatus" role="status"></p>
     </section>
 
 
@@ -291,12 +291,17 @@
 
     <!-- ================= 第 4 步：复检交付 ================= -->
     <section class="step-panel" id="panel-4" hidden aria-labelledby="title-4">
-      <h1 class="step-title" id="title-4" tabindex="-1">第 3 步：复检与发布</h1>
+      <h1 class="step-title" id="title-4" tabindex="-1">第 2 步：复检与发布</h1>
 
       <div id="recheckResult"></div>
       <div id="recheckDetail"></div>
 
       <div id="deliverGate" class="gate"></div>
+
+      <div class="card" id="publishPreviewCard">
+        <h2 class="u-1">发布前预览（修复后的表）</h2>
+        <div id="publishPreview"></div>
+      </div>
 
       <!-- ================= 发布前预听：模拟视障用户会听到什么 ================= -->
       <div class="card sim-card" aria-labelledby="simTitle">
@@ -608,7 +613,7 @@
 
   /* ---------- 步骤切换与门禁 ---------- */
   function goStep(n) {
-    [0, 1, 3, 4].forEach(function (i) {
+    [0, 1, 4].forEach(function (i) {
       $("#panel-" + i).hidden = (i !== n);
       var li = document.querySelector('.stepbar li[data-step="' + i + '"]');
       li.classList.toggle("active", i === n);
@@ -616,6 +621,7 @@
     });
     $("#title-" + n).focus();
     if (n === 0 && typeof renderBench === "function") { renderBench(); }
+    if (n === 1) { setProcessing(false); }
     window.scrollTo(0, 0);
   }
 
@@ -918,16 +924,26 @@
   });
 
   function advanceToCheck() {
-    var enter = function () { goStep(3); autoRepair(); };
-    if (!state.report) { loadReport().then(enter); }
-    else { enter(); }
+    if (!state.report) { loadReport().then(function () { autoRepair(); }); }
+    else { autoRepair(); }
   }
 
-  /* 全自动修复（2026-12-06 定版）：进入修复步后，待拍板项按建议自动处理，
-     随后自动点「一键修好」；修复完成后的复检与跳步由 doFix 既有逻辑接管。
-     任一环不满足条件就停在修复步，走原有手动流程，不假装已修。 */
+  function setProcessing(on, text) {
+    var b = $("#toStep2");
+    if (b) {
+      b.disabled = on;
+      b.textContent = on ? "正在处理…" : "下一步：处理并发布";
+    }
+    var st = $("#autoStatus");
+    if (st) { st.textContent = text || ""; }
+  }
+
+  /* 全自动处理（2026-12-06 定版）：没有修复页。导入后在后台依次完成
+     诊断 → 待拍板项按建议处理 → 修复 → 复检，全部走完直接落到发布步；
+     处理进度显示在导入步的状态行里。任一环不满足条件就停住并说明，不假装已修。 */
   function autoRepair() {
     if (!state.report) { return; }
+    setProcessing(true, "正在诊断…");
     var pend = (state.report.issues || []).filter(function (it) {
       return UNCERTAIN_CATS[it.category] && !state.decisions[it.id];
     });
@@ -937,10 +953,27 @@
     }
     refreshGates();
     if (state.fixedDone) {
-      setTimeout(function () { if (state.fixedDone) { runRecheck(); goStep(4); } }, 350);
-    } else if (pendingLeft() === 0) {
-      setTimeout(function () { if (!state.fixedDone && pendingLeft() === 0) { $("#doFix").click(); } }, 350);
+      runRecheck();
+      goStep(4);
+      return;
     }
+    if (pendingLeft() > 0) {
+      setProcessing(false, "还有需要拍板的问题没处理完，自动处理停住了，请刷新页面重试。");
+      return;
+    }
+    setProcessing(true, "诊断完成，正在自动修复…");
+    $("#doFix").click();
+    var waited = 0;
+    var iv = setInterval(function () {
+      waited += 400;
+      if (state.fixedDone) {
+        clearInterval(iv);
+        setProcessing(true, "修复完成，正在复检…");
+      } else if (waited > 30000) {
+        clearInterval(iv);
+        setProcessing(false, "自动处理没走完，请刷新页面重试。");
+      }
+    }, 400);
   }
 
   $("#toStep2").addEventListener("click", advanceToCheck);
@@ -1395,7 +1428,7 @@
         state.fixedDone = true;
         $("#doFix").disabled = false;
         refreshGates();
-        setTimeout(function () { if (state.fixedDone) { runRecheck(); goStep(4); } }, 6000);
+        setTimeout(function () { if (state.fixedDone) { runRecheck(); goStep(4); } }, 900);
         return;
       }
       var it = items[i];
@@ -1477,6 +1510,26 @@
     return out;
   }
 
+  /* 发布前预览：示例表看修复版 fixed.html，其余表按修复后的结构列出每一项 */
+  function renderPublishPreview() {
+    var box = $("#publishPreview");
+    if (!box) { return; }
+    if (isSample()) {
+      box.innerHTML = '<iframe class="u-18" title="修复后表单预览" src="../data/fixed.html"></iframe>';
+      return;
+    }
+    var f = (state.schema && state.schema.fields) || [];
+    if (!f.length) {
+      box.innerHTML = '<p class="foot-note">暂无可预览的内容。</p>';
+      return;
+    }
+    box.innerHTML = '<ul class="review-list">' + f.map(function (x, i) {
+      var opts = (x.options || []).map(function (o) { return esc((o && o.label) || o || ""); }).filter(Boolean).join("、");
+      return "<li><b>" + esc(x.label || ("第 " + (i + 1) + " 项")) + "</b> · " + esc(libTypeText(x.type)) +
+        (x.required ? " · 必填" : " · 选填") + (opts ? " · 选项：" + opts : "") + "</li>";
+    }).join("") + "</ul>";
+  }
+
   function runRecheck() {
     var before = (state.report.summary && state.report.summary.total_instances) || violationsText(state.report.issues);
 
@@ -1505,6 +1558,7 @@
           }).join("") + "</ul></div>";
         $("#deliverGate").innerHTML = "";
       }
+      renderPublishPreview();
       refreshGates();
       return;
     }
@@ -1521,6 +1575,7 @@
         '确认输出 0 类 / 0 处后，再把结果用「导入产物」拿回来。按设计：<b>复检未清零，不发布、不导出。</b></div>' +
         '<p class="foot-note">注：换表链路尚未完整验收，本包不在页面上假装它已跑通。</p>';
       $("#deliverGate").innerHTML = "";
+      renderPublishPreview();
       refreshGates();
       return;
     }
@@ -1549,6 +1604,7 @@
         ? '<div class="alert alert-ok">复检清零（0 类 / 0 处），可以交付。</div>'
         : '<div class="alert alert-err">复检未清零，按设计不发布、不导出。</div>';
 
+      renderPublishPreview();
       refreshGates();
     }).catch(function () {
       $("#recheckResult").innerHTML = '<div class="alert alert-err">' + Minglu.explainLoadError("fixed.html") + "</div>";
@@ -1611,7 +1667,7 @@
     });
   });
 
-  $("#backTo3").addEventListener("click", function () { goStep(3); });
+  $("#backTo3").addEventListener("click", function () { goStep(1); });
 
   /* ---------- 发布前预听：模拟视障用户会听到什么（2026-12） ---------- */
   var SIM_TYPE = {
@@ -1912,11 +1968,7 @@
   Array.prototype.forEach.call(document.querySelectorAll("[data-goto]"), function (b) {
     b.addEventListener("click", function () {
       var n = parseInt(b.getAttribute("data-goto"), 10);
-      if (n === 3) {
-        if (!state.report) { loadReport().then(function () { renderFixScope(); goStep(3); }); }
-        else { renderFixScope(); goStep(3); }
-        return;
-      }
+      if (n === 3) { advanceToCheck(); return; }
       goStep(n);
     });
   });
@@ -2221,11 +2273,8 @@
     state.recheck = null;
     renderModel();
     var st = document.getElementById("tplStatus");
-    if (st) { st.textContent = "已按「" + schema.form.title + "」新建一张表，共 " + schema.fields.length + " 项；字段已带入，接下来照常诊断与修复。"; }
-    loadReport().then(function () {
-      renderFixScope();
-      goStep(3);
-    });
+    if (st) { st.textContent = "已按「" + schema.form.title + "」新建一张表，共 " + schema.fields.length + " 项；字段已带入，接下来自动诊断、修复、复检。"; }
+    loadReport().then(function () { autoRepair(); });
   }
 
   Array.prototype.forEach.call(document.querySelectorAll("[data-tpl]"), function (b) {
