@@ -1375,6 +1375,48 @@ if (pending && pending.state === "deferred") {
   if (_savedTts === "1") { setTtsState(true); }
   reflectAccessRate();
 
+  /* ---------- 点读：朗读开启时点哪念哪（2026-12 追加；事件委托 + 捕获阶段，不拦截点击） ----------
+     用捕获阶段：点读先念，被点按钮自身逻辑（逐项朗读/回读/进度播报）随后的朗读会打断它，
+     因此现有朗读流程一律不受影响；朗读关闭时 Minglu.speak 直接返回，点哪都不念。 */
+  var POINT_MAX = 200;
+  var POINT_SKIP = ".opt-speak, #readAllOpts, #readProgressBtn, #voiceFillBtn, #vfCancel, #vfOk, #accessPreview, #ttsBtn, #accessTtsOn, #accessTtsOff";
+  var POINT_CARD = ".form-card, .notice-item, .my-case-row, .access-opt";
+  var POINT_GENERIC = "h1, h2, h3, h4, h5, h6, p, li, label, .flabel";
+
+  function pointOwnText(el) {
+    var s = "";
+    for (var i = 0; i < el.childNodes.length; i++) {
+      if (el.childNodes[i].nodeType === 3) { s += el.childNodes[i].textContent; }
+    }
+    return s;
+  }
+  function pointClean(text) {
+    return String(text || "").replace(/\s+/g, " ").trim();
+  }
+  function pointReadUnit(target) {
+    var interactive = target.closest("button, a");
+    if (interactive) { return interactive; }
+    var card = target.closest(POINT_CARD);
+    if (card) { return card; }
+    var generic = target.closest(POINT_GENERIC);
+    if (generic) { return generic; }
+    return null;
+  }
+  function pointSpeak(e) {
+    if (!Minglu.isTTS()) { return; }
+    var t = e.target;
+    if (!t || t.nodeType !== 1) { return; }
+    if (t.closest("input, textarea, select")) { return; }
+    if (t.closest(POINT_SKIP)) { return; }
+    var unit = pointReadUnit(t);
+    var text = unit ? pointClean(unit.innerText) : pointClean(pointOwnText(t));
+    if (!text) { return; }
+    if (text.length > POINT_MAX) { text = text.slice(0, POINT_MAX) + "……"; }
+    Minglu.speak(text);
+  }
+  var pointRoot = document.getElementById("main");
+  if (pointRoot) { pointRoot.addEventListener("click", pointSpeak, true); }
+
   function listenOnce(onText, onFail, ms) {
     startCapture(function (err, text) {
       if (err) { if (onFail) { onFail(err); } return; }
@@ -4652,7 +4694,7 @@ function broadcastDraftUpdated() {
   function loadUserNotices() {
     var box = $("#userNoticeList");
     if (!box) { return; }
-    fetch("../api/announce/public", { cache: "no-store" })
+    return fetch("../api/announce/public", { cache: "no-store" })
       .then(function (r) { return r.json(); })
       .then(function (d) {
         var items = (d && d.items) || [];
@@ -4676,6 +4718,23 @@ function broadcastDraftUpdated() {
       });
   }
 
+  /* 切换页面时念「标题 + 一句话说明」；公告栏额外报实际条数（2026-12 追加） */
+  function speakViewIntro(name) {
+    if (!Minglu.isTTS()) { return; }
+    var sec = document.querySelector('.view[data-view="' + name + '"]');
+    if (!sec) { return; }
+    var h1 = sec.querySelector("h1");
+    var desc = sec.querySelector(".view-desc");
+    var title = h1 ? pointClean(h1.innerText) : "";
+    var d = desc ? pointClean(desc.innerText) : "";
+    var text = title + (d ? "。" + d : "");
+    if (name === "notice") {
+      var n = document.querySelectorAll("#userNoticeList .notice-item").length;
+      text += "共有 " + n + " 条公告，点任意一条听全文。";
+    }
+    if (text) { Minglu.speak(text); }
+  }
+
   function showView(name) {
     VIEW_NAMES.forEach(function (v) {
       var sec = document.querySelector('.view[data-view="' + v + '"]');
@@ -4687,12 +4746,15 @@ function broadcastDraftUpdated() {
       if (on) { a.setAttribute("aria-current", "page"); } else { a.removeAttribute("aria-current"); }
     });
     window.scrollTo(0, 0);
-    if (name === "notice") { loadUserNotices(); }
-    if (name === "tasks" && typeof loadMyCases === "function") { loadMyCases(); }
-    if (name === "access") {
-      refreshAccessSettings();
-      if (Minglu.isTTS()) { speakNow("无障碍设置。这里可以调整字号、朗读和语速，每一项都写着改完有什么不一样。"); }
+    if (name === "notice") {
+      var np = loadUserNotices();
+      if (np && typeof np.then === "function") { np.then(function () { speakViewIntro("notice"); }); }
+      else { speakViewIntro("notice"); }
+    } else {
+      speakViewIntro(name);
     }
+    if (name === "tasks" && typeof loadMyCases === "function") { loadMyCases(); }
+    if (name === "access") { refreshAccessSettings(); }
     var heads = document.querySelectorAll('.view[data-view="' + name + '"] h1');
     for (var i = 0; i < heads.length; i++) {
       if (heads[i].offsetParent !== null) { try { heads[i].focus(); } catch (e) {} break; }
