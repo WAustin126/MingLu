@@ -41,8 +41,6 @@
   --warn-bg: #fff6e5;
   --warn-line: #e3cf9a;
   --warn-ink: #9a3412;
-  --teal: #0e5c6b;
-  --teal-bg: #f2faf8;
   --user-nav-size: 1.16rem;
 }
 
@@ -308,7 +306,7 @@ button, input, textarea, select { font: inherit; -webkit-tap-highlight-color: tr
 .field-stage input[type="number"],
 .field-stage textarea {
   width: 100%; padding: 15px; font-size: 1rem; font-family: inherit;
-  border: 1px solid #8b9e91; border-radius: 10px; background: var(--paper); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink);
   min-height: 54px;
 }
 .field-stage input[aria-invalid="true"] { border: 2px solid var(--error); }
@@ -684,7 +682,7 @@ dialog.lib-dialog::backdrop { background: var(--scrim); }
 }
 .side-nav a:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
 .side-nav a.active {
-  background: var(--green-hover);
+  background: var(--green);
   border-left-color: var(--accent);
   color: #fff;
   font-weight: 800;
@@ -707,6 +705,17 @@ dialog.lib-dialog::backdrop { background: var(--scrim); }
   font-size: 1rem;
 }
 .side-logout:hover, .side-logout:focus-visible { background: var(--hover-fill); color: var(--ink); }
+.side-back {
+  margin-top: auto;
+  display: flex; align-items: center;
+  min-height: 50px; padding: 0 14px;
+  border-radius: 10px;
+  color: var(--green);
+  text-decoration: none;
+  font-size: 1rem; font-weight: 700;
+}
+.side-back:hover, .side-back:focus-visible { background: var(--hover-fill); color: var(--green); }
+.side-back + .side-logout { margin-top: 0; }
 
 /* ---------- 右侧内容区 ---------- */
 .workspace { padding: 40px 44px 64px; min-width: 0; }
@@ -775,7 +784,7 @@ dialog.lib-dialog::backdrop { background: var(--scrim); }
 .org-app .u-6 { margin-top:10px }
 .org-app .u-7 { width:100%;font-family:monospace;font-size:.85em;padding:10px }
 .org-app .u-8 { margin-top:10px;min-height:44px }
-.org-app .u-9 { margin-top:16px;border-top:1px dashed #c9cdc4;padding-top:12px }
+.org-app .u-9 { margin-top:16px;border-top:1px dashed var(--line);padding-top:12px }
 .org-app .u-10 { margin-top:16px }
 .org-app .u-11 { font-size:1.02em;margin:0 0 8px }
 .org-app .u-12 { margin:8px 0 0 }
@@ -1060,7 +1069,7 @@ dialog.import-dlg h2 { font-size: 1.3rem; margin-bottom: 8px; }
 .voice-note { font-size: .9rem; color: var(--muted); }
 #voiceFillBtn { touch-action: none; user-select: none; -webkit-user-select: none; }
 #voiceFillBtn.recording { background: var(--error); border-color: var(--error); color: var(--paper); }
-.voice-card { margin-top: 16px; border: 2px solid var(--teal); border-radius: 14px; padding: 16px; background: var(--teal-bg); }
+.voice-card { margin-top: 16px; border: 2px solid var(--green); border-radius: 14px; padding: 16px; background: var(--wash); }
 .voice-card-title { margin: 0 0 4px; font-size: .95rem; color: var(--ink); }
 .voice-card-value { margin: 0 0 10px; font-size: 1.5rem; font-weight: 700; color: var(--ink); word-break: break-all; }
 .voice-card-warn { margin: 0 0 10px; color: var(--warn-ink); font-size: .92rem; }
@@ -2281,4 +2290,16 @@ dialog.info-dialog::backdrop { background: var(--scrim); }
   .org-app .data-table td:nth-child(6) { display: block; color: var(--muted); font-size: .86rem; margin-top: 3px; }
   .org-app .data-table td:nth-child(7) { display: block; margin-top: 10px; }
   .org-app .lib-batch { flex-wrap: wrap; row-gap: 8px; }
+}
+
+/* ===== 返回入口页·手机位置（2026-12-06） ===== */
+@media (max-width: 720px) {
+  .org-app .side-back {
+    position: fixed; top: 0; right: 96px; height: 56px; margin: 0;
+    display: flex; align-items: center; z-index: 59; font-size: .92rem; min-height: 0; padding: 0;
+  }
+  .user-app .side-back {
+    position: fixed; top: 8px; right: 142px; min-height: 40px; margin: 0;
+    display: flex; align-items: center; z-index: 59; font-size: .95rem; padding: 0 4px;
+  }
 }
