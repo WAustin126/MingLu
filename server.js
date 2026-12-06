@@ -329,6 +329,26 @@ function readLibrary() {
       writeLibrary(forms);
     }
   } catch (e) { /* 没有旧发布记录：空库 */ }
+  // 演示播种：库仍为空时，把仓库自带示例表《社区公益活动报名》发布进库，
+  // 保证部署后个人端立刻有表可填、能提交（form.schema.json 是随仓库提交的资产）。
+  if (!forms.length) {
+    try {
+      var sample = JSON.parse(fs.readFileSync(path.join(PUBLIC_DIR, 'data', 'form.schema.json'), 'utf8'));
+      if (sample && sample.form && Array.isArray(sample.fields) && sample.fields.length) {
+        var seedNow = new Date().toISOString();
+        forms.push({
+          id: 'lib-sample',
+          title: (sample.form && sample.form.title) || '社区公益活动报名',
+          schema: sample,
+          published: true,
+          fixed_issues: 0,
+          created_at: seedNow,
+          updated_at: seedNow
+        });
+        writeLibrary(forms);
+      }
+    } catch (e) { /* 没有示例表：空库 */ }
+  }
   return forms;
 }
 
@@ -2054,6 +2074,10 @@ function handleAuth(req, res, pathname, method) {
   }
   return false;
 }
+
+/* 启动即播种表单库：前端是直接读静态 data/library.json，必须保证部署后该文件已存在，
+   个人端打开立刻有《社区公益活动报名》可填（2026-12 追加） */
+readLibrary();
 
 server.requestTimeout = 30000;
 server.headersTimeout = 32000;
