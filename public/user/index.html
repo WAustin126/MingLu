@@ -302,17 +302,17 @@
       <div class="access-group">
         <h2 class="access-h2">字号</h2>
         <p class="access-note">把字变大，屏幕上的字和按钮都会跟着一起变大，看得更清楚。</p>
-        <div class="access-opts" role="group" aria-label="字号选择">
-          <button type="button" class="access-opt" id="accessFontStd" aria-pressed="false">标准<span class="sel-tag"></span></button>
-          <button type="button" class="access-opt" id="accessFontBig" aria-pressed="true">大<span class="sel-tag"></span></button>
-          <button type="button" class="access-opt" id="accessFontBigger" aria-pressed="false">更大<span class="sel-tag"></span></button>
+        <div class="access-opts opts-font" role="group" aria-label="字号选择">
+          <button type="button" class="access-opt" id="accessFontStd" aria-pressed="false">标准<span class="font-demo fd-std" aria-hidden="true">示例文字</span><span class="sel-tag"></span></button>
+          <button type="button" class="access-opt" id="accessFontBig" aria-pressed="true">大<span class="font-demo fd-big" aria-hidden="true">示例文字</span><span class="sel-tag"></span></button>
+          <button type="button" class="access-opt" id="accessFontBigger" aria-pressed="false">更大<span class="font-demo fd-bigger" aria-hidden="true">示例文字</span><span class="sel-tag"></span></button>
         </div>
       </div>
 
       <div class="access-group">
         <h2 class="access-h2">朗读</h2>
         <p class="access-note">打开后，页面会把字念给您听；关掉就只显示、不读。</p>
-        <div class="access-opts" role="group" aria-label="朗读开关">
+        <div class="access-opts opts-tts" role="group" aria-label="朗读开关">
           <button type="button" class="access-opt" id="accessTtsOn" aria-pressed="false">开<span class="sel-tag"></span></button>
           <button type="button" class="access-opt" id="accessTtsOff" aria-pressed="true">关<span class="sel-tag"></span></button>
         </div>
@@ -321,7 +321,7 @@
       <div class="access-group">
         <h2 class="access-h2">语速</h2>
         <p class="access-note">调朗读的快慢：慢一点听得更清楚，快一点更省时间。</p>
-        <div class="access-opts" role="group" aria-label="语速选择">
+        <div class="access-opts opts-rate" role="group" aria-label="语速选择">
           <button type="button" class="access-opt" id="accessRateSlow" aria-pressed="false">慢<span class="sel-tag"></span></button>
           <button type="button" class="access-opt" id="accessRateMid" aria-pressed="true">适中<span class="sel-tag"></span></button>
           <button type="button" class="access-opt" id="accessRateFast" aria-pressed="false">快<span class="sel-tag"></span></button>
