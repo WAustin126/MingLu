@@ -510,7 +510,7 @@ table.plain th { background: var(--soft); color: var(--green); }
 .field input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .field-row { display: flex; gap: 12px; }
 .field-row input { flex: 1 1 auto; min-width: 0; }
-.field-row .btn { flex: 0 0 auto; min-height: 52px; min-width: 132px; }
+.field-row .btn { flex: 0 0 auto; width: auto; min-height: 52px; min-width: 132px; }
 .btn.btn-block { display: flex; align-items: center; justify-content: center; width: 100%; }
 .btn.btn-lg { min-height: 58px; font-size: 1.1rem; }
 .btn.outline {
@@ -2066,6 +2066,7 @@ dialog.info-dialog::backdrop { background: var(--scrim); }
   min-width: 2.5em; font-size: .82rem; font-weight: 800;
   color: var(--green-deep); text-align: center;
 }
+.font-demo { display: none; }
 
 /* ============================================================
    苹果质感：卡片柔和投影 + 统一过渡（2026-12 追加；色值全部走 :root 变量）
@@ -2138,6 +2139,25 @@ dialog.info-dialog::backdrop { background: var(--scrim); }
   .user-app .work-top > * { flex: 0 0 auto; }
   .user-app .side-nav .nav-ico { display: block; width: 22px; height: 22px; }
   .user-app #fontBtnLg { display: none; }
+  .user-app .access-group {
+    background: var(--paper); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 20px 18px 22px;
+    box-shadow: var(--shadow-card);
+  }
+  .user-app .access-opts { flex-wrap: nowrap; }
+  .user-app .opts-font { flex-direction: column; }
+  .user-app .opts-font .access-opt {
+    width: 100%; min-height: 60px; padding: 10px 16px;
+    border-radius: var(--radius-sm); justify-content: flex-start;
+  }
+  .user-app .font-demo { display: inline; margin-left: auto; font-weight: 400; color: var(--muted); }
+  .user-app .fd-std { font-size: .95rem; }
+  .user-app .fd-big { font-size: 1.12rem; }
+  .user-app .fd-bigger { font-size: 1.32rem; }
+  .user-app .opts-tts .access-opt, .user-app .opts-rate .access-opt {
+    flex: 1 1 0; min-height: 58px; padding: 0 8px;
+    justify-content: center; border-radius: var(--radius-sm);
+  }
 }
 
 /* ===== 入口页手机版（2026-12-06 定版）：紧凑头部 + 双卡首屏全露 ===== */
