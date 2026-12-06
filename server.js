@@ -1524,6 +1524,11 @@ const server = http.createServer((req, res) => {
     return handleSubmissionStatus(req, res);
   }
 
+  if (pathname === '/api/stats') {
+    if (method !== 'GET') return json(res, 405, { error: 'method not allowed' });
+    return handleStats(req, res);
+  }
+
   if (pathname === '/api/build-form') {
     if (method !== 'POST') return json(res, 405, { error: 'method not allowed' });
     handleBuildForm(req, res).catch((e) => {
@@ -1694,6 +1699,121 @@ async function handleSubmissionStatus(req, res) {
   writeSubs(list);
   console.log('[inbox] 办件 ' + target.code + ' → ' + status);
   return json(res, 200, { ok: true, id: target.id, code: target.code, status: target.status });
+}
+
+/* ============================================================
+   数据统计：机构端看板（2026-12 追加；纯读，只返回聚合数字）
+   - 数据源：表单库 library.json + 收件箱 submissions.json
+   - 口径：
+     累计发布表单 = 表单库现有记录数（下架但没删的也算）
+     累计收到办件 = 收件箱全部记录
+     本月收到办件 = submittedAt 落在本自然月
+     已办结办件   = status === 'done'
+     平均办结时长 = 已办结记录 (updatedAt - submittedAt) 的平均小时数
+     填写完成率   = 每份办件已填字段数 ÷ 表单字段数，再对全部办件取平均
+   - 不返回姓名、手机号等任何个人字段
+   ============================================================ */
+function statMonthKey(d) {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+}
+
+function filledRatio(one) {
+  var fields = Array.isArray(one.fields) ? one.fields : [];
+  if (!fields.length) { return null; }
+  var filled = 0;
+  fields.forEach(function (f) {
+    var v = one.values ? one.values[f.key] : undefined;
+    if (Array.isArray(v)) { if (v.length) { filled++; } }
+    else if (v !== undefined && v !== null && String(v).trim() !== '') { filled++; }
+  });
+  return filled / fields.length;
+}
+
+function handleStats(req, res) {
+  var forms = readLibrary();
+  var subs = readSubs();
+  var now = new Date();
+  var thisMonth = statMonthKey(now);
+
+  var monthCount = 0;
+  var doneCount = 0;
+  var doneHours = [];
+  var ratios = [];
+  var statusCount = { 'new': 0, processing: 0, done: 0 };
+  var byForm = {};
+
+  subs.forEach(function (s) {
+    var sub = new Date(s.submittedAt);
+    var subOk = !isNaN(sub.getTime());
+    if (subOk && statMonthKey(sub) === thisMonth) { monthCount++; }
+    if (SUBMIT_STATES[s.status]) { statusCount[s.status]++; }
+    if (s.status === 'done') {
+      doneCount++;
+      var upd = new Date(s.updatedAt || s.submittedAt);
+      if (subOk && !isNaN(upd.getTime()) && upd.getTime() >= sub.getTime()) {
+        doneHours.push((upd.getTime() - sub.getTime()) / 3600000);
+      }
+    }
+    var r = filledRatio(s);
+    if (r !== null) { ratios.push(r); }
+    var key = String(s.formTitle || '未命名表单');
+    if (!byForm[key]) { byForm[key] = { title: key, count: 0, done: 0 }; }
+    byForm[key].count++;
+    if (s.status === 'done') { byForm[key].done++; }
+  });
+
+  /* 近 6 个月（含本月） */
+  var monthly = [];
+  var byKey = {};
+  for (var i = 5; i >= 0; i--) {
+    var d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    var row = {
+      key: statMonthKey(d),
+      label: (d.getMonth() === 0 ? d.getFullYear() + '年1月' : (d.getMonth() + 1) + '月'),
+      received: 0, done: 0
+    };
+    monthly.push(row);
+    byKey[row.key] = row;
+  }
+  subs.forEach(function (s) {
+    var sub = new Date(s.submittedAt);
+    if (isNaN(sub.getTime())) { return; }
+    var m = byKey[statMonthKey(sub)];
+    if (!m) { return; }
+    m.received++;
+    if (s.status === 'done') { m.done++; }
+  });
+
+  var avgDoneHours = null;
+  if (doneHours.length) {
+    avgDoneHours = doneHours.reduce(function (a, b) { return a + b; }, 0) / doneHours.length;
+  }
+  var fillRate = null;
+  if (ratios.length) {
+    fillRate = ratios.reduce(function (a, b) { return a + b; }, 0) / ratios.length;
+  }
+  var formList = Object.keys(byForm).map(function (k) { return byForm[k]; });
+  formList.sort(function (a, b) { return b.count - a.count || String(a.title).localeCompare(String(b.title)); });
+
+  return json(res, 200, {
+    ok: true,
+    generatedAt: now.toISOString(),
+    forms: {
+      total: forms.length,
+      published: forms.filter(function (f) { return f.published; }).length,
+      fixedIssues: forms.reduce(function (sum, f) { return sum + (Number(f.fixed_issues) || 0); }, 0)
+    },
+    inbox: {
+      total: subs.length,
+      thisMonth: monthCount,
+      done: doneCount,
+      avgDoneHours: avgDoneHours,
+      fillRate: fillRate
+    },
+    status: statusCount,
+    monthly: monthly,
+    byForm: formList.slice(0, 5)
+  });
 }
 
 /* ============================================================

@@ -294,10 +294,47 @@
       </div>
     </section>
 
-    <!-- ================= 无障碍设置（空页面，内容后续补） ================= -->
+    <!-- ================= 无障碍设置 ================= -->
     <section class="view" data-view="access" hidden aria-labelledby="title-access">
       <h1 class="view-title" id="title-access" tabindex="-1">无障碍设置</h1>
-      <div class="empty-state">内容待补充。</div>
+      <p class="view-desc">这里的设置会记住，下次打开还是这些。每一项都写着改完之后有什么不一样。</p>
+
+      <div class="access-group">
+        <h2 class="access-h2">字号</h2>
+        <p class="access-note">把字变大，屏幕上的字和按钮都会跟着一起变大，看得更清楚。</p>
+        <div class="access-opts" role="group" aria-label="字号选择">
+          <button type="button" class="access-opt" id="accessFontStd" aria-pressed="false">标准<span class="sel-tag"></span></button>
+          <button type="button" class="access-opt" id="accessFontBig" aria-pressed="true">大<span class="sel-tag"></span></button>
+          <button type="button" class="access-opt" id="accessFontBigger" aria-pressed="false">更大<span class="sel-tag"></span></button>
+        </div>
+      </div>
+
+      <div class="access-group">
+        <h2 class="access-h2">朗读</h2>
+        <p class="access-note">打开后，页面会把字念给您听；关掉就只显示、不读。</p>
+        <div class="access-opts" role="group" aria-label="朗读开关">
+          <button type="button" class="access-opt" id="accessTtsOn" aria-pressed="false">开<span class="sel-tag"></span></button>
+          <button type="button" class="access-opt" id="accessTtsOff" aria-pressed="true">关<span class="sel-tag"></span></button>
+        </div>
+      </div>
+
+      <div class="access-group">
+        <h2 class="access-h2">语速</h2>
+        <p class="access-note">调朗读的快慢：慢一点听得更清楚，快一点更省时间。</p>
+        <div class="access-opts" role="group" aria-label="语速选择">
+          <button type="button" class="access-opt" id="accessRateSlow" aria-pressed="false">慢<span class="sel-tag"></span></button>
+          <button type="button" class="access-opt" id="accessRateMid" aria-pressed="true">适中<span class="sel-tag"></span></button>
+          <button type="button" class="access-opt" id="accessRateFast" aria-pressed="false">快<span class="sel-tag"></span></button>
+        </div>
+      </div>
+
+      <div class="access-group">
+        <h2 class="access-h2">试听</h2>
+        <p class="access-note">点一下，用现在的语速念一句示例话，当场听听效果。</p>
+        <button type="button" class="btn" id="accessPreview">试听一遍</button>
+      </div>
+
+      <p class="view-note">设置只保存在这台设备的浏览器里，换一台设备需要重新设置。</p>
     </section>
 
     <footer class="site-foot">
@@ -484,6 +521,7 @@
   /* ---------- 头部控件 ---------- */
   var fontBtn = $("#fontBtn");
   var fontBtnLg = $("#fontBtnLg");
+  var FONT_KEY = "minglu.fontLevel";
   function setFontLevel(level) {
     var h = document.documentElement;
     h.classList.remove("fs-2", "fs-3");
@@ -491,6 +529,8 @@
     if (level === 3) { h.classList.add("fs-3"); }
     fontBtn.setAttribute("aria-pressed", String(level === 2));
     fontBtnLg.setAttribute("aria-pressed", String(level === 3));
+    reflectAccessFont(level);
+    try { localStorage.setItem(FONT_KEY, String(level)); } catch (e) {}
   }
   fontBtn.addEventListener("click", function () {
     setFontLevel(document.documentElement.classList.contains("fs-2") ? 0 : 2);
@@ -1186,9 +1226,139 @@ if (pending && pending.state === "deferred") {
     Minglu.setTTS(true);
     var b = $("#ttsBtn");
     if (b) { b.textContent = "开启"; b.setAttribute("aria-pressed", "true"); }
-    if (window.speechSynthesis) { try { speechSynthesis.cancel(); } catch (e) {} }
-    Minglu.speak(text);
+    speakWithRate(text);
   }
+
+  /* ---------- 无障碍设置：朗读开关 / 语速 / 试听（2026-12 追加，纯新增） ---------- */
+  var TTS_KEY = "minglu.tts";
+  var RATE_KEY = "minglu.speechRate";
+  var RATE_MAP = { slow: 0.85, mid: 1, fast: 1.2 };
+
+  function reflectAccessFont(level) {
+    var map = { "0": "accessFontStd", "2": "accessFontBig", "3": "accessFontBigger" };
+    ["accessFontStd", "accessFontBig", "accessFontBigger"].forEach(function (id) {
+      var b = document.getElementById(id);
+      if (!b) { return; }
+      var on = map[String(level)] === id;
+      b.setAttribute("aria-pressed", String(on));
+      b.classList.toggle("is-on", on);
+      var tag = b.querySelector(".sel-tag");
+      if (tag) { tag.textContent = on ? "已选" : ""; }
+    });
+  }
+
+  function getSpeechRate() {
+    var r = Number(localStorage.getItem(RATE_KEY));
+    return (r === 0.85 || r === 1 || r === 1.2) ? r : 1;
+  }
+  function reflectAccessRate() {
+    var r = getSpeechRate();
+    var sel = r === 0.85 ? "accessRateSlow" : (r === 1.2 ? "accessRateFast" : "accessRateMid");
+    ["accessRateSlow", "accessRateMid", "accessRateFast"].forEach(function (id) {
+      var b = document.getElementById(id);
+      if (!b) { return; }
+      var on = id === sel;
+      b.setAttribute("aria-pressed", String(on));
+      b.classList.toggle("is-on", on);
+      var tag = b.querySelector(".sel-tag");
+      if (tag) { tag.textContent = on ? "已选" : ""; }
+    });
+  }
+  function setSpeechRate(kind) {
+    var r = RATE_MAP[kind];
+    if (r === undefined) { r = 1; }
+    try { localStorage.setItem(RATE_KEY, String(r)); } catch (e) {}
+    reflectAccessRate();
+  }
+
+  function speakWithRate(text) {
+    if (!window.speechSynthesis || !window.SpeechSynthesisUtterance || !text) { return; }
+    try { speechSynthesis.cancel(); } catch (e) {}
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = "zh-CN";
+    u.rate = getSpeechRate();
+    speechSynthesis.speak(u);
+  }
+  /* 让所有朗读（含填表逐项朗读）都按设置语速：只覆盖语速，开/关判定仍用 isTTS */
+  if (window.Minglu && typeof Minglu.speak === "function" && typeof Minglu.isTTS === "function") {
+    Minglu.speak = function (text) {
+      if (!Minglu.isTTS()) { return; }
+      speakWithRate(text);
+    };
+  }
+
+  function reflectAccessTts() {
+    var on = Minglu.isTTS();
+    var onBtn = document.getElementById("accessTtsOn");
+    var offBtn = document.getElementById("accessTtsOff");
+    if (onBtn) {
+      onBtn.setAttribute("aria-pressed", String(on));
+      onBtn.classList.toggle("is-on", on);
+      var t1 = onBtn.querySelector(".sel-tag"); if (t1) { t1.textContent = on ? "已选" : ""; }
+    }
+    if (offBtn) {
+      offBtn.setAttribute("aria-pressed", String(!on));
+      offBtn.classList.toggle("is-on", !on);
+      var t2 = offBtn.querySelector(".sel-tag"); if (t2) { t2.textContent = on ? "" : "已选"; }
+    }
+  }
+  function setTtsState(on) {
+    Minglu.setTTS(on);
+    var b = $("#ttsBtn");
+    if (b) { b.textContent = on ? "开启" : "关闭"; b.setAttribute("aria-pressed", String(on)); }
+    try { localStorage.setItem(TTS_KEY, on ? "1" : "0"); } catch (e) {}
+    reflectAccessTts();
+  }
+
+  function refreshAccessSettings() {
+    var h = document.documentElement;
+    var level = h.classList.contains("fs-3") ? 3 : (h.classList.contains("fs-2") ? 2 : 0);
+    reflectAccessFont(level);
+    reflectAccessTts();
+    reflectAccessRate();
+  }
+
+  /* 顶栏 ttsBtn 的开关仍走原点击逻辑；这里监听它的选中态变化，把状态同步到设置页并记住 */
+  var _ttsBtnEl = $("#ttsBtn");
+  if (_ttsBtnEl && window.MutationObserver) {
+    var _ttsObs = new MutationObserver(function () {
+      var on = _ttsBtnEl.getAttribute("aria-pressed") === "true";
+      try { localStorage.setItem(TTS_KEY, on ? "1" : "0"); } catch (e) {}
+      reflectAccessTts();
+    });
+    _ttsObs.observe(_ttsBtnEl, { attributes: true, attributeFilter: ["aria-pressed"] });
+  }
+
+  var accessFontStd = document.getElementById("accessFontStd");
+  var accessFontBig = document.getElementById("accessFontBig");
+  var accessFontBigger = document.getElementById("accessFontBigger");
+  if (accessFontStd) { accessFontStd.addEventListener("click", function () { setFontLevel(0); }); }
+  if (accessFontBig) { accessFontBig.addEventListener("click", function () { setFontLevel(2); }); }
+  if (accessFontBigger) { accessFontBigger.addEventListener("click", function () { setFontLevel(3); }); }
+
+  var accessTtsOn = document.getElementById("accessTtsOn");
+  var accessTtsOff = document.getElementById("accessTtsOff");
+  if (accessTtsOn) { accessTtsOn.addEventListener("click", function () { setTtsState(true); Minglu.speak("朗读已开启"); }); }
+  if (accessTtsOff) { accessTtsOff.addEventListener("click", function () { setTtsState(false); }); }
+
+  var accessRateSlow = document.getElementById("accessRateSlow");
+  var accessRateMid = document.getElementById("accessRateMid");
+  var accessRateFast = document.getElementById("accessRateFast");
+  if (accessRateSlow) { accessRateSlow.addEventListener("click", function () { setSpeechRate("slow"); }); }
+  if (accessRateMid) { accessRateMid.addEventListener("click", function () { setSpeechRate("mid"); }); }
+  if (accessRateFast) { accessRateFast.addEventListener("click", function () { setSpeechRate("fast"); }); }
+
+  var accessPreview = document.getElementById("accessPreview");
+  if (accessPreview) { accessPreview.addEventListener("click", function () { speakNow("这是试听。明路会把表格一项一项读给您听。"); }); }
+
+  /* 恢复上次保存的设置（字号 / 朗读开关 / 语速） */
+  var _savedFont = null;
+  try { _savedFont = localStorage.getItem(FONT_KEY); } catch (e) {}
+  setFontLevel(_savedFont === "0" || _savedFont === "2" || _savedFont === "3" ? Number(_savedFont) : 2);
+  var _savedTts = null;
+  try { _savedTts = localStorage.getItem(TTS_KEY); } catch (e) {}
+  if (_savedTts === "1") { setTtsState(true); }
+  reflectAccessRate();
 
   function listenOnce(onText, onFail, ms) {
     startCapture(function (err, text) {
@@ -4502,8 +4672,12 @@ function broadcastDraftUpdated() {
       if (on) { a.setAttribute("aria-current", "page"); } else { a.removeAttribute("aria-current"); }
     });
     window.scrollTo(0, 0);
-if (name === "notice") { loadUserNotices(); }
+    if (name === "notice") { loadUserNotices(); }
     if (name === "tasks" && typeof loadMyCases === "function") { loadMyCases(); }
+    if (name === "access") {
+      refreshAccessSettings();
+      if (Minglu.isTTS()) { speakNow("无障碍设置。这里可以调整字号、朗读和语速，每一项都写着改完有什么不一样。"); }
+    }
     var heads = document.querySelectorAll('.view[data-view="' + name + '"] h1');
     for (var i = 0; i < heads.length; i++) {
       if (heads[i].offsetParent !== null) { try { heads[i].focus(); } catch (e) {} break; }
