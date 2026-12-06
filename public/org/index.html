@@ -176,7 +176,7 @@
 
       <div class="publish-status">
         <p id="benchS1" class="view-note">示例、文件、拍照、JSON 都能导入。</p>
-        <p id="benchS2" class="view-note">导入后看问题清单，能自动修的一键修，拿不准的你拍板。</p>
+        <p id="benchS2" class="view-note">导入后自动诊断、自动修复、自动复检。</p>
         <p id="benchS3" class="view-note"></p>
         <p id="benchS4" class="view-note">修复版复检清零，才发布到个人端。</p>
       </div>
@@ -239,7 +239,7 @@
     <!-- ================= 第 3 步：修复 ================= -->
     <section class="step-panel" id="panel-3" hidden aria-labelledby="title-3">
       <h1 class="step-title" id="title-3" tabindex="-1">第 2 步：修复</h1>
-      <p class="step-desc">先看问题清单，拿不准的你拍板，再一键修好。只改<b>结构和标注</b>，不动要填的内容；原表保留，不满意可以重来。</p>
+      <p class="step-desc">导入后自动修复：待拍板项按建议处理，修好自动复检，复检清零后进入发布。只改<b>结构和标注</b>，不动要填的内容；原表保留。</p>
 
       <h2 class="u-13">先看问题</h2>
       <p class="step-desc" id="diagSource"></p>
@@ -918,8 +918,29 @@
   });
 
   function advanceToCheck() {
-    if (!state.report) { loadReport().then(function () { goStep(3); }); }
-    else { goStep(3); }
+    var enter = function () { goStep(3); autoRepair(); };
+    if (!state.report) { loadReport().then(enter); }
+    else { enter(); }
+  }
+
+  /* 全自动修复（2026-12-06 定版）：进入修复步后，待拍板项按建议自动处理，
+     随后自动点「一键修好」；修复完成后的复检与跳步由 doFix 既有逻辑接管。
+     任一环不满足条件就停在修复步，走原有手动流程，不假装已修。 */
+  function autoRepair() {
+    if (!state.report) { return; }
+    var pend = (state.report.issues || []).filter(function (it) {
+      return UNCERTAIN_CATS[it.category] && !state.decisions[it.id];
+    });
+    if (pend.length) {
+      pend.forEach(function (it) { state.decisions[it.id] = "confirmed"; });
+      renderReport();
+    }
+    refreshGates();
+    if (state.fixedDone) {
+      setTimeout(function () { if (state.fixedDone) { runRecheck(); goStep(4); } }, 350);
+    } else if (pendingLeft() === 0) {
+      setTimeout(function () { if (!state.fixedDone && pendingLeft() === 0) { $("#doFix").click(); } }, 350);
+    }
   }
 
   $("#toStep2").addEventListener("click", advanceToCheck);
