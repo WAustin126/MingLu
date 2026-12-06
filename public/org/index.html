@@ -46,7 +46,7 @@
         <div class="cell"><span class="n" id="ovPublished">—</span><span class="l">已发布（张）</span></div>
         <div class="cell"><span class="n" id="ovFixed">—</span><span class="l">累计修复问题（处）</span></div>
       </div>
-      <p class="view-note" id="ovNote">数字来自服务器表单库；「累计修复问题」按每次发布时记录的修复处数累加。</p>
+      <p class="view-note" id="ovNote">数字来自服务器表单库；累计修复按每次发布记录的处数累加。</p>
 
       <div class="entry-grid">
         <div class="entry-tile">
@@ -73,7 +73,7 @@
       <div class="stats-block">
 
       <h2 class="view-h2" id="title-stats">数据统计</h2>
-      <p class="view-desc">发布量、办理量和填写完成度都从服务器的表单库与收件箱实时算出来，每次进入本页重新汇总。</p>
+      <p class="view-desc">数字从表单库与收件箱实时汇总，进入本页时重新计算。</p>
 
       <div class="stats-head">
         <p class="view-note" id="statsStamp">正在读取统计…</p>
@@ -129,7 +129,7 @@
         <ul class="bar-list" id="chartForms" role="img" aria-label="各表单累计办件，正在读取"></ul>
       </div>
 
-      <p class="view-note">数据源是本机演示库：<code>public/data/library.json</code> 与 <code>public/data/submissions.json</code>；数字随真实的发布、提交、办结动作变化，不预置样例。</p>
+      <p class="view-note">数字随真实的发布、提交、办结动作变化，不预置样例。</p>
       </div>
     </section>
 
@@ -157,7 +157,7 @@
     <!-- ================= 表格发布（原有流程整体搬入） ================= -->
     <section class="view" data-view="publish" hidden aria-labelledby="title-publish">
       <h1 class="view-title" id="title-publish" tabindex="-1">发布表单</h1>
-      <p class="view-desc">先选一种方式：有现成的表就导入，没有就让 AI 生成，或者套常用模板。最后都经诊断、修复、复检清零后发布。</p>
+      <p class="view-desc">导入一张表，检查修复后发布给个人端。</p>
       <div class="pub-tabs" role="group" aria-label="发布方式">
         <button type="button" class="pub-tab" id="pubTabImport" aria-pressed="true">导入现有表</button>
         <button type="button" class="pub-tab" id="pubTabAi" aria-pressed="false">AI 生成</button>
@@ -174,16 +174,16 @@
       </ol>
 
       <div class="publish-status">
-        <p id="benchS1" class="view-note">示例、文件、拍照、JSON，四种方式把表读成内容清单。</p>
-        <p id="benchS2" class="view-note">导入后直接看问题清单：能自动修的一键修，拿不准的先请你拍板。</p>
+        <p id="benchS1" class="view-note">示例、文件、拍照、JSON 都能导入。</p>
+        <p id="benchS2" class="view-note">导入后看问题清单，能自动修的一键修，拿不准的你拍板。</p>
         <p id="benchS3" class="view-note"></p>
-        <p id="benchS4" class="view-note">修复版再扫一遍，清零了才发布到个人端。</p>
+        <p id="benchS4" class="view-note">修复版复检清零，才发布到个人端。</p>
       </div>
 
     <!-- ================= 第 1 步：导入 ================= -->
     <section class="step-panel" id="panel-1" aria-labelledby="title-1">
       <h1 class="step-title" id="title-1" tabindex="-1">第 1 步：导入要检查的表单</h1>
-      <p class="step-desc">把要检查的表单放进来：示例、文件、拍照都可以。系统会先把表单读成一份<b>内容清单</b>——每一项填什么、是不是必填，都列清楚。<b>没有这份清单，就不往下修，免得漏掉。</b></p>
+      <p class="step-desc">示例、文件、拍照都可以，系统先读成<b>内容清单</b>，确认后再往下修。</p>
 
       <div class="card">
         <h2 class="u-1">导入方式</h2>
@@ -194,7 +194,7 @@
           <label class="btn u-3" for="aiFileInput">上传照片 / PDF / Word</label>
           <input type="file" id="aiFileInput" accept="image/*,.pdf,.docx" class="visually-hidden">
         </div>
-        <p class="foot-note u-4">纸质表拍照、PDF 电子表、Word 文档都可以，AI 会把里面的填写项读出来。下一步会按读出的结构逐项检查这张表自己（标题、必填、类型、分组、说明），修好后发布的就是这张表。导入成功后自动进入下一步。</p>
+        <p class="foot-note u-4">纸质表拍照、PDF、Word 都可以，AI 读出填写项后逐项检查；导入成功自动进入下一步。</p>
         <details class="u-5">
           <summary>高级方式（粘贴代码 / 导入千问办公的处理结果）</summary>
           <div class="u-6">
@@ -202,7 +202,7 @@
             <button type="button" class="btn secondary u-8" id="loadPaste">载入粘贴的内容</button>
           </div>
           <div class="u-9">
-            <p class="foot-note u-2">在千问办公别处跑完的 <code>form.schema.json</code> + <code>issues.json</code>，可直接拿回来用，不必重跑全流程。导入认不认，看页面显示的文件名和字段数。</p>
+            <p class="foot-note u-2">在别处跑完的 <code>form.schema.json</code> + <code>issues.json</code> 可直接导入，不必重跑全流程。</p>
             <div class="btn-row">
               <label class="btn secondary u-3" for="schemaInput">选择 form.schema.json</label>
               <input type="file" id="schemaInput" accept=".json,application/json" class="visually-hidden">
@@ -238,7 +238,7 @@
     <!-- ================= 第 3 步：修复 ================= -->
     <section class="step-panel" id="panel-3" hidden aria-labelledby="title-3">
       <h1 class="step-title" id="title-3" tabindex="-1">第 2 步：修复</h1>
-      <p class="step-desc">先看这张表查出的问题，拿不准的项你拍板，然后一键修好。只改表单的<b>结构和标注</b>，不动要填的内容；修好后生成一份新表单，原表不动，不满意可以重来。</p>
+      <p class="step-desc">先看问题清单，拿不准的你拍板，再一键修好。只改<b>结构和标注</b>，不动要填的内容；原表保留，不满意可以重来。</p>
 
       <h2 class="u-13">先看问题</h2>
       <p class="step-desc" id="diagSource"></p>
@@ -303,8 +303,8 @@
           <h2 class="sim-h2" id="simTitle">发布前预听：模拟视障用户会听到什么</h2>
           <button type="button" class="btn secondary" id="simStart">开始预听</button>
         </div>
-        <p class="sim-desc">按焦点顺序把这张表念一遍：控件类型、标签、必填与否、说明和选项。听到哪里别扭，视障用户大概率也会在那里卡住。</p>
-        <p class="sim-note" id="simNote">用系统朗读模拟常见读屏播报顺序，不等于真机读屏测试；正式上线前建议再用 VoiceOver / TalkBack 复核一次。</p>
+        <p class="sim-desc">按焦点顺序把这张表念一遍，念着别扭的地方，视障用户多半也会卡住。</p>
+        <p class="sim-note" id="simNote">系统朗读模拟，不等于真机读屏测试；正式使用前建议用 VoiceOver / TalkBack 复核。</p>
         <p class="sim-status" id="simStatus" role="status"></p>
         <ol class="sim-list" id="simList" hidden></ol>
         <p class="sim-foot"><a href="../user/index.html">去个人端实际填一遍 →</a></p>
@@ -403,7 +403,7 @@
     <!-- ================= 表单库 ================= -->
     <section class="view" data-view="library" hidden aria-labelledby="title-library">
       <h1 class="view-title" id="title-library" tabindex="-1">表单库</h1>
-      <p class="view-desc">发布过的表都存进服务器表单库，一张都不会被覆盖掉：随时下架、重新发布或删除。</p>
+      <p class="view-desc">发布过的表都在这里，可下架、重发或删除。</p>
 
       <div class="lib-head">
         <span class="lib-total" id="libTotal">共 — 张</span>
@@ -421,7 +421,7 @@
         <button type="button" class="btn secondary" id="libBatchUnpublish" disabled>批量下架</button>
         <button type="button" class="btn ghost" id="libBatchClear" disabled>清除选择</button>
       </div>
-      <p class="foot-note lib-batch-note">批量发布前会做结构预检（表单名、字段标签、选项），不是完整无障碍扫描；完整诊断仍以每张表的报告为准。</p>
+      <p class="foot-note lib-batch-note">批量只做结构预检，完整诊断看每张表的报告。</p>
 
       <div class="lib-table-scroll">
         <table class="data-table">
@@ -446,13 +446,13 @@
 
       <p class="foot-note">内置示例：<span id="benchLibDemo">演示表单</span> · <span id="benchLibDemoState">—</span></p>
       <p class="foot-note">本机导入：<span id="benchLibImp">—</span> · <span id="benchLibImpState">—</span></p>
-      <p class="view-note">发布过的表都存进服务器表单库，一张都不会被覆盖掉：随时查看、下架、重新发布或删除；下架的表个人端选不到。个人端自己导入的表仍只存在当前浏览器里。</p>
+      <p class="view-note">下架的表，个人端就选不到了。个人端自己导入的表只存在当前浏览器里。</p>
     </section>
 
     <!-- ================= 公告栏 ================= -->
     <section class="view" data-view="notice" hidden aria-labelledby="title-notice">
       <h1 class="view-title" id="title-notice" tabindex="-1">公告栏</h1>
-      <p class="view-desc">在这里发通知给填表的人。发布后，个人端打开「读表清单」时就能看到。已发的公告可以撤回，也可以改完再发一次。</p>
+      <p class="view-desc">在这里发通知给填表的人；已发的可以撤回，也可以改完再发一次。</p>
 
       <div class="card">
         <h2 class="view-h2" id="noticeFormTitle" style="margin-top:0">发布新公告</h2>
@@ -1760,8 +1760,8 @@
     var empty = document.getElementById("benchLibEmpty");
     if (empty) { empty.hidden = total > 0; }
     benchSet("#benchS4", total
-      ? "表单库共 " + total + " 张，其中 " + pubs + " 张已发布；个人端打开先选表，发布过的表都能再调用。"
-      : "表单库还没有表：修复版复检清零后点发布，就会存进这里。");
+      ? "表单库 " + total + " 张 · 已发布 " + pubs + " 张。"
+      : "表单库还没有表：复检清零后发布，就会存进这里。");
   }
   function renderLibrary(forms) {
     libById = {};
@@ -1869,7 +1869,7 @@
       benchSet("#benchCats", String(sm.total != null ? sm.total : "—"));
       benchSet("#benchInst", String(sm.total_instances != null ? sm.total_instances : "—"));
       benchSet("#benchPassed", String(sm.passed != null ? sm.passed : "—"));
-      benchSet("#benchS2", "示例报告已检出 " + sm.total + " 类 / " + sm.total_instances + " 处：拦路 " + sm.blocker + " 类、严重 " + sm.serious + " 类、一般 " + sm.moderate + " 类。");
+      benchSet("#benchS2", "示例报告：" + sm.total + " 类 / " + sm.total_instances + " 处（拦路 " + sm.blocker + " · 严重 " + sm.serious + " · 一般 " + sm.moderate + "）。");
       benchSet("#benchLibDemoState", "已完成诊断：" + sm.total + " 类 / " + sm.total_instances + " 处");
     }).catch(function () {});
     if (state.schemaSource) {
