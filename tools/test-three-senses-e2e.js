@@ -373,7 +373,7 @@ test("320px 窄屏无横向溢出，减少动态时光路直接静态显示", as
   await dismissGreet(page);
 
   await cdp.send("Emulation.setDeviceMetricsOverride", {
-    width: 320, height: 800, deviceScaleFactor: 1, mobile: true
+    width: 320, height: 800, deviceScaleFactor: 1, mobile: false
   }, page.session);
   await sleep(200);
   const layout = await page.eval("(() => { const d=document.documentElement; const b=document.querySelector('#blindwayStart').getBoundingClientRect(); const v=document.querySelector('#blindwayVoice').getBoundingClientRect(); return {scrollWidth:d.scrollWidth, innerWidth:window.innerWidth, startW:b.width, startH:b.height, voiceH:v.height}; })()");

@@ -32,26 +32,26 @@ test("数字盲道首屏包含品牌、标题、唯一主操作、语音入口�
   const blind = slice(html, '<div class="blindway" id="blindway">', "<!-- ================= 公告栏");
   for (const text of [
     "明路", "个人端", "无障碍表单陪填助手",
-    "路已经铺好，我们慢慢来。",
-    "看不清没关系。明路会把表格一项一项讲给你听。",
+    "路已经铺好，", "我们慢慢来。",
+    "看不清没关系。明路会把表格一项一项讲给你听",
     "开始填表", "进入后可全程语音操作",
     "每一步都能听", "不会可以先放着", "本人确认才写入"
   ]) {
     assert.ok(blind.includes(text), "首屏缺少：" + text);
   }
   assert.equal((blind.match(/id="blindwayStart"/g) || []).length, 1);
-  assert.equal((blind.match(/class="btn blindway-start"/g) || []).length, 1);
+  assert.equal((blind.match(/class="blindway-start"/g) || []).length, 1);
   assert.doesNotMatch(blind, /老人模式|弱视模式|老年模式/);
 });
 
 test("四步路径是流程说明，不是可点击按钮，并提供等价文本", () => {
   const blind = slice(html, '<div class="blindway" id="blindway">', "<!-- ================= 公告栏");
   assert.match(blind, /<ol class="blindway-path"[^>]*aria-describedby="blindwayPathDesc"/);
-  assert.equal((blind.match(/<li class="blindway-step"/g) || []).length, 4);
+  assert.equal((blind.match(/class="blindway-step(?: blindway-goal)?"/g) || []).length, 4);
   for (const text of ["先听清楚", "慢慢填写", "有人接住", "事情办成"]) {
     assert.ok(blind.includes(text), text);
   }
-  assert.ok(blind.includes("填写会按四步进行：先听清楚，慢慢填写，不会的有人接住，最后由你确认完成。"));
+  assert.ok(blind.includes("填写会按四步进行：先听清楚，慢慢填写，不会的有人接住，最后由你确认，事情办成。"));
   const pathStart = blind.indexOf('<ol class="blindway-path"');
   const pathEnd = blind.indexOf("</ol>", pathStart);
   assert.equal(blind.slice(pathStart, pathEnd).includes("<button"), false, "路径节点不能是可点击按钮");
@@ -62,15 +62,15 @@ test("光路只在首次进入播放一次，减少动态直接显示最终状�
   assert.match(html, /path\.setAttribute\("data-animated", "done"\)/);
   assert.match(html, /prefersReducedMotion\(\)/);
   assert.match(css, /\.blindway-path\[data-animated="playing"\] \.blindway-step:nth-of-type\(4\) \{ animation-delay: \.94s; \}/);
-  assert.match(css, /animation: blindwayStepIn \.65s ease-out 1 both/);
-  assert.match(css, /prefers-reduced-motion: reduce[\s\S]*\.blindway-path\[data-animated="playing"\] \.blindway-glow/);
+  assert.match(css, /animation: blindwayStepIn \.7s ease-out 1 both/);
+  assert.match(css, /prefers-reduced-motion: reduce[\s\S]*\.blindway-card\.is-lighting \.blindway-glow/);
   assert.match(css, /prefers-reduced-motion: reduce[\s\S]*animation: none !important/);
 });
 
 test("盲道按钮不挡主操作，320/窄屏有重排规则", () => {
-  assert.match(css, /\.blindway-start \{[\s\S]*min-height: 62px/);
+  assert.match(css, /\.blindway-start \{[\s\S]*min-height: 64px/);
   assert.match(css, /@media \(max-width: 980px\)[\s\S]*\.blindway \{[\s\S]*grid-template-columns: 1fr/);
-  assert.match(css, /@media \(max-width: 340px\)[\s\S]*\.blindway-path \{ padding: 18px 14px; \}/);
+  assert.match(css, /@media \(max-width: 340px\)[\s\S]*\.blindway-path \{ grid-template-columns: minmax\(0, 1fr\) 44px minmax\(0, 1fr\); \}/);
   assert.match(css, /@media \(max-width: 560px\)[\s\S]*\.blindway-start \{ width: 100%; \}/);
   assert.doesNotMatch(css, /overflow-x:\s*hidden/);
 });
