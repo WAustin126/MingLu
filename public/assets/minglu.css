@@ -6,15 +6,15 @@
 
 :root {
   --base: 16px;
-  --bg: #f5f5f7;
+  --bg: #f6f7f2;
   --paper: #ffffff;
   --ink: #192f2c;
   --muted: #596c65;
   --green: #175c47;
   --green-hover: #104634;
-  --wash: #edf1eb;
-  --line: #e2e2e6;
-  --soft: #f2f4f2;
+  --wash: #eaf1e7;
+  --line: #d5ded5;
+  --soft: #eff3ed;
   --accent: #d6ef91;
   --error: #a42623;
   --error-bg: #fff3f0;
@@ -26,8 +26,8 @@
   --radius: 20px;
   /* 苹果质感（2026-12 追加）：圆角/阴影/动效/毛玻璃/字体，全部走变量 */
   --radius-sm: 12px;
-  --btn-secondary: #e8e8ed;
-  --btn-secondary-hover: #dedee3;
+  --btn-secondary: #eff3ed;
+  --btn-secondary-hover: #eaf1e7;
   --hover-fill: rgba(0, 0, 0, .05);
   --shadow-card: 0 8px 30px rgba(0, 0, 0, .06);
   --shadow-hover: 0 14px 40px rgba(0, 0, 0, .10);
@@ -436,7 +436,7 @@ table.plain th { background: var(--soft); color: var(--green); }
    ============================================================ */
 
 /* ---------- 入口页 ---------- */
-.entry-page { background: var(--bg); }
+.entry-page { background: radial-gradient(720px 480px at 12% -6%, rgba(23, 92, 71, .13), rgba(23, 92, 71, 0) 62%), radial-gradient(820px 560px at 96% 108%, rgba(214, 239, 145, .34), rgba(214, 239, 145, 0) 64%), radial-gradient(560px 380px at 88% -10%, rgba(234, 241, 231, .9), rgba(234, 241, 231, 0) 60%), var(--bg); background-attachment: fixed; }
 .entry-top { background: var(--green); color: #fff; }
 .entry-top-inner {
   max-width: 1180px; margin: 0 auto; padding: 18px 28px;
