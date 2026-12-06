@@ -46,60 +46,19 @@
 
       <!-- 数字盲道：低视力、视障和刚开始用智能手机的人，打开就知道从哪里开始 -->
       <div class="blindway" id="blindway">
-        <header class="blindway-top">
-          <span class="blindway-logo" aria-hidden="true">明</span>
-          <strong class="blindway-brandname">明路</strong>
-          <span class="blindway-identity">
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <circle cx="12" cy="8" r="3.6"></circle>
-              <path d="M5 20c.6-3.6 3.4-5.4 7-5.4s6.4 1.8 7 5.4"></path>
-            </svg>
-            <span>个人端</span>
-          </span>
-        </header>
-
         <div class="blindway-copy">
-          <p class="blindway-kicker"><span aria-hidden="true"></span>无障碍表单陪填助手</p>
-          <h1 class="blindway-title" id="blindwayTitle" tabindex="-1" aria-describedby="blindwayEntryHint">路已经铺好，<span class="blindway-underline">我们慢慢来。</span></h1>
+          <p class="blindway-brand"><strong>明路</strong><span>个人端</span></p>
+          <p class="blindway-kicker">无障碍表单陪填助手</p>
+          <h1 class="blindway-title" id="blindwayTitle" tabindex="-1" aria-describedby="blindwayEntryHint">路已经铺好，我们慢慢来。</h1>
           <p class="visually-hidden" id="blindwayEntryHint">明路个人端。主要操作：开始填表。</p>
-          <p class="blindway-sub">看不清没关系。明路会把表格一项一项讲给你听，不会的先放着，最后由你自己确认。</p>
-
-          <div class="blindway-cta-row">
-            <button type="button" class="blindway-start" id="blindwayStart">
-              <span>开始填表</span>
-              <span class="blindway-arrow" aria-hidden="true">→</span>
-            </button>
-            <button type="button" class="blindway-voice" id="blindwayVoice" aria-pressed="false">
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <path d="M4 9.5h3.4L13 5.5v13l-5.6-4H4z"></path>
-                <path d="M16.5 8.2a5.2 5.2 0 0 1 0 7.6"></path>
-                <path d="M19 5.6a9 9 0 0 1 0 12.8"></path>
-              </svg>
-              <span id="blindwayVoiceText">进入后可全程语音操作</span>
-            </button>
-          </div>
-
+          <p class="blindway-sub">看不清没关系。明路会把表格一项一项讲给你听。</p>
+          <button type="button" class="btn blindway-start" id="blindwayStart">开始填表</button>
+          <button type="button" class="blindway-voice" id="blindwayVoice" aria-pressed="false">进入后可全程语音操作</button>
           <ul class="blindway-promises" aria-label="明路的三条承诺">
-            <li>
-              <span class="blindway-promise-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" focusable="false"><path d="M7 9a5 5 0 0 1 10 0c0 3-2 4-3.2 6.1-.9 1.6-.8 3.9-2.8 3.9a3 3 0 0 1-3-3"></path><path d="M10 9a2 2 0 0 1 4 0"></path></svg>
-              </span>
-              每一步都能听
-            </li>
-            <li>
-              <span class="blindway-promise-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" focusable="false"><path d="M7 4h10v16l-5-4-5 4z"></path></svg>
-              </span>
-              不会可以先放着
-            </li>
-            <li>
-              <span class="blindway-promise-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" focusable="false"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"></path><path d="M9 12l2 2 4-4"></path></svg>
-              </span>
-              本人确认才写入
-            </li>
+            <li><span class="blindway-check" aria-hidden="true"></span>每一步都能听</li>
+            <li><span class="blindway-check" aria-hidden="true"></span>不会可以先放着</li>
+            <li><span class="blindway-check" aria-hidden="true"></span>本人确认才写入</li>
           </ul>
-
           <div class="blindway-resume" id="blindwayResume" hidden>
             <button type="button" class="btn secondary" id="blindwayResumeBtn">继续上次填写</button>
             <p>上次的填写进度还在，选回那张表会自动恢复。</p>
@@ -107,35 +66,26 @@
         </div>
 
         <div class="blindway-visual">
-          <p class="visually-hidden" id="blindwayPathDesc">填写会按四步进行：先听清楚，慢慢填写，不会的有人接住，最后由你确认，事情办成。</p>
-          <div class="blindway-card">
-            <span class="blindway-beam" aria-hidden="true"></span>
+          <p class="visually-hidden" id="blindwayPathDesc">填写会按四步进行：先听清楚，慢慢填写，不会的有人接住，最后由你确认完成。</p>
+          <ol class="blindway-path" id="blindwayPath" aria-describedby="blindwayPathDesc" data-animated="0">
             <span class="blindway-glow" aria-hidden="true"></span>
-            <ol class="blindway-path" id="blindwayPath" aria-describedby="blindwayPathDesc" data-animated="0">
-              <li class="blindway-step" data-step="1">
-                <span class="blindway-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" focusable="false"><path d="M7 9a5 5 0 0 1 10 0c0 3-2 4-3.2 6.1-.9 1.6-.8 3.9-2.8 3.9a3 3 0 0 1-3-3"></path><path d="M10 9a2 2 0 0 1 4 0"></path></svg>
-                </span>
-                <span class="blindway-step-text"><strong>先听清楚</strong><small>一句一句讲明白</small></span>
-              </li>
-              <li class="blindway-step" data-step="2">
-                <span class="blindway-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" focusable="false"><path d="M8 6h12M8 12h12M8 18h12"></path><circle cx="4" cy="6" r="1"></circle><circle cx="4" cy="12" r="1"></circle><circle cx="4" cy="18" r="1"></circle></svg>
-                </span>
-                <span class="blindway-step-text"><strong>慢慢填写</strong><small>一次只做一件事</small></span>
-              </li>
-              <li class="blindway-step" data-step="3">
-                <span class="blindway-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" focusable="false"><path d="M8 12V7.2a1.9 1.9 0 0 1 3.8 0V11"></path><path d="M11.8 11V6a1.9 1.9 0 0 1 3.8 0v5"></path><path d="M15.6 11V8a1.9 1.9 0 0 1 3.8 0v6.6c0 3.8-2.7 6.4-6.4 6.4h-1.6l-4-4.6a1.7 1.7 0 0 1 2.6-2.2l2 2"></path></svg>
-                </span>
-                <span class="blindway-step-text"><strong>有人接住</strong><small>不会的先记下来</small></span>
-              </li>
-              <li class="blindway-step blindway-goal" data-step="4">
-                <span class="blindway-goal-orb"><strong>事情办成</strong></span>
-              </li>
-            </ol>
-            <span class="blindway-base" aria-hidden="true"></span>
-          </div>
+            <li class="blindway-step" data-step="1">
+              <span class="blindway-dot" aria-hidden="true"></span>
+              <span class="blindway-step-text"><strong>先听清楚</strong><small>先听整张表要填什么</small></span>
+            </li>
+            <li class="blindway-step" data-step="2">
+              <span class="blindway-dot" aria-hidden="true"></span>
+              <span class="blindway-step-text"><strong>慢慢填写</strong><small>一项一项来，不着急</small></span>
+            </li>
+            <li class="blindway-step" data-step="3">
+              <span class="blindway-dot" aria-hidden="true"></span>
+              <span class="blindway-step-text"><strong>有人接住</strong><small>不会的可以先放着，问可信的人</small></span>
+            </li>
+            <li class="blindway-step" data-step="4">
+              <span class="blindway-dot" aria-hidden="true"></span>
+              <span class="blindway-step-text"><strong>事情办成</strong><small>最后由你确认，再提交</small></span>
+            </li>
+          </ol>
         </div>
       </div>
 
@@ -361,7 +311,7 @@
     </section>
 
 <!-- ================= 无障碍设置 ================= -->
-    <section class="view" data-view="access" hidden aria-labelledby="title-access">
+    <section class="view" data-view="access" aria-labelledby="title-access">
       <h1 class="view-title" id="title-access" tabindex="-1">无障碍设置</h1>
       <p class="view-desc">这些设置只改变这台设备上的提示方式，不会改变表格内容，也不会上传。</p>
 
@@ -727,17 +677,11 @@
   var blindway = $("#blindway");
   var formPicker = $("#formPicker");
   var blindwayVoiceBtn = $("#blindwayVoice");
-  var userApp = document.querySelector(".user-app");
-
-  function setBlindwayMode(on) {
-    if (userApp) { userApp.classList.toggle("blindway-mode", !!on); }
-  }
 
   function syncBlindwayVoice(on) {
     if (!blindwayVoiceBtn) { return; }
     blindwayVoiceBtn.setAttribute("aria-pressed", String(!!on));
-    var text = $("#blindwayVoiceText");
-    if (text) { text.textContent = on ? "语音已开启，点一下关闭" : "进入后可全程语音操作"; }
+    blindwayVoiceBtn.textContent = on ? "语音已开启，点一下关闭" : "进入后可全程语音操作";
   }
 
   function updateBlindwayResume() {
@@ -748,7 +692,6 @@
 
   function dismissBlindway() {
     state.blindwayDismissed = true;
-    setBlindwayMode(false);
     if (blindway) { blindway.hidden = true; }
     var formsView = document.querySelector('.view[data-view="forms"]');
     if (formsView) { formsView.setAttribute("aria-labelledby", "title-picker"); }
@@ -774,7 +717,6 @@
       dismissBlindway();
     } else {
       blindway.hidden = false;
-      setBlindwayMode(true);
       if (formPicker) { formPicker.hidden = true; }
       var formsView = document.querySelector('.view[data-view="forms"]');
       if (formsView) { formsView.setAttribute("aria-labelledby", "blindwayTitle"); }
@@ -789,12 +731,7 @@
               return;
             }
             path.setAttribute("data-animated", "playing");
-            var card = document.querySelector(".blindway-card");
-            if (card) { card.classList.add("is-lighting"); }
-            setTimeout(function () {
-              path.setAttribute("data-animated", "done");
-              if (card) { card.classList.remove("is-lighting"); }
-            }, 3200);
+            setTimeout(function () { path.setAttribute("data-animated", "done"); }, 3200);
           };
           startPath();
         }
@@ -913,7 +850,6 @@
     // 切换表单前，先把旧表进度存回它自己的 formFingerprint
     if (state.defer.formFingerprint) { persistDeferDraft(); }
     state.blindwayDismissed = true;
-    setBlindwayMode(false);
     if (blindway) { blindway.hidden = true; }
     state.radarCandidate = null;
     state.lastRadarWrite = null;
@@ -1037,7 +973,6 @@
   var libraryEntries = [];
   function enterFlow() {
     state.blindwayDismissed = true;
-    setBlindwayMode(false);
     if (blindway) { blindway.hidden = true; }
     $("#formPicker").hidden = true;
     $("#fillFlow").hidden = false;
@@ -1091,7 +1026,6 @@
     html += formCard("《社区公益活动报名》", "示例表 · 演示用，随时可试", "sample", "示例");
     grid.innerHTML = html;
     var keepBlindway = !!(blindway && !blindway.hidden && !state.blindwayDismissed);
-    setBlindwayMode(keepBlindway);
     $("#formPicker").hidden = keepBlindway;
     var formsView = document.querySelector('.view[data-view="forms"]');
     if (formsView) {
@@ -4900,9 +4834,6 @@ var VIEW_NAMES = ["forms", "notice", "tasks", "profile", "access"];
         if (formPicker) { formPicker.hidden = false; }
       }
       updateBlindwayResume();
-      setBlindwayMode(!blindway.hidden);
-    } else {
-      setBlindwayMode(false);
     }
     var heads = document.querySelectorAll('.view[data-view="' + name + '"] h1');
     for (var i = 0; i < heads.length; i++) {
