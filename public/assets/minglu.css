@@ -478,7 +478,7 @@ table.plain th { background: var(--soft); color: var(--green); }
   box-shadow: var(--shadow-hover);
 }
 .entry-card-bar { display: block; height: 14px; background: var(--green); }
-.entry-card.alt .entry-card-bar { background: var(--accent); }
+.entry-card.alt .entry-card-bar { background: var(--green); }
 .entry-card-body { display: block; padding: 30px 32px 34px; }
 .entry-card-title { display: block; font-size: 1.65rem; font-weight: 900; margin-bottom: 12px; }
 .entry-card-desc { display: block; font-size: 1.02rem; color: var(--muted); line-height: 1.75; margin-bottom: 26px; }
@@ -2138,4 +2138,22 @@ dialog.info-dialog::backdrop { background: var(--scrim); }
   .user-app .work-top > * { flex: 0 0 auto; }
   .user-app .side-nav .nav-ico { display: block; width: 22px; height: 22px; }
   .user-app #fontBtnLg { display: none; }
+}
+
+/* ===== 入口页手机版（2026-12-06 定版）：紧凑头部 + 双卡首屏全露 ===== */
+@media (max-width: 720px) {
+  .entry-main { padding: 24px 16px 28px; }
+  .entry-mark {
+    display: inline-flex; width: 48px; height: 48px; margin: 0;
+    border-radius: 12px; font-size: 1.5rem; vertical-align: middle;
+  }
+  .entry-title { display: inline; font-size: 2rem; letter-spacing: .08em; margin: 0 0 0 10px; vertical-align: middle; }
+  .entry-tagline { font-size: 1.08rem; margin: 14px 0 6px; }
+  .entry-sub { font-size: .95rem; margin: 0 0 22px; }
+  .entry-cards { gap: 16px; }
+  .entry-card-bar { height: 10px; }
+  .entry-card-body { padding: 20px 22px 22px; }
+  .entry-card-title { font-size: 1.38rem; margin-bottom: 8px; }
+  .entry-card-desc { line-height: 1.6; margin-bottom: 18px; }
+  .entry-foot { margin-top: 24px; font-size: .88rem; }
 }
