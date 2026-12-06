@@ -17,13 +17,11 @@
     </div>
 
     <nav class="side-nav" aria-label="功能菜单">
-      <a href="#overview" data-view="overview" class="active" aria-current="page">工作台总览</a>
-      <a href="#inbox" data-view="inbox">收件箱<span class="badge" id="inboxBadge">3</span></a>
-      <a href="#publish" data-view="publish">表格发布</a>
-      <a href="#ai" data-view="ai">AI 辅助发布<span class="badge new">新</span></a>
-      <a href="#library" data-view="library">表单库</a>
-      <a href="#notice" data-view="notice">公告栏</a>
-      <a href="#stats" data-view="stats">数据统计</a>
+      <a href="#overview" data-view="overview" class="active" aria-current="page"><svg class="nav-ico" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>工作台</a>
+      <a href="#inbox" data-view="inbox"><svg class="nav-ico" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z"/><path d="M4 13h4l2 3h4l2-3h4"/></svg>收件箱<span class="badge" id="inboxBadge">3</span></a>
+      <a href="#publish" data-view="publish"><svg class="nav-ico" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M6 9l6-6 6 6"/><path d="M4 20h16"/></svg>发布表单</a>
+      <a href="#library" data-view="library"><svg class="nav-ico" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8l8-4 8 4v12H4z"/><path d="M4 8h16"/></svg>表单库</a>
+      <a href="#notice" data-view="notice"><svg class="nav-ico" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h3l5 4V6l-5 4H4z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>公告栏</a>
     </nav>
 
     <a class="side-logout" href="../index.html" id="logoutLink">退出登录</a>
@@ -40,7 +38,7 @@
 
     <!-- ================= 工作台总览 ================= -->
     <section class="view" id="panel-0" data-view="overview" aria-labelledby="title-0">
-      <h1 class="view-title" id="title-0" tabindex="-1">工作台总览</h1>
+      <h1 class="view-title" id="title-0" tabindex="-1">工作台</h1>
       <p class="view-desc">机构侧的表单都在这里管：先把表修到无障碍合规，再交付给填表人。</p>
 
       <div class="stat3" role="group" aria-label="关键数字">
@@ -54,7 +52,7 @@
         <div class="entry-tile">
           <span class="entry-tile-title">导入发布表格</span>
           <span class="entry-tile-desc">导入一张现成的表，自动诊断、无障碍修复，复检清零后发布</span>
-          <button type="button" class="btn entry-tile-btn" data-enter="publish">打开一张表</button>
+          <button type="button" class="btn entry-tile-btn" data-enter="publish" data-route="import">打开一张表</button>
         </div>
         <div class="entry-tile">
           <span class="entry-tile-head">
@@ -62,7 +60,7 @@
             <span class="badge new">新功能</span>
           </span>
           <span class="entry-tile-desc">不用导入，把需求告诉 AI，AI 生成整张表，您审核后发布</span>
-          <button type="button" class="btn entry-tile-btn" data-enter="ai">开始描述需求</button>
+          <button type="button" class="btn entry-tile-btn" data-enter="publish" data-route="ai">开始描述需求</button>
         </div>
       </div>
 
@@ -71,6 +69,68 @@
         <li class="lib-preview-empty">正在读取表单库…</li>
       </ul>
       <button type="button" class="btn secondary" data-enter="library">查看全部表单</button>
+    
+      <div class="stats-block">
+
+      <h2 class="view-h2" id="title-stats">数据统计</h2>
+      <p class="view-desc">发布量、办理量和填写完成度都从服务器的表单库与收件箱实时算出来，每次进入本页重新汇总。</p>
+
+      <div class="stats-head">
+        <p class="view-note" id="statsStamp">正在读取统计…</p>
+        <button type="button" class="btn secondary" id="statsRefresh">刷新数据</button>
+      </div>
+
+      <div class="stats-grid" role="group" aria-label="六项关键数字">
+        <div class="stat-card">
+          <span class="stat-label">累计发布表单</span>
+          <span class="stat-figure"><span class="stat-value" id="stForms">—</span><span class="stat-unit">张</span></span>
+          <span class="stat-cap">表单库里现有的表，下架没删的也算</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">累计收到办件</span>
+          <span class="stat-figure"><span class="stat-value" id="stReceived">—</span><span class="stat-unit">件</span></span>
+          <span class="stat-cap">个人端提交进收件箱的全部办件</span>
+        </div>
+        <div class="stat-card is-key">
+          <span class="stat-label">本月收到办件</span>
+          <span class="stat-figure"><span class="stat-value" id="stMonth">—</span><span class="stat-unit">件</span></span>
+          <span class="stat-cap">按提交时间落在本自然月统计</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">已办结办件</span>
+          <span class="stat-figure"><span class="stat-value" id="stDone">—</span><span class="stat-unit">件</span></span>
+          <span class="stat-cap">状态已改为「已办结」的办件</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">平均办结时长</span>
+          <span class="stat-figure"><span class="stat-value" id="stAvgDone">—</span><span class="stat-unit" id="stAvgUnit">小时</span></span>
+          <span class="stat-cap">从提交到改为已办结的平均用时</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">用户填写完成率</span>
+          <span class="stat-figure"><span class="stat-value" id="stFill">—</span><span class="stat-unit">%</span></span>
+          <span class="stat-cap">每份办件已填字段数 ÷ 表单字段数，再逐件平均</span>
+        </div>
+      </div>
+
+      <h2 class="view-h2">近 6 个月办件量</h2>
+      <div class="chart-card">
+        <div class="col-chart" id="chartMonthly" role="img" aria-label="近 6 个月办件量，正在读取"></div>
+        <p class="chart-note">柱高是当月收到的办件数，柱下小字是其中已办结的件数。</p>
+      </div>
+
+      <h2 class="view-h2">办件状态分布</h2>
+      <div class="chart-card">
+        <ul class="bar-list" id="chartStatus" role="img" aria-label="办件状态分布，正在读取"></ul>
+      </div>
+
+      <h2 class="view-h2">各表单累计办件（前 5 张）</h2>
+      <div class="chart-card">
+        <ul class="bar-list" id="chartForms" role="img" aria-label="各表单累计办件，正在读取"></ul>
+      </div>
+
+      <p class="view-note">数据源是本机演示库：<code>public/data/library.json</code> 与 <code>public/data/submissions.json</code>；数字随真实的发布、提交、办结动作变化，不预置样例。</p>
+      </div>
     </section>
 
     <!-- ================= 收件箱 ================= -->
@@ -96,8 +156,15 @@
 
     <!-- ================= 表格发布（原有流程整体搬入） ================= -->
     <section class="view" data-view="publish" hidden aria-labelledby="title-publish">
-      <h1 class="view-title" id="title-publish" tabindex="-1">表格发布</h1>
-      <p class="view-desc">导入表单，做无障碍诊断与修复，复检清零后发布给填表用户。</p>
+      <h1 class="view-title" id="title-publish" tabindex="-1">发布表单</h1>
+      <p class="view-desc">先选一种方式：有现成的表就导入，没有就让 AI 生成，或者套常用模板。最后都经诊断、修复、复检清零后发布。</p>
+      <div class="pub-tabs" role="group" aria-label="发布方式">
+        <button type="button" class="pub-tab" id="pubTabImport" aria-pressed="true">导入现有表</button>
+        <button type="button" class="pub-tab" id="pubTabAi" aria-pressed="false">AI 生成</button>
+        <button type="button" class="pub-tab" id="pubTabTpl" aria-pressed="false">常用模板</button>
+      </div>
+
+      <div class="pub-route" id="pubRouteImport">
 
       <ol class="stepbar" id="stepbar" aria-label="流程步骤">
         <li data-step="0"><span class="no">⌂</span>工作台总览</li>
@@ -295,12 +362,12 @@
       </div>
       <div id="tplStatus" class="view-note" role="status" aria-live="polite"></div>
     </section>
-    </section>
+      </div>
 
-    <!-- ================= AI 辅助发布 ================= -->
-    <section class="view" data-view="ai" hidden aria-labelledby="title-ai">
+      <div class="pub-route" id="pubRouteAi" hidden>
+
       <div class="view-head">
-        <h1 class="view-title" id="title-ai" tabindex="-1">AI 辅助发布</h1>
+        <h2 class="view-h2">AI 辅助发布</h2>
         <span class="view-aside">不用导入，说清需求就行</span>
       </div>
 
@@ -327,7 +394,11 @@
         </div>
         <p class="view-note" id="aiPublishNote">发布前不会自动提交；确认发布后才会出现在个人端。</p>
       </div>
+      </div>
     </section>
+
+    <!-- ================= AI 辅助发布 ================= -->
+    
 
     <!-- ================= 表单库 ================= -->
     <section class="view" data-view="library" hidden aria-labelledby="title-library">
@@ -412,66 +483,7 @@
     </section>
 
     <!-- ================= 数据统计 ================= -->
-    <section class="view" data-view="stats" hidden aria-labelledby="title-stats">
-      <h1 class="view-title" id="title-stats" tabindex="-1">数据统计</h1>
-      <p class="view-desc">发布量、办理量和填写完成度都从服务器的表单库与收件箱实时算出来，每次进入本页重新汇总。</p>
-
-      <div class="stats-head">
-        <p class="view-note" id="statsStamp">正在读取统计…</p>
-        <button type="button" class="btn secondary" id="statsRefresh">刷新数据</button>
-      </div>
-
-      <div class="stats-grid" role="group" aria-label="六项关键数字">
-        <div class="stat-card">
-          <span class="stat-label">累计发布表单</span>
-          <span class="stat-figure"><span class="stat-value" id="stForms">—</span><span class="stat-unit">张</span></span>
-          <span class="stat-cap">表单库里现有的表，下架没删的也算</span>
-        </div>
-        <div class="stat-card">
-          <span class="stat-label">累计收到办件</span>
-          <span class="stat-figure"><span class="stat-value" id="stReceived">—</span><span class="stat-unit">件</span></span>
-          <span class="stat-cap">个人端提交进收件箱的全部办件</span>
-        </div>
-        <div class="stat-card is-key">
-          <span class="stat-label">本月收到办件</span>
-          <span class="stat-figure"><span class="stat-value" id="stMonth">—</span><span class="stat-unit">件</span></span>
-          <span class="stat-cap">按提交时间落在本自然月统计</span>
-        </div>
-        <div class="stat-card">
-          <span class="stat-label">已办结办件</span>
-          <span class="stat-figure"><span class="stat-value" id="stDone">—</span><span class="stat-unit">件</span></span>
-          <span class="stat-cap">状态已改为「已办结」的办件</span>
-        </div>
-        <div class="stat-card">
-          <span class="stat-label">平均办结时长</span>
-          <span class="stat-figure"><span class="stat-value" id="stAvgDone">—</span><span class="stat-unit" id="stAvgUnit">小时</span></span>
-          <span class="stat-cap">从提交到改为已办结的平均用时</span>
-        </div>
-        <div class="stat-card">
-          <span class="stat-label">用户填写完成率</span>
-          <span class="stat-figure"><span class="stat-value" id="stFill">—</span><span class="stat-unit">%</span></span>
-          <span class="stat-cap">每份办件已填字段数 ÷ 表单字段数，再逐件平均</span>
-        </div>
-      </div>
-
-      <h2 class="view-h2">近 6 个月办件量</h2>
-      <div class="chart-card">
-        <div class="col-chart" id="chartMonthly" role="img" aria-label="近 6 个月办件量，正在读取"></div>
-        <p class="chart-note">柱高是当月收到的办件数，柱下小字是其中已办结的件数。</p>
-      </div>
-
-      <h2 class="view-h2">办件状态分布</h2>
-      <div class="chart-card">
-        <ul class="bar-list" id="chartStatus" role="img" aria-label="办件状态分布，正在读取"></ul>
-      </div>
-
-      <h2 class="view-h2">各表单累计办件（前 5 张）</h2>
-      <div class="chart-card">
-        <ul class="bar-list" id="chartForms" role="img" aria-label="各表单累计办件，正在读取"></ul>
-      </div>
-
-      <p class="view-note">数据源是本机演示库：<code>public/data/library.json</code> 与 <code>public/data/submissions.json</code>；数字随真实的发布、提交、办结动作变化，不预置样例。</p>
-    </section>
+    
 
   </main>
 </div>
@@ -2755,7 +2767,7 @@
   })();
 
   /* ---------- 左侧导航（2026-12 追加；不改上方任何既有函数） ---------- */
-  var VIEW_NAMES = ["overview", "inbox", "publish", "ai", "library", "notice", "stats"];
+  var VIEW_NAMES = ["overview", "inbox", "publish", "library", "notice"];
   function showView(name) {
     VIEW_NAMES.forEach(function (v) {
       var sec = document.querySelector('.view[data-view="' + v + '"]');
@@ -2766,10 +2778,9 @@
       a.classList.toggle("active", on);
       if (on) { a.setAttribute("aria-current", "page"); } else { a.removeAttribute("aria-current"); }
     });
-    if (name === "overview") { goStep(0); renderBench(); renderOverview(); }
+    if (name === "overview") { goStep(0); renderBench(); renderOverview(); renderStats(); }
     if (name === "notice") { loadNotices(); }
     if (name === "inbox") { loadInbox(); }
-    if (name === "stats") { renderStats(); }
     if (name === "publish") {
       var shown = document.querySelector("#panel-1:not([hidden]), #panel-3:not([hidden]), #panel-4:not([hidden])");
       if (!shown) { goStep(1); }
@@ -2785,7 +2796,33 @@
     });
   });
   Array.prototype.forEach.call(document.querySelectorAll("[data-enter]"), function (b) {
-    b.addEventListener("click", function () { showView(b.getAttribute("data-enter")); });
+    b.addEventListener("click", function () {
+      showView(b.getAttribute("data-enter"));
+      var r = b.getAttribute("data-route");
+      if (r) { setPubRoute(r); }
+    });
+  });
+
+  /* ---------- 发布方式切换（导入 / AI 生成 / 常用模板） ---------- */
+  function setPubRoute(route) {
+    var imp = document.getElementById("pubRouteImport");
+    var ai = document.getElementById("pubRouteAi");
+    if (imp) { imp.hidden = route === "ai"; }
+    if (ai) { ai.hidden = route !== "ai"; }
+    var map = { pubTabImport: "import", pubTabAi: "ai", pubTabTpl: "tpl" };
+    Object.keys(map).forEach(function (id) {
+      var b = document.getElementById(id);
+      if (b) { b.setAttribute("aria-pressed", String(map[id] === route)); }
+    });
+    if (route === "tpl") {
+      goStep(4);
+      var g = document.getElementById("tplGrid");
+      if (g) { g.scrollIntoView({ block: "center" }); }
+    }
+  }
+  [["pubTabImport", "import"], ["pubTabAi", "ai"], ["pubTabTpl", "tpl"]].forEach(function (pair) {
+    var b = document.getElementById(pair[0]);
+    if (b) { b.addEventListener("click", function () { setPubRoute(pair[1]); }); }
   });
   var logoutLink = document.getElementById("logoutLink");
   if (logoutLink) {
