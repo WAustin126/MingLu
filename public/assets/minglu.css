@@ -746,7 +746,8 @@ dialog.lib-dialog::backdrop { background: var(--scrim); }
 
 /* 表格发布：原有步骤条与状态行 */
 .stepbar li[data-step="0"] { display: none; }
-.publish-status { margin: 14px 0 4px; }
+.publish-status { margin: 14px 0 4px; background: var(--wash); border-radius: 12px; padding: 10px 14px; }
+.publish-status .view-note { margin: 2px 0; }
 .publish-status .view-note:empty { display: none; }
 
 @media (max-width: 980px) {
@@ -2255,3 +2256,29 @@ dialog.info-dialog::backdrop { background: var(--scrim); }
   line-height: 1.7;
 }
 .demo-account strong { color: var(--green-deep); font-weight: 800; }
+
+/* ===== 机构端精简（2026-12-06 定版）：表单库手机版表格变卡片，标题整行不再竖排 ===== */
+@media (max-width: 720px) {
+  .org-app .lib-head { display: none; }
+  .org-app .lib-table-scroll { overflow: visible; }
+  .org-app .data-table { display: block; }
+  .org-app .data-table thead { display: none; }
+  .org-app .data-table tbody { display: block; }
+  .org-app .data-table tbody tr {
+    display: block; position: relative;
+    background: var(--paper); border: 1px solid var(--line); border-radius: 14px;
+    padding: 14px 14px 12px 52px; margin-bottom: 12px;
+  }
+  .org-app .data-table tbody tr:hover { background: var(--paper); }
+  .org-app .data-table td { display: inline; border-bottom: 0; padding: 0; }
+  .org-app .data-table td.lib-check-col { position: absolute; left: 14px; top: 18px; display: block; }
+  .org-app .data-table td.lib-check-col input { width: 24px; height: 24px; }
+  .org-app .data-table td.lib-name { display: block; font-size: 1.06rem; font-weight: 700; padding-right: 78px; margin-bottom: 6px; }
+  .org-app .data-table td:nth-child(3), .org-app .data-table td:nth-child(4) { display: inline-block; margin-right: 12px; }
+  .org-app .data-table td:nth-child(3)::before { content: "字段 "; color: var(--muted); }
+  .org-app .data-table td:nth-child(4)::before { content: "必填 "; color: var(--muted); }
+  .org-app .data-table td:nth-child(5) { position: absolute; right: 14px; top: 14px; display: block; }
+  .org-app .data-table td:nth-child(6) { display: block; color: var(--muted); font-size: .86rem; margin-top: 3px; }
+  .org-app .data-table td:nth-child(7) { display: block; margin-top: 10px; }
+  .org-app .lib-batch { flex-wrap: wrap; row-gap: 8px; }
+}
