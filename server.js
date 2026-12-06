@@ -35,6 +35,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const HelpStore = require('./lib/help-store');
+const { createRadarService } = require('./lib/radar');
 
 const PORT = Number(process.env.PORT || 8081);
 const HOST = process.env.HOST || '0.0.0.0';
@@ -79,6 +80,22 @@ const HELP_RATE_LIMITS = {
 };
 const helpRateMap = new Map();
 
+/* ---------- 材料雷达：独立限流，不占 AI 解释额度 ---------- */
+const RADAR_MAX_BODY = 4 * 1024 * 1024;
+const RADAR_RATE_LIMITS = {
+  recognize: { windowMs: 60 * 1000, maxWindow: 6, hourMs: 60 * 60 * 1000, maxHour: 40 },
+  confirm: { windowMs: 60 * 1000, maxWindow: 12, hourMs: 60 * 60 * 1000, maxHour: 120 }
+};
+const radarRateMap = new Map();
+const radarService = createRadarService({
+  publicDir: PUBLIC_DIR,
+  apiKey: API_KEY,
+  baseUrl: BASE_URL,
+  model: VL_MODEL,
+  timeoutMs: UPSTREAM_TIMEOUT_MS,
+  env: process.env
+});
+
 const EXPLAIN_PROMPT = `你是表单陪填解释助手，服务对象是视障用户和不熟悉线上填表的老年人。
 
 规则：
@@ -122,7 +139,7 @@ function baseHeaders(framable) {
   return {
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'no-referrer',
-    'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+    'Permissions-Policy': 'camera=(self), microphone=(self), geolocation=()',
     'X-Frame-Options': framable ? 'SAMEORIGIN' : 'DENY',
     'Content-Security-Policy': [
       "default-src 'self'",
@@ -206,6 +223,33 @@ setInterval(() => {
   const now = Date.now();
   for (const [key, rec] of helpRateMap) {
     if (now - rec.started > 60 * 60 * 1000) helpRateMap.delete(key);
+  }
+}, 10 * 60 * 1000).unref();
+
+function radarRateLimited(req, action) {
+  const config = RADAR_RATE_LIMITS[action];
+  if (!config) return false;
+  const ip = clientIp(req);
+  const key = ip + ':radar:' + action;
+  const now = Date.now();
+  let rec = radarRateMap.get(key);
+  if (!rec || now - rec.started > config.hourMs) {
+    rec = { started: now, windowStart: now, windowCount: 0, hourCount: 0 };
+    radarRateMap.set(key, rec);
+  }
+  if (now - rec.windowStart > config.windowMs) {
+    rec.windowStart = now;
+    rec.windowCount = 0;
+  }
+  rec.windowCount += 1;
+  rec.hourCount += 1;
+  return rec.windowCount > config.maxWindow || rec.hourCount > config.maxHour;
+}
+
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, rec] of radarRateMap) {
+    if (now - rec.started > 60 * 60 * 1000) radarRateMap.delete(key);
   }
 }, 10 * 60 * 1000).unref();
 
@@ -305,6 +349,7 @@ async function handlePublish(req, res) {
 
 /* ---------- 表单库：发布过的表都存服务器，可再调用（2026-11-28） ---------- */
 var LIBRARY_FILE = path.join(PUBLIC_DIR, 'data', 'library.json');
+var LIBRARY_SEED_FILE = path.join(PUBLIC_DIR, 'data', 'library.seed.json');
 var LIBRARY_MAX = 50;
 
 function readLibrary() {
@@ -313,6 +358,14 @@ function readLibrary() {
     var data = JSON.parse(raw);
     if (data && Array.isArray(data.forms)) return data.forms;
   } catch (e) { /* 文件不存在或损坏：走播种 */ }
+  // 首次部署：把随仓库提交的演示表单库播种到运行时文件，避免新克隆没有表单可填。
+  try {
+    var seed = JSON.parse(fs.readFileSync(LIBRARY_SEED_FILE, 'utf8'));
+    if (seed && Array.isArray(seed.forms) && seed.forms.length) {
+      try { writeLibrary(seed.forms); } catch (e) { /* 只读文件系统时仍返回内存种子 */ }
+      return seed.forms;
+    }
+  } catch (e) { /* 没有种子文件：继续旧逻辑 */ }
   // 播种：把已有的单张发布记录收进库，保证升级前的发布不丢
   var forms = [];
   try {
@@ -1457,6 +1510,18 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // 材料雷达 API（纯追加；必须在 /api/* 兜底 404 之前）
+  if (pathname === '/api/radar/status' || pathname === '/api/radar/recognize' ||
+      pathname === '/api/radar/confirm') {
+    handleRadar(req, res, pathname, method).catch((e) => {
+      console.error('[radar] handler error ' + (e && e.name));
+      if (!res.headersSent) {
+        json(res, 500, { error: '服务端内部错误，本次识别没有完成。', code: 'RADAR_FAILED' });
+      }
+    });
+    return;
+  }
+
   if (pathname === '/api/build-form') {
     if (method !== 'POST') return json(res, 405, { error: 'method not allowed' });
     handleBuildForm(req, res).catch((e) => {
@@ -1719,6 +1784,61 @@ function handleAuth(req, res, pathname, method) {
     });
   }
   return false;
+}
+
+/* ============================================================
+   材料雷达 API（2026-12 追加）
+   - GET  /api/radar/status    只告诉前端“能不能用”，不暴露密钥
+   - POST /api/radar/recognize 只识别当前字段，返回最小结果
+   - POST /api/radar/confirm   本人确认事件；确认后才允许前端写入
+   ============================================================ */
+async function handleRadar(req, res, pathname, method) {
+  if (pathname === '/api/radar/status') {
+    if (method !== 'GET' && method !== 'HEAD') {
+      return json(res, 405, { error: 'method not allowed' });
+    }
+    return json(res, 200, radarService.status());
+  }
+
+  if (pathname === '/api/radar/recognize') {
+    if (method !== 'POST') { return json(res, 405, { error: 'method not allowed' }); }
+    if (radarRateLimited(req, 'recognize')) {
+      return json(res, 429, {
+        error: '材料识别试得有点频繁，请等一分钟再试。可以手动填写或先放着。',
+        code: 'RADAR_RATE_LIMITED'
+      }, { 'Retry-After': '60' });
+    }
+    const ctype = String(req.headers['content-type'] || '');
+    if (!ctype.toLowerCase().includes('application/json')) {
+      return json(res, 415, { error: '只接受 application/json。' });
+    }
+    const read = await readJsonBody(req, RADAR_MAX_BODY);
+    if (read.error) {
+      if (read.code === 413) {
+        res.on('finish', () => { try { req.destroy(); } catch (e) { /* ignore */ } });
+      }
+      return json(res, read.code || 400, { error: read.error });
+    }
+    const out = await radarService.recognize(read.value, { ip: clientIp(req) });
+    return json(res, out.status, out.body);
+  }
+
+  // /api/radar/confirm
+  if (method !== 'POST') { return json(res, 405, { error: 'method not allowed' }); }
+  if (radarRateLimited(req, 'confirm')) {
+    return json(res, 429, {
+      error: '确认操作太频繁，请稍后再试。',
+      code: 'RADAR_RATE_LIMITED'
+    }, { 'Retry-After': '60' });
+  }
+  const ctype2 = String(req.headers['content-type'] || '');
+  if (!ctype2.toLowerCase().includes('application/json')) {
+    return json(res, 415, { error: '只接受 application/json。' });
+  }
+  const read2 = await readJsonBody(req, 16 * 1024);
+  if (read2.error) { return json(res, read2.code || 400, { error: read2.error }); }
+  const out2 = radarService.confirm(read2.value);
+  return json(res, out2.status, out2.body);
 }
 
 server.requestTimeout = 30000;

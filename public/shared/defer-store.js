@@ -341,6 +341,22 @@
     if (raw.observedFieldFingerprint) {
       out.observedFieldFingerprint = cleanString(raw.observedFieldFingerprint, 32);
     }
+    if (isPlainObject(raw.radarContext)) {
+      var rc = raw.radarContext;
+      var context = {
+        expectedMaterial: cleanString(rc.expectedMaterial, 30),
+        valueType: cleanString(rc.valueType, 20),
+        ruleSummary: cleanString(rc.ruleSummary, 80),
+        failureCode: cleanString(rc.failureCode, 40),
+        attemptStatus: cleanString(rc.attemptStatus, 20),
+        confidenceLevel: cleanString(rc.confidenceLevel, 12),
+        formatValid: !!rc.formatValid,
+        materialTypeMatched: !!rc.materialTypeMatched
+      };
+      if (context.expectedMaterial || context.failureCode || context.attemptStatus) {
+        out.radarContext = context;
+      }
+    }
     return out;
   }
 

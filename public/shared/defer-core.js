@@ -976,6 +976,19 @@
       history: [{ event: EVENTS.DEFER, at: now, from: STATES.NORMAL, to: STATES.DEFERRED }],
       lastEvent: EVENTS.DEFER
     };
+    if (opts.radarContext && typeof opts.radarContext === "object") {
+      var radar = opts.radarContext;
+      item.radarContext = {
+        expectedMaterial: toStr(radar.expectedMaterial).slice(0, 30),
+        valueType: toStr(radar.valueType).slice(0, 20),
+        ruleSummary: toStr(radar.ruleSummary).slice(0, 80),
+        failureCode: toStr(radar.failureCode).slice(0, 40),
+        attemptStatus: toStr(radar.attemptStatus).slice(0, 20),
+        confidenceLevel: toStr(radar.confidenceLevel).slice(0, 12),
+        formatValid: !!radar.formatValid,
+        materialTypeMatched: !!radar.materialTypeMatched
+      };
+    }
     return item;
   }
 

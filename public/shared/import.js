@@ -312,9 +312,18 @@
 
   /* 表单库（服务器）：发布过的全部表单 */
   Import.getLibrary = function () {
-    return fetch("../data/library.json", { cache: "no-store" }).then(function (r) {
-      if (!r.ok) { return null; }
-      return r.json();
+    function readLibraryFile(url) {
+      return fetch(url, { cache: "no-store" }).then(function (r) {
+        if (!r.ok) { return null; }
+        return r.json();
+      });
+    }
+    return readLibraryFile("../data/library.json").then(function (p) {
+      if (p && Array.isArray(p.forms)) { return p; }
+      // 新部署还没有运行时表单库时，读取随仓库提交的演示种子
+      return readLibraryFile("../data/library.seed.json").then(function (seed) {
+        return (seed && Array.isArray(seed.forms)) ? seed : p;
+      });
     }).then(function (p) {
       return (p && Array.isArray(p.forms)) ? p : null;
     }).catch(function () { return null; });

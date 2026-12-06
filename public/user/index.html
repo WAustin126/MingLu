@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>个人侧陪填台 · 明路</title>
+<title>明路个人端 · 无障碍表单陪填助手</title>
 <link rel="stylesheet" href="../assets/minglu.css">
 </head>
 <body>
@@ -42,9 +42,54 @@
     </div>
 
     <!-- ================= 选择表单（原有选表 + 陪填流程整体归位） ================= -->
-    <section class="view" data-view="forms" aria-labelledby="title-picker">
+    <section class="view" data-view="forms" aria-labelledby="blindwayTitle">
 
-      <div id="formPicker">
+      <!-- 数字盲道：低视力、视障和刚开始用智能手机的人，打开就知道从哪里开始 -->
+      <div class="blindway" id="blindway">
+        <div class="blindway-copy">
+          <p class="blindway-brand"><strong>明路</strong><span>个人端</span></p>
+          <p class="blindway-kicker">无障碍表单陪填助手</p>
+          <h1 class="blindway-title" id="blindwayTitle" tabindex="-1" aria-describedby="blindwayEntryHint">路已经铺好，我们慢慢来。</h1>
+          <p class="visually-hidden" id="blindwayEntryHint">明路个人端。主要操作：开始填表。</p>
+          <p class="blindway-sub">看不清没关系。明路会把表格一项一项讲给你听。</p>
+          <button type="button" class="btn blindway-start" id="blindwayStart">开始填表</button>
+          <button type="button" class="blindway-voice" id="blindwayVoice" aria-pressed="false">进入后可全程语音操作</button>
+          <ul class="blindway-promises" aria-label="明路的三条承诺">
+            <li><span class="blindway-check" aria-hidden="true"></span>每一步都能听</li>
+            <li><span class="blindway-check" aria-hidden="true"></span>不会可以先放着</li>
+            <li><span class="blindway-check" aria-hidden="true"></span>本人确认才写入</li>
+          </ul>
+          <div class="blindway-resume" id="blindwayResume" hidden>
+            <button type="button" class="btn secondary" id="blindwayResumeBtn">继续上次填写</button>
+            <p>上次的填写进度还在，选回那张表会自动恢复。</p>
+          </div>
+        </div>
+
+        <div class="blindway-visual">
+          <p class="visually-hidden" id="blindwayPathDesc">填写会按四步进行：先听清楚，慢慢填写，不会的有人接住，最后由你确认完成。</p>
+          <ol class="blindway-path" id="blindwayPath" aria-describedby="blindwayPathDesc" data-animated="0">
+            <span class="blindway-glow" aria-hidden="true"></span>
+            <li class="blindway-step" data-step="1">
+              <span class="blindway-dot" aria-hidden="true"></span>
+              <span class="blindway-step-text"><strong>先听清楚</strong><small>先听整张表要填什么</small></span>
+            </li>
+            <li class="blindway-step" data-step="2">
+              <span class="blindway-dot" aria-hidden="true"></span>
+              <span class="blindway-step-text"><strong>慢慢填写</strong><small>一项一项来，不着急</small></span>
+            </li>
+            <li class="blindway-step" data-step="3">
+              <span class="blindway-dot" aria-hidden="true"></span>
+              <span class="blindway-step-text"><strong>有人接住</strong><small>不会的可以先放着，问可信的人</small></span>
+            </li>
+            <li class="blindway-step" data-step="4">
+              <span class="blindway-dot" aria-hidden="true"></span>
+              <span class="blindway-step-text"><strong>事情办成</strong><small>最后由你确认，再提交</small></span>
+            </li>
+          </ol>
+        </div>
+      </div>
+
+      <div id="formPicker" hidden>
         <h1 class="view-title" id="title-picker" tabindex="-1">选择表单</h1>
         <p class="view-desc">这些是机构检查修复后发布的表。选一张，先听整表清单，再一项一项填。</p>
         <div class="form-grid" id="formCardGrid"></div>
@@ -265,10 +310,35 @@
       </div>
     </section>
 
-    <!-- ================= 无障碍设置（空页面，内容后续补） ================= -->
-    <section class="view" data-view="access" hidden aria-labelledby="title-access">
+<!-- ================= 无障碍设置 ================= -->
+    <section class="view" data-view="access" aria-labelledby="title-access">
       <h1 class="view-title" id="title-access" tabindex="-1">无障碍设置</h1>
-      <div class="empty-state">内容待补充。</div>
+      <p class="view-desc">这些设置只改变这台设备上的提示方式，不会改变表格内容，也不会上传。</p>
+
+      <section class="access-card" aria-labelledby="hapticsTitle">
+        <div class="access-head">
+          <h2 id="hapticsTitle">震动提示</h2>
+          <span class="access-badge" id="hapticsBadge">检测中…</span>
+        </div>
+        <p>只在答案保存、校验错误、收到新回复和最终提交前使用短震动；不会每输入一个字就震动。</p>
+        <label class="access-switch" for="hapticsToggle">
+          <input type="checkbox" id="hapticsToggle">
+          <span>开启震动提示</span>
+        </label>
+        <button type="button" class="btn secondary" id="hapticsTest" hidden>试一下震动</button>
+        <p class="access-note" id="hapticsNote" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="access-card" aria-labelledby="motionTitle">
+        <h2 id="motionTitle">动态效果</h2>
+        <p>首页的四步光路只在第一次进入时点亮一次，不会循环播放，也不挡“开始填表”按钮。</p>
+        <p class="access-note">跟随系统“减少动态效果”：<strong id="reducedMotionState">检测中…</strong></p>
+      </section>
+
+      <section class="access-card" aria-labelledby="voiceTitle">
+        <h2 id="voiceTitle">语音朗读</h2>
+        <p>页头的“朗读”按钮可以随时开关。开启后，字段名称、说明、候选答案和保存结果都会被读出来；关闭后仍可用文字和读屏软件操作。</p>
+      </section>
     </section>
 
     <footer class="site-foot">
@@ -420,6 +490,89 @@
   </div>
 </dialog>
 
+<!-- ============ 材料雷达：只寻找当前字段，候选值必须本人确认 ============ -->
+<dialog class="radar-dialog" id="radarDialog" aria-labelledby="radarTitle" aria-describedby="radarPrivacy">
+  <p class="visually-hidden" id="radarLive" role="status" aria-live="polite"></p>
+  <div class="radar-head">
+    <div>
+      <p class="radar-kicker">材料雷达</p>
+      <h2 id="radarTitle" tabindex="-1">帮你从材料里找“<span id="radarFieldName">这一项</span>”</h2>
+    </div>
+    <button type="button" class="radar-close" id="radarClose" aria-label="关闭材料雷达">关闭</button>
+  </div>
+
+  <section class="radar-step" id="radarStepIntro">
+    <p class="radar-lead" id="radarPrivacy">只寻找当前这一项，不会直接写入；识别不到时不会猜测。识别结果会先给你听，由你确认后才写入。</p>
+    <p class="radar-material" id="radarMaterialHint"></p>
+    <ul class="radar-prep" aria-label="材料准备方法">
+      <li>把材料平放在稳定的桌面上。</li>
+      <li>保持光线充足，避开强反光。</li>
+      <li>不需要让整张材料都清晰，只要当前这一项附近清楚。</li>
+      <li>接下来会一步一步提示向左、向右、靠近、远离或改善光线。</li>
+    </ul>
+    <p class="radar-service" id="radarServiceNote" role="status" aria-live="polite"></p>
+    <div class="radar-actions">
+      <button type="button" class="btn" id="radarContinue">继续使用摄像头</button>
+      <button type="button" class="btn ghost" id="radarCancel">暂时不用</button>
+    </div>
+  </section>
+
+  <section class="radar-step" id="radarStepCamera" hidden>
+    <div class="radar-viewfinder">
+      <video id="radarVideo" playsinline muted aria-label="材料取景画面"></video>
+      <span class="radar-frame" aria-hidden="true"></span>
+    </div>
+    <p class="radar-guide" id="radarGuide" role="status" aria-live="polite">把材料放进取景框里</p>
+    <p class="radar-camera-note" id="radarPermissionText">接下来需要使用摄像头，帮你寻找当前字段。只处理当前字段需要的内容；识别结果会先给你听，由你确认后才写入。</p>
+    <p class="radar-camera-note">画面只在本机分析；上传前会裁掉取景框外的部分，不保存材料照片。</p>
+    <div class="radar-actions">
+      <button type="button" class="btn secondary" id="radarListenPrep">重新听准备方法</button>
+      <button type="button" class="btn ghost" id="radarManual">手动填写</button>
+      <button type="button" class="btn ghost" id="radarDefer">这项先放着</button>
+    </div>
+  </section>
+
+  <section class="radar-step" id="radarStepBusy" hidden>
+    <p class="radar-busy-text" id="radarBusyText" role="status" aria-live="polite">正在查找，请稍等…</p>
+    <div class="radar-progress" aria-hidden="true"><span></span></div>
+    <div class="radar-actions">
+      <button type="button" class="btn ghost" id="radarBusyCancel">停止这次查找</button>
+    </div>
+  </section>
+
+  <section class="radar-step" id="radarStepCandidate" hidden>
+    <h3 class="radar-step-title" id="radarCandidateTitle" tabindex="-1">找到了一个候选答案</h3>
+    <dl class="radar-candidate">
+      <div><dt>这一项</dt><dd id="radarCandField"></dd></div>
+      <div><dt>候选答案</dt><dd id="radarCandValue" class="radar-cand-value"></dd></div>
+      <div><dt>来源标签</dt><dd id="radarCandSource"></dd></div>
+      <div><dt>材料位置</dt><dd id="radarCandLocation"></dd></div>
+      <div><dt>可信程度</dt><dd id="radarCandConfidence"></dd></div>
+      <div><dt>风险提示</dt><dd id="radarCandRisk"></dd></div>
+    </dl>
+    <p class="radar-cand-notice" id="radarCandNotice" role="status" aria-live="polite"></p>
+    <p class="radar-cand-privacy">为了保护隐私，其他内容没有提取。屏幕上会显示完整候选值，确认时请注意旁边有没有人。</p>
+    <div class="radar-actions">
+      <button type="button" class="btn" id="radarApply">填进去</button>
+      <button type="button" class="btn secondary" id="radarReplay">再听一遍</button>
+      <button type="button" class="btn secondary" id="radarRetry">不对，重新找</button>
+      <button type="button" class="btn ghost" id="radarDefer2">这项先放着</button>
+    </div>
+  </section>
+
+  <section class="radar-step" id="radarStepFailure" hidden>
+    <h3 class="radar-step-title" id="radarFailureTitle" tabindex="-1">我没有找到这一项，不会替你猜。</h3>
+    <p class="radar-failure-text" id="radarFailureText"></p>
+    <p class="radar-failure-reason" id="radarFailureReason"></p>
+    <div class="radar-actions">
+      <button type="button" class="btn" id="radarAgain">重新找一次</button>
+      <button type="button" class="btn secondary" id="radarListenPrep2">听材料准备方法</button>
+      <button type="button" class="btn secondary" id="radarManual2">手动填写</button>
+      <button type="button" class="btn ghost" id="radarDefer3">这项先放着</button>
+    </div>
+  </section>
+</dialog>
+
 <script src="../config.js"></script>
 <script src="../shared/schema.js"></script>
 <script src="../shared/ai.js"></script>
@@ -430,6 +583,10 @@
 <script src="../shared/defer-share.js"></script>
 <script src="../shared/defer-api.js"></script>
 <script src="../shared/profile.js"></script>
+<script src="../shared/haptics.js"></script>
+<script src="../shared/journey.js"></script>
+<script src="../shared/radar-core.js"></script>
+<script src="../shared/radar.js"></script>
 <script>
 (function () {
   "use strict";
@@ -443,6 +600,10 @@
     idx: 0,
     source: "default",     // default | published | imported
     submitted: false,
+    blindwayDismissed: false,
+    radarCandidate: null,
+    lastRadarWrite: null,
+    journey: null,
     defer: {
       formFingerprint: "",
       pendingByKey: {},
@@ -451,6 +612,39 @@
     }
   };
   window.__ml = state; // 测试钩子
+
+  /* ---------- 三感基础：统一状态机与触觉事件 ---------- */
+  var Journey = window.MingluJourney;
+  var Haptics = window.MingluHaptics;
+  state.journey = Journey ? Journey.create(Journey.STATES.HOME_READY) : null;
+
+  function setJourney(event, ctx) {
+    if (!Journey || !state.journey) { return null; }
+    var out = Journey.dispatch(state.journey, event, ctx || {});
+    state.journey = out.machine;
+    return out.result;
+  }
+
+  function haptic(eventName, id) {
+    if (!Haptics) { return false; }
+    return Haptics.emit(eventName, { id: id });
+  }
+
+  function hasSavedDraft() {
+    try {
+      return !!(window.MingluDeferStore && MingluDeferStore.hasAnyDraft && MingluDeferStore.hasAnyDraft());
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function prefersReducedMotion() {
+    try {
+      return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    } catch (e) {
+      return false;
+    }
+  }
 
   /* ---------- 头部控件 ---------- */
   var fontBtn = $("#fontBtn");
@@ -475,8 +669,99 @@
     Minglu.setTTS(on);
     ttsBtn.textContent = on ? "开启" : "关闭";
     ttsBtn.setAttribute("aria-pressed", String(on));
+    syncBlindwayVoice(on);
     if (on) { Minglu.speak("朗读已开启"); }
   });
+
+  /* ---------- 数字盲道：唯一主操作 + 一次性光路 ---------- */
+  var blindway = $("#blindway");
+  var formPicker = $("#formPicker");
+  var blindwayVoiceBtn = $("#blindwayVoice");
+
+  function syncBlindwayVoice(on) {
+    if (!blindwayVoiceBtn) { return; }
+    blindwayVoiceBtn.setAttribute("aria-pressed", String(!!on));
+    blindwayVoiceBtn.textContent = on ? "语音已开启，点一下关闭" : "进入后可全程语音操作";
+  }
+
+  function updateBlindwayResume() {
+    var box = $("#blindwayResume");
+    if (!box) { return; }
+    box.hidden = !hasSavedDraft();
+  }
+
+  function dismissBlindway() {
+    state.blindwayDismissed = true;
+    if (blindway) { blindway.hidden = true; }
+    var formsView = document.querySelector('.view[data-view="forms"]');
+    if (formsView) { formsView.setAttribute("aria-labelledby", "title-picker"); }
+    if (formPicker) { formPicker.hidden = false; }
+  }
+
+  function beginFill(withResume) {
+    haptic("ACTION_RECEIVED", withResume ? "blindway-resume" : "blindway-start");
+    dismissBlindway();
+    var title = $("#title-picker");
+    if (title) { try { title.focus(); } catch (e) { /* ignore */ } }
+    Minglu.speak(withResume
+      ? "请选上次那张表。选好后，上次的填写进度会自动恢复。"
+      : "先选一张要填的表。");
+  }
+
+  function initBlindway() {
+    if (!blindway) { return; }
+    updateBlindwayResume();
+    syncBlindwayVoice(Minglu.isTTS());
+    var resumeRequested = /(?:^|[?&])resume=1(?:&|$)/.test(location.search || "");
+    if (resumeRequested) {
+      dismissBlindway();
+    } else {
+      blindway.hidden = false;
+      if (formPicker) { formPicker.hidden = true; }
+      var formsView = document.querySelector('.view[data-view="forms"]');
+      if (formsView) { formsView.setAttribute("aria-labelledby", "blindwayTitle"); }
+      var path = $("#blindwayPath");
+      if (path) {
+        if (prefersReducedMotion()) {
+          path.setAttribute("data-animated", "done");
+        } else {
+          var startPath = function () {
+            if (document.querySelector("dialog[open]")) {
+              setTimeout(startPath, 350);
+              return;
+            }
+            path.setAttribute("data-animated", "playing");
+            setTimeout(function () { path.setAttribute("data-animated", "done"); }, 3200);
+          };
+          startPath();
+        }
+      }
+      setTimeout(function () {
+        if (document.querySelector("dialog[open]")) { return; }
+        var title = $("#blindwayTitle");
+        if (title) { try { title.focus(); } catch (e) { /* ignore */ } }
+      }, 60);
+    }
+    var startBtn = $("#blindwayStart");
+    if (startBtn) {
+      startBtn.addEventListener("click", function () { beginFill(false); });
+    }
+    var resumeBtn = $("#blindwayResumeBtn");
+    if (resumeBtn) {
+      resumeBtn.addEventListener("click", function () { beginFill(true); });
+    }
+    if (blindwayVoiceBtn) {
+      blindwayVoiceBtn.addEventListener("click", function () {
+        var on = !Minglu.isTTS();
+        Minglu.setTTS(on);
+        ttsBtn.textContent = on ? "开启" : "关闭";
+        ttsBtn.setAttribute("aria-pressed", String(on));
+        syncBlindwayVoice(on);
+        if (on) { Minglu.speak("数字盲道语音提示已开启。"); }
+        else { Minglu.speak("语音已关闭。"); }
+      });
+    }
+  }
 
   /* ---------- AI 状态（用户端只显示能不能用，不暴露任何配置） ---------- */
   function setAiChip(text, ok) {
@@ -564,6 +849,10 @@
   function applySchema(schema, source) {
     // 切换表单前，先把旧表进度存回它自己的 formFingerprint
     if (state.defer.formFingerprint) { persistDeferDraft(); }
+    state.blindwayDismissed = true;
+    if (blindway) { blindway.hidden = true; }
+    state.radarCandidate = null;
+    state.lastRadarWrite = null;
     stopOwnerPolling(true);
     deferHelperUrl = "";
     deferServerCard = null;
@@ -622,6 +911,15 @@
     updateDeferUI();
     $("#startFill").disabled = false;
     startOwnerPolling();
+    if (Journey) {
+      var initial = Journey.deriveInitialState({
+        answers: Object.keys(state.answers).length,
+        pending: deferredItems().length,
+        unconfirmedCandidates: 0
+      });
+      if (initial === Journey.STATES.HOME_READY) { initial = Journey.STATES.FORM_IN_PROGRESS; }
+      state.journey = Journey.create(initial);
+    }
   }
 
   function loadDefaultSchema() {
@@ -674,8 +972,12 @@
   /* ---------- 表单库选表（卡片列表；点一张再进入原有陪填流程） ---------- */
   var libraryEntries = [];
   function enterFlow() {
+    state.blindwayDismissed = true;
+    if (blindway) { blindway.hidden = true; }
     $("#formPicker").hidden = true;
     $("#fillFlow").hidden = false;
+    var formsView = document.querySelector('.view[data-view="forms"]');
+    if (formsView) { formsView.setAttribute("aria-labelledby", "title-1"); }
     var sw = $("#switchForm");
     if (sw) { sw.hidden = false; }
     goStep(1);
@@ -723,7 +1025,12 @@
     }
     html += formCard("《社区公益活动报名》", "示例表 · 演示用，随时可试", "sample", "示例");
     grid.innerHTML = html;
-    $("#formPicker").hidden = false;
+    var keepBlindway = !!(blindway && !blindway.hidden && !state.blindwayDismissed);
+    $("#formPicker").hidden = keepBlindway;
+    var formsView = document.querySelector('.view[data-view="forms"]');
+    if (formsView) {
+      formsView.setAttribute("aria-labelledby", keepBlindway ? "blindwayTitle" : "title-picker");
+    }
     $("#fillFlow").hidden = true;
     $("#overviewArea").innerHTML = "";
     $("#fieldList").innerHTML = "";
@@ -731,7 +1038,8 @@
     var deferChipInPicker = $("#deferChip");
     if (deferChipInPicker) { deferChipInPicker.hidden = true; }
     $("#sourceChip").textContent = "表单库 · 先选一张表";
-    Minglu.speak("先选一张要填的表。");
+    updateBlindwayResume();
+    if (!keepBlindway) { Minglu.speak("先选一张要填的表。"); }
   }
   $("#formCardGrid").addEventListener("click", function (e) {
     var pf = e.target.closest("[data-prefill]");
@@ -955,6 +1263,10 @@
         if (m.confidence === "fuzzy") { fuzzy++; }
       });
       var rest = (state.fields || []).length - filled;
+      var prefillSaved = persistDeferDraft();
+      if (prefillSaved && filled > 0) {
+        haptic("ANSWER_SAVED", "prefill:" + (state.defer.formFingerprint || "form") + ":" + filled);
+      }
       $("#prefillStatus").innerHTML = '<div class="alert alert-ok">已带入 ' + filled + " 项" +
         (fuzzy ? "，其中 " + fuzzy + " 项请核对" : "") +
         (rest > 0 ? "；还有 " + rest + " 项需要你自己填。" : "。") + "</div>";
@@ -1008,6 +1320,40 @@
   /* ---------- 步骤 2：渲染单个字段 ---------- */
   function currentField() { return state.fields[state.idx]; }
 
+  function radarInfoFor(field) {
+    if (!field || !window.MingluRadarCore) { return null; }
+    if (state.source !== "published") { return null; }
+    return MingluRadarCore.resolveFieldConfig(field);
+  }
+
+  function materialLabelFor(info) {
+    if (!info || !info.config || !info.config.materialTypes.length) { return "材料"; }
+    return MingluRadarCore.MATERIAL_TYPES[info.config.materialTypes[0]] || "材料";
+  }
+
+  function radarReadbackShort(value) {
+    var text = String(value == null ? "" : value);
+    if (text.length > 8) { return text.slice(0, 2) + "……" + text.slice(-2); }
+    return text;
+  }
+
+  function undoRadarWrite() {
+    var last = state.lastRadarWrite;
+    if (!last || !last.fieldKey) { return; }
+    var field = state.fields.filter(function (f) { return f.key === last.fieldKey; })[0];
+    if (!field) { return; }
+    if (last.hadValue) { state.answers[field.key] = last.previousValue; }
+    else { delete state.answers[field.key]; }
+    state.lastRadarWrite = null;
+    persistDeferDraft();
+    renderField();
+    Minglu.speak("已经撤销刚才的写入，恢复了原来的内容。");
+    var status = $("#fieldAlert");
+    if (status) {
+      status.innerHTML = '<div class="alert alert-info" role="status">已撤销刚才的写入，恢复了原来的内容。</div>';
+    }
+  }
+
   function renderField() {
     var f = currentField();
     var stage = $("#fieldStage");
@@ -1015,6 +1361,7 @@
     $("#aiAnswer").innerHTML = "";
 
     var helpText = f.help || "";
+    var describedBy = (helpText ? "fhelp " : "") + "fieldAlert";
     var reqMark = f.required ? ' <span class="req-star" aria-hidden="true">*</span><span class="visually-hidden">（必填）</span>' : "（选填）";
 
     var pending = pendingItem(f.key);
@@ -1035,7 +1382,7 @@
     if (f.uncertain) {
       html += '<div class="alert alert-info alert-inline">这一项原表没写清楚，标为「待确认」：' + Minglu.escapeHtml(f.uncertain) + "</div>";
     }
-    if (helpText) { html += '<p class="fhelp">' + Minglu.escapeHtml(helpText) + "</p>"; }
+    if (helpText) { html += '<p class="fhelp" id="fhelp">' + Minglu.escapeHtml(helpText) + "</p>"; }
 if (pending && pending.state === "deferred") {
       html += '<div class="defer-hint" role="note">' +
         '<p class="defer-hint-title">' + Minglu.escapeHtml(DEFER_HINT_TEXT) + "</p>" +
@@ -1044,7 +1391,7 @@ if (pending && pending.state === "deferred") {
       "</div>";
     }
     if (f.type === "text" || f.type === "email" || f.type === "number" || f.type === "tel" || f.type === "date") {
-      html += '<input type="' + Minglu.escapeHtml(f.type) + '" id="answer" aria-labelledby="flabel"' +
+      html += '<input type="' + Minglu.escapeHtml(f.type) + '" id="answer" aria-labelledby="flabel" aria-describedby="' + describedBy + '"' +
         (f.placeholder ? ' placeholder="' + Minglu.escapeHtml(f.placeholder) + '"' : "") +
         (f.type === "number" ? ' min="' + Minglu.escapeHtml(f.min) + '" max="' + Minglu.escapeHtml(f.max) + '" step="' + Minglu.escapeHtml(f.step || 1) + '"' : "") +
         (f.autocomplete ? ' autocomplete="' + Minglu.escapeHtml(f.autocomplete) + '"' : "") +
@@ -1052,12 +1399,12 @@ if (pending && pending.state === "deferred") {
         ' value="' + Minglu.escapeHtml(val != null ? val :
           ((pending && pending.state === "deferred") ? "" : (f["default"] != null ? f["default"] : ""))) + '">';
     } else if (f.type === "textarea") {
-      html += '<textarea id="answer" rows="' + Minglu.escapeHtml(f.rows || 3) + '" aria-labelledby="flabel"' +
+      html += '<textarea id="answer" rows="' + Minglu.escapeHtml(f.rows || 3) + '" aria-labelledby="flabel" aria-describedby="' + describedBy + '"' +
         (f.placeholder ? ' placeholder="' + Minglu.escapeHtml(f.placeholder) + '"' : "") + ">" +
         Minglu.escapeHtml(val || "") + "</textarea>";
     } else if (f.type === "radio") {
       html += '<p class="opts-tools"><button type="button" class="btn secondary" id="readAllOpts">朗读全部选项</button></p>';
-      html += '<div class="opts" role="radiogroup" aria-labelledby="flabel">';
+      html += '<div class="opts" role="radiogroup" aria-labelledby="flabel" aria-describedby="' + describedBy + '">';
       (f.options || []).forEach(function (o) {
         var checked = val === o.value ? " checked" : "";
         html += '<label><input type="radio" name="answer" value="' + Minglu.escapeHtml(o.value) + '"' + checked + "> " +
@@ -1068,7 +1415,7 @@ if (pending && pending.state === "deferred") {
     } else if (f.type === "checkbox") {
       var arr = Array.isArray(val) ? val : [];
       html += '<p class="opts-tools"><button type="button" class="btn secondary" id="readAllOpts">朗读全部选项</button></p>';
-      html += '<div class="opts" role="group" aria-labelledby="flabel">';
+      html += '<div class="opts" role="group" aria-labelledby="flabel" aria-describedby="' + describedBy + '">';
       (f.options || []).forEach(function (o) {
         var checked = arr.indexOf(o.value) >= 0 ? " checked" : "";
         html += '<label><input type="checkbox" name="answer" value="' + Minglu.escapeHtml(o.value) + '"' + checked + "> " +
@@ -1078,9 +1425,26 @@ if (pending && pending.state === "deferred") {
       html += "</div>";
     } else {
       // 兜底：不认识的类型一律给文本框，绝不出现「没有输入框、填不进去」
-      html += '<input type="text" id="answer" aria-labelledby="flabel"' +
+      html += '<input type="text" id="answer" aria-labelledby="flabel" aria-describedby="' + describedBy + '"' +
         (f.placeholder ? ' placeholder="' + Minglu.escapeHtml(f.placeholder) + '"' : "") +
         ' value="' + Minglu.escapeHtml(val != null ? val : "") + '">';
+    }
+    var radarInfo = radarInfoFor(f);
+    if (radarInfo) {
+      var materialName = materialLabelFor(radarInfo);
+      html += '<div class="radar-entry" id="radarEntry">' +
+        '<button type="button" class="btn secondary radar-open" id="radarOpen">帮我从材料里找</button>' +
+        '<p class="radar-entry-note">只寻找“' + Minglu.escapeHtml(f.label) + '”这一项；需要' +
+        Minglu.escapeHtml(materialName) + '。先听结果，你确认后才写入；识别不到不会猜。</p>' +
+        "</div>";
+    }
+    if (state.lastRadarWrite && state.lastRadarWrite.fieldKey === f.key) {
+      html += '<div class="radar-undo" id="radarUndoBar" role="status">' +
+        '<span>刚才的材料识别结果已经填入。' +
+        (state.lastRadarWrite.hadValue ? "写入前这一项有内容。" : "写入前这一项是空的。") +
+        "</span>" +
+        '<button type="button" class="btn ghost" id="radarUndo">撤销刚才写入</button>' +
+        "</div>";
     }
     html += '<div class="voice-row"><button type="button" class="btn secondary" id="voiceFillBtn">🎤 点一下说话</button>' +
       '<span class="voice-note" id="voiceNote" role="status"></span></div><div id="voiceCard"></div>';
@@ -1088,6 +1452,24 @@ if (pending && pending.state === "deferred") {
 
     var cancelDeferBtn = $("#cancelDefer");
     if (cancelDeferBtn) { cancelDeferBtn.addEventListener("click", cancelDeferCurrent); }
+
+    var radarOpenBtn = $("#radarOpen");
+    if (radarOpenBtn) {
+      radarOpenBtn.addEventListener("click", function () {
+        var info = radarInfoFor(currentField());
+        if (!info || !window.MingluRadar) { return; }
+        haptic("ACTION_RECEIVED", "radar-open:" + currentField().key + ":" + Date.now());
+        setJourney("RADAR_OPEN", {});
+        MingluRadar.open(currentField(), info.config, info.ruleVersion);
+      });
+    }
+    var radarUndoBtn = $("#radarUndo");
+    if (radarUndoBtn) {
+      radarUndoBtn.addEventListener("click", function () {
+        haptic("ACTION_RECEIVED", "radar-undo:" + currentField().key);
+        undoRadarWrite();
+      });
+    }
 
     var n = state.fields.length;
     $("#progressNote").textContent = "第 " + (state.idx + 1) + " 项，共 " + n + " 项";
@@ -2369,7 +2751,11 @@ function broadcastDraftUpdated() {
       renderHelpCardStatus();
 
       if (applied.newReplies.length) {
-        Minglu.speak("联系人回复了。先听一遍，再决定填不填。");
+        haptic("NEW_REPLY_RECEIVED", "replies:" + applied.newReplies.map(function (x) {
+          return String((x && (x.id || x.fieldKey)) || "");
+        }).join(","));
+        setJourney("REPLY_ARRIVED", {});
+        Minglu.speak("有新的回复，方便时可以听。先听一遍，再决定填不填。");
       } else if (applied.updatedReplies.length) {
         Minglu.speak("有一项回答更新了，需要重新确认。");
       } else if (previousStatus && previousStatus !== "answered" &&
@@ -2901,6 +3287,10 @@ function broadcastDraftUpdated() {
     var item = list[0];
     var field = fieldForItem(item);
     var index = all.indexOf(item);
+    if (!state.journey || state.journey.state !== (Journey && Journey.STATES.REPLY_PENDING_CONFIRMATION)) {
+      setJourney("REPLY_ARRIVED", {});
+      setJourney("REPLY_REVIEW", {});
+    }
     var total = all.length;
     item._fullReadArmed = false;
     box.hidden = false;
@@ -3660,10 +4050,14 @@ function broadcastDraftUpdated() {
         manual.item.undone = false;
         state.defer.pendingByKey[field.key] = manual.item;
       }
-      if (result && result.revision) { deferHelpSession.revision = result.revision; }
+if (result && result.revision) { deferHelpSession.revision = result.revision; }
       if (result) { deferServerCard = result; deferLastCardStatus = result.status; }
-      selfFillReplyKey = "";
-      persistDeferDraft();
+      deferDecisionBusy = false;
+      var replySaved = persistDeferDraft();
+      if (replySaved) {
+        haptic("ANSWER_SAVED", "reply:" + field.key + ":" + item.reply.rev);
+      }
+      setJourney("REPLY_CONFIRMED", { written: true });
       broadcastDeferEvent("answer-decided");
       updateDeferUI();
       setDeferStatus("这一项已由你自己完成，联系人之后的旧回复不会覆盖它。");
@@ -3678,22 +4072,29 @@ function broadcastDraftUpdated() {
     });
   }
 
-  function goNextAfterField() {
+  function goNextAfterField(notice) {
     if (state.idx === state.fields.length - 1) {
       suppressNextFieldSpeech = false;
       goStep(4);
       renderDeferPanel();
+      if (notice) { Minglu.speak(notice); }
     } else {
+      if (notice) { suppressNextFieldSpeech = true; }
       state.idx++;
       renderField();
+      if (notice) {
+        Minglu.speak(notice + "下一项：" + currentField().label + "。");
+      }
     }
     persistDeferDraft();
   }
 
-  function deferCurrent() {
+  function deferCurrent(radarContext) {
     if (!deferReady()) { return; }
     var f = currentField();
     if (!f) { return; }
+    haptic("ACTION_RECEIVED", "defer:" + f.key + ":" + state.idx);
+    setJourney("DEFER_FIELD", {});
 
     var now = Date.now();
 
@@ -3709,12 +4110,14 @@ function broadcastDraftUpdated() {
     if (item) {
       item.draftValue = filled ? value : null;
       item.updatedAt = now;
+      if (radarContext) { item.radarContext = radarContext; }
     } else {
       item = DeferCore.createDeferredItem({
         field: f,
         schema: state.schema,
         index: state.idx,
         draftValue: filled ? value : null,
+        radarContext: radarContext,
         now: now
       });
       state.defer.pendingByKey[f.key] = item;
@@ -3955,6 +4358,9 @@ function broadcastDraftUpdated() {
   /* ---------- 步骤 3：当场校验（内联于下一项） ---------- */
   function advance() {
     var f = currentField();
+    if (!f) { return; }
+    haptic("ACTION_RECEIVED", "next:" + f.key + ":" + state.idx);
+    setJourney("FIELD_SAVE", {});
     var v = readAnswer();
     var item = pendingItem(f.key);
     var isDeferred = !!(item && item.state === "deferred");
@@ -3987,12 +4393,20 @@ function broadcastDraftUpdated() {
       }
       $("#fieldAlert").innerHTML = '<div class="alert alert-err" role="alert">' + Minglu.escapeHtml(msg) + "</div>";
       Minglu.speak("这一项不能通过。" + msg);
+      haptic("VALIDATION_ERROR", "invalid:" + f.key + ":" + String(msg).slice(0, 24));
+      setJourney("FIELD_SAVE_FAIL", { message: msg });
       var first = $("#fieldStage").querySelector("input, textarea");
       if (first) { first.focus(); }
+      var invalidControl = $("#answer") || $("#fieldStage").querySelector(".opts");
+      if (invalidControl) {
+        invalidControl.setAttribute("aria-invalid", "true");
+        invalidControl.setAttribute("aria-errormessage", "fieldAlert");
+      }
       return;
     }
 
     state.answers[f.key] = v;
+    var savedForHaptics = persistDeferDraft();
     var removed = false;
     if (isDeferred) {
       // 本人后来填了有效值：标记已自行完成，并从待问清单移除
@@ -4029,13 +4443,24 @@ function broadcastDraftUpdated() {
       Minglu.speak("已记下，尾号 " + spoken.slice(-4) + "。");
     }
 
-    if (removed) {
-      suppressNextFieldSpeech = true;
-      goNextAfterField();
-      Minglu.speak("这一项你自己填好了，已从待问清单移除。");
-    } else {
-      goNextAfterField();
+    if (savedForHaptics) {
+      haptic("ANSWER_SAVED", "saved:" + f.key + ":" + String(v).slice(0, 12));
+      setJourney("FIELD_SAVE_OK", { persisted: true });
+      setJourney("NEXT_FIELD", {});
+    } else if (Journey) {
+      // 本机存储不可用：不触发“已保存”震动，也不谎称已可靠保存。
+      state.journey = Journey.create(Journey.STATES.FORM_IN_PROGRESS);
     }
+
+    var savedNotice = removed
+      ? "这一项你自己填好了，已从待问清单移除。"
+      : (savedForHaptics
+        ? "已经保存，可以继续下一项。"
+        : "已记下，但这台设备不能保存草稿，刷新后会丢失。");
+    goNextAfterField(savedNotice);
+    setDeferStatus(savedNotice);
+    $("#fieldAlert").innerHTML = '<div class="alert alert-ok" role="status">' +
+      Minglu.escapeHtml(savedNotice) + "</div>";
   }
 
   $("#nextField").addEventListener("click", advance);
@@ -4061,6 +4486,14 @@ function broadcastDraftUpdated() {
   function getValueByKey(key) { return state.answers[key]; }
 
   $("#doCheck").addEventListener("click", function () {
+    if (state.radarCandidate) {
+      var candField = state.fields.filter(function (f) { return f.key === state.radarCandidate.fieldKey; })[0];
+      var candLabel = candField ? candField.label : "有一项";
+      $("#checkResult").innerHTML = '<div class="alert alert-err" role="alert">「' +
+        Minglu.escapeHtml(candLabel) + '」的材料识别结果还没有确认。请回到那一项，选择填进去或先放着。</div>';
+      Minglu.speak("「" + candLabel + "」的材料识别结果还没有确认，不能开始核对。");
+      return;
+    }
     var problems = Minglu.checkAll(state.fields, getValueByKey);
     var pending = deferredItems();
     var uncertain = state.fields.filter(function (f) { return f.uncertain; });
@@ -4122,7 +4555,31 @@ function broadcastDraftUpdated() {
   $("#checkBack").addEventListener("click", function () {
     state.idx = 0; renderField(); goStep(2);
   });
-  $("#toReview").addEventListener("click", function () { renderReview(); goStep(5); });
+  $("#toReview").addEventListener("click", function () {
+    if (state.radarCandidate) {
+      $("#checkAnnounce").textContent = "还有一项材料识别结果没有确认，不能进入提交。";
+      Minglu.speak("还有一项材料识别结果没有确认。请回到那一项，选择填进去或先放着。");
+      return;
+    }
+    var pendingBeforeReview = deferredItems();
+    if (pendingBeforeReview.length) {
+      $("#checkAnnounce").textContent = "还有待问项没有处理，不能进入提交。";
+      Minglu.speak("还有 " + pendingBeforeReview.length + " 项待问没有处理，不能进入提交。");
+      return;
+    }
+    setJourney("REVIEW_OPEN", {});
+    var gate = setJourney("SUBMIT_ASK", {
+      problems: 0,
+      pending: 0,
+      unconfirmedCandidates: 0
+    });
+    if (gate && gate.allowed) {
+      haptic("FINAL_SUBMIT_CONFIRMATION", "submit-ask:" + (state.defer.formFingerprint || "form"));
+      Minglu.speak("请再次确认，提交后将进入办理流程。");
+    }
+    renderReview();
+    goStep(5);
+  });
 
   /* ---------- 步骤 5：核对提交 ---------- */
   function answerText(f) {
@@ -4150,6 +4607,11 @@ function broadcastDraftUpdated() {
   }
 
   $("#finalSubmit").addEventListener("click", function () {
+    if (state.radarCandidate) {
+      $("#submitStatus").innerHTML = '<div class="alert alert-err" role="alert">还有一项材料识别结果没有确认，不能提交。请回到那一项，选择填进去或先放着。</div>';
+      Minglu.speak("还有一项材料识别结果没有确认，不能提交。");
+      return;
+    }
     var pending = deferredItems();
     if (pending.length) {
       $("#submitStatus").innerHTML = '<div class="alert alert-err" role="alert">还有 ' +
@@ -4173,6 +4635,7 @@ function broadcastDraftUpdated() {
       '<div class="cap">' + (who ? "已收到「" + Minglu.escapeHtml(who) + "」的填写内容" : "已收到填写内容") +
       "（模拟提交，未发送到任何服务器，刷新页面即消失）。</div></div>";
     state.submitted = true;
+    setJourney("SUBMIT_DONE", { confirmed: true });
     Minglu.speak(wording + "。这是模拟提交，没有发送任何数据。");
   });
 
@@ -4359,6 +4822,19 @@ var VIEW_NAMES = ["forms", "notice", "tasks", "profile", "access"];
     });
     window.scrollTo(0, 0);
     if (name === "notice") { loadUserNotices(); }
+    if (name === "forms" && blindway) {
+      var flowOpen = !$("#fillFlow").hidden;
+      if (flowOpen) {
+        blindway.hidden = true;
+      } else if (!state.blindwayDismissed) {
+        blindway.hidden = false;
+        if (formPicker) { formPicker.hidden = true; }
+      } else {
+        blindway.hidden = true;
+        if (formPicker) { formPicker.hidden = false; }
+      }
+      updateBlindwayResume();
+    }
     var heads = document.querySelectorAll('.view[data-view="' + name + '"] h1');
     for (var i = 0; i < heads.length; i++) {
       if (heads[i].offsetParent !== null) { try { heads[i].focus(); } catch (e) {} break; }
@@ -4455,10 +4931,216 @@ var VIEW_NAMES = ["forms", "notice", "tasks", "profile", "access"];
     if (deferHelpSession && !deferTerminalStatus) { startOwnerPolling(); }
   });
 
+  /* ---------- 材料雷达：候选值先确认，服务端确认事件后才写入 ---------- */
+  function applyRadarCandidate(payload) {
+    var field = payload && payload.field;
+    var candidate = payload && payload.result;
+    if (!field || !candidate || candidate.writable !== true ||
+        candidate.needsUserConfirmation !== true) {
+      return false;
+    }
+    var current = state.fields.filter(function (f) { return f.key === field.key; })[0];
+    if (!current) { return false; }
+
+    var msg = Minglu.validateField(current, candidate.candidateValue);
+    if (msg) {
+      $("#fieldAlert").innerHTML = '<div class="alert alert-err" role="alert">' +
+        Minglu.escapeHtml(msg) + "</div>";
+      Minglu.speak("这个候选答案没有通过这一项的规则，没有写入。" + msg);
+      setJourney("FIELD_SAVE_FAIL", { message: msg });
+      return false;
+    }
+
+    var existing = state.answers[current.key];
+    var hadValue = DeferCore && DeferCore.isFilled
+      ? DeferCore.isFilled(current, existing)
+      : String(existing == null ? "" : existing).trim() !== "";
+    var previousValue = hadValue ? existing : "";
+
+    setJourney("FIELD_SAVE", {});
+    state.answers[current.key] = candidate.candidateValue;
+    state.radarCandidate = null;
+    state.lastRadarWrite = {
+      fieldKey: current.key,
+      previousValue: previousValue,
+      hadValue: hadValue,
+      value: candidate.candidateValue,
+      at: Date.now()
+    };
+
+    var saved = persistDeferDraft();
+    markSelfFilled(current);
+    updateDeferUI();
+    renderField();
+
+    if (saved) {
+      haptic("ANSWER_SAVED", "radar-saved:" + current.key + ":" + String(candidate.candidateValue).slice(0, 12));
+      setJourney("FIELD_SAVE_OK", { persisted: true });
+      setJourney("NEXT_FIELD", {});
+    } else {
+      // 本机存储不可用时仍保留本次内存值，但绝不谎称“已可靠保存”。
+      if (Journey) { state.journey = Journey.create(Journey.STATES.FORM_IN_PROGRESS); }
+    }
+
+    var shown = (DeferCore && DeferCore.displayValue)
+      ? DeferCore.displayValue(current, candidate.candidateValue)
+      : String(candidate.candidateValue);
+    setDeferStatus("已用材料雷达填入「" + current.label + "」。");
+    Minglu.speak("已经把" + shown + "填入「" + current.label + "」。" +
+      (saved ? "已经保存，可以继续下一项。" : "但这台设备不能保存草稿，刷新后会丢失。") +
+      "如果不对，可以点撤销刚才写入。");
+    setTimeout(function () {
+      var input = $("#fieldStage").querySelector("input, textarea");
+      if (input) { try { input.focus(); } catch (e) { /* ignore */ } }
+    }, 0);
+    return true;
+  }
+
+  function deferRadarField(payload) {
+    var field = payload && payload.field;
+    var config = (payload && payload.config) || {};
+    var result = (payload && payload.result) || null;
+    var failure = (payload && payload.failure) || null;
+    if (!field) { return; }
+    var index = state.fields.findIndex(function (f) { return f.key === field.key; });
+    if (index >= 0) { state.idx = index; }
+    var context = {
+      expectedMaterial: (config.materialTypes || []).join("+"),
+      valueType: config.valueType || "",
+      ruleSummary: (config.format && config.format.message) || "",
+      failureCode: (failure && failure.reason) || (result && result.writable ? "CANDIDATE_NOT_CONFIRMED" : "NOT_FOUND"),
+      attemptStatus: result ? "candidate_ready" : "failed",
+      confidenceLevel: result ? result.confidenceLevel : "low",
+      formatValid: !!(result && result.formatValid),
+      materialTypeMatched: !!(result && result.materialTypeMatched)
+    };
+    state.radarCandidate = null;
+    setJourney("DEFER_FIELD", {});
+    deferCurrent(context);
+  }
+
+  function initRadar() {
+    if (!window.MingluRadar || !window.MingluRadarCore || !$("#radarDialog")) { return; }
+    MingluRadar.mount({
+      getFormId: function () {
+        return state.schema && state.schema.form ? state.schema.form.id : "";
+      },
+      getExistingValue: function (field) {
+        return field ? state.answers[field.key] : "";
+      },
+      speak: function (text) { Minglu.speak(text); },
+      announce: function (text) {
+        var live = $("#radarLive");
+        if (live) { live.textContent = text; }
+      },
+      haptic: function (eventName, opts) {
+        haptic(eventName, opts && opts.id);
+      },
+      onStage: function (stage) {
+        if (stage === "preparing") { setJourney("RADAR_OPEN", {}); }
+        else if (stage === "aligning") { setJourney("RADAR_CAMERA_READY", {}); }
+        else if (stage === "recognizing") { setJourney("RADAR_RECOGNIZE", {}); }
+      },
+      onCandidate: function (payload) {
+        var result = payload.result;
+        state.radarCandidate = {
+          fieldKey: payload.field ? payload.field.key : "",
+          value: result.candidateValue,
+          confidenceLevel: result.confidenceLevel,
+          writable: result.writable
+        };
+        setJourney("RADAR_FOUND", {
+          found: true,
+          writable: result.writable === true,
+          needsUserConfirmation: result.needsUserConfirmation === true
+        });
+      },
+      onCandidateDiscarded: function () {
+        state.radarCandidate = null;
+        setJourney("RADAR_CLOSE", {});
+        Minglu.speak("这次识别结果没有确认，也没有写入。");
+      },
+      onApply: function (payload) {
+        return applyRadarCandidate(payload);
+      },
+      onDefer: function (payload) {
+        deferRadarField(payload);
+      },
+      onManual: function (field) {
+        state.radarCandidate = null;
+        setJourney("RADAR_CLOSE", {});
+        renderField();
+        var input = $("#fieldStage").querySelector("input, textarea");
+        if (input) { try { input.focus(); } catch (e) { /* ignore */ } }
+        Minglu.speak("请手动填写「" + (field ? field.label : "这一项") + "」。也可以点这项我先放着。");
+      }
+    });
+  }
+
+  /* ---------- 无障碍设置：震动偏好与减少动态提示 ---------- */
+  function initAccessSettings() {
+    var toggle = $("#hapticsToggle");
+    var badge = $("#hapticsBadge");
+    var note = $("#hapticsNote");
+    var testBtn = $("#hapticsTest");
+    function render() {
+      if (!toggle) { return; }
+      var supported = !!(Haptics && Haptics.isSupported());
+      var enabled = !!(Haptics && Haptics.isEnabled());
+      toggle.disabled = !supported;
+      toggle.checked = supported && enabled;
+      if (badge) { badge.textContent = supported ? (enabled ? "已开启" : "已关闭") : "设备不支持"; }
+      if (testBtn) { testBtn.hidden = !supported || !enabled; }
+      if (note) {
+        if (!supported) {
+          note.textContent = "这台设备不支持震动。文字、语音和读屏提示仍然可用，不影响填表。";
+        } else if (enabled) {
+          note.textContent = "已开启。只在保存、错误、收到回复和最终提交前使用；关闭后立即生效，刷新也会记住。";
+        } else {
+          note.textContent = "已关闭。文字、语音和读屏提示仍然可用。";
+        }
+      }
+    }
+    if (toggle) {
+      toggle.addEventListener("change", function () {
+        if (!Haptics) { return; }
+        var on = !!toggle.checked;
+        Haptics.setEnabled(on);
+        render();
+        Minglu.speak(on ? "震动提示已开启。" : "震动提示已关闭。");
+      });
+    }
+    if (testBtn) {
+      testBtn.addEventListener("click", function () {
+        if (!Haptics) { return; }
+        Haptics.emit("ACTION_RECEIVED", { id: Haptics.nextId("haptics-test") });
+      });
+    }
+    if (Haptics && typeof Haptics.subscribe === "function") { Haptics.subscribe(render); }
+    render();
+    var rm = $("#reducedMotionState");
+    if (rm) {
+      rm.textContent = prefersReducedMotion() ? "已开启（光路直接显示最终状态）" : "未开启（首次进入点亮一次）";
+      if (window.matchMedia) {
+        try {
+          var mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+          if (mq.addEventListener) {
+            mq.addEventListener("change", function () {
+              rm.textContent = prefersReducedMotion() ? "已开启（光路直接显示最终状态）" : "未开启（首次进入点亮一次）";
+            });
+          }
+        } catch (e) { /* ignore */ }
+      }
+    }
+  }
+
   initSchema();
   loadUserNotices();
   refreshContacts();
   renderProfileForm();
+  initBlindway();
+  initAccessSettings();
+  initRadar();
 })();
 </script>
 <script src="../shared/greet.js"></script>

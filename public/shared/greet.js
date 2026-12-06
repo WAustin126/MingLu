@@ -209,6 +209,14 @@
   function closeDlg() {
     try { if (dlg.open) { dlg.close(); } } catch (e) {}
     dlg.remove();
+    /* 问候结束后把焦点交回页面主标题或选表标题，避免焦点落回 body。 */
+    try {
+      var blind = document.getElementById("blindwayTitle");
+      var picker = document.getElementById("title-picker");
+      var target = blind && blind.offsetParent !== null ? blind :
+        (picker && picker.offsetParent !== null ? picker : null);
+      if (target) { target.focus(); }
+    } catch (e) { /* ignore */ }
   }
   dlg.addEventListener("cancel", function () { answered = true; closeDlg(); });
 

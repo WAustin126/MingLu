@@ -1,0 +1,651 @@
+{
+  "forms": [
+    {
+      "id": "lib-demo-qingdao",
+      "title": "青岛城市学院学籍档案卡",
+      "schema": {
+        "schema_version": "1.0-demo",
+        "generated_by": "明路演示表单库（虚构数据）",
+        "form": {
+          "id": "qingdao-archive-demo",
+          "title": "青岛城市学院学籍档案卡",
+          "description": "学籍档案整理演示表。",
+          "privacy": "这是演示表，请不要填写真实身份证、银行卡、手机号或其他个人信息。",
+          "submit": {
+            "button_label": "提交（演示）",
+            "result_wording": "演示填写完成"
+          }
+        },
+        "fields": [
+          {
+            "key": "name",
+            "type": "text",
+            "label": "姓名",
+            "required": true,
+            "help": "演示字段，请勿填写真实个人信息。",
+            "radar": {
+              "enabled": true,
+              "materialTypes": [
+                "id_card"
+              ],
+              "targetLabels": [
+                "姓名",
+                "公民身份号码",
+                "身份证号"
+              ],
+              "valueType": "text",
+              "format": {
+                "minLength": 2,
+                "maxLength": 20,
+                "message": "姓名应为 2 到 20 个字符。"
+              },
+              "minRegion": "label_block",
+              "forbiddenContent": [
+                "id_number",
+                "bank_number",
+                "phone",
+                "address",
+                "photo",
+                "other_fields"
+              ],
+              "minConfidence": "high",
+              "blockOnConflict": true
+            }
+          },
+          {
+            "key": "gender",
+            "type": "radio",
+            "label": "性别",
+            "required": true,
+            "options": [
+              {
+                "value": "v1",
+                "label": "男"
+              },
+              {
+                "value": "v2",
+                "label": "女"
+              }
+            ],
+            "help": "请选择一项。"
+          },
+          {
+            "key": "birthDate",
+            "type": "date",
+            "label": "出生日期",
+            "required": true,
+            "help": "请按年-月-日填写。"
+          },
+          {
+            "key": "idNo",
+            "type": "text",
+            "label": "身份证号",
+            "required": true,
+            "help": "演示请勿填写真实号码。",
+            "radar": {
+              "enabled": true,
+              "materialTypes": [
+                "id_card"
+              ],
+              "targetLabels": [
+                "公民身份号码",
+                "身份证号",
+                "证件号码"
+              ],
+              "valueType": "id_number",
+              "format": {
+                "pattern": "^\\d{17}[\\dXx]$",
+                "minLength": 18,
+                "maxLength": 18,
+                "message": "身份证号应为 18 位，末位可能是 X。"
+              },
+              "minRegion": "label_block",
+              "forbiddenContent": [
+                "name",
+                "address",
+                "phone",
+                "bank_number",
+                "photo",
+                "other_fields"
+              ],
+              "minConfidence": "high",
+              "blockOnConflict": true
+            }
+          },
+          {
+            "key": "college",
+            "type": "text",
+            "label": "院系",
+            "required": true,
+            "help": "演示字段，请勿填写真实个人信息。"
+          },
+          {
+            "key": "major",
+            "type": "text",
+            "label": "专业",
+            "required": true,
+            "help": "演示字段，请勿填写真实个人信息。"
+          },
+          {
+            "key": "className",
+            "type": "text",
+            "label": "班级",
+            "required": true,
+            "help": "演示字段，请勿填写真实个人信息。"
+          },
+          {
+            "key": "studentNo",
+            "type": "text",
+            "label": "学号",
+            "required": true,
+            "help": "演示字段，请勿填写真实个人信息。"
+          },
+          {
+            "key": "phone",
+            "type": "tel",
+            "label": "联系电话",
+            "required": true,
+            "help": "演示字段，请勿填写真实个人信息。"
+          },
+          {
+            "key": "email",
+            "type": "email",
+            "label": "电子邮箱",
+            "required": false,
+            "help": "演示字段，请勿填写真实个人信息。"
+          },
+          {
+            "key": "address",
+            "type": "textarea",
+            "label": "家庭住址",
+            "required": false,
+            "help": "演示字段，请勿填写真实个人信息。",
+            "rows": 3
+          },
+          {
+            "key": "guardian",
+            "type": "text",
+            "label": "监护人姓名",
+            "required": false,
+            "help": "演示字段，请勿填写真实个人信息。"
+          },
+          {
+            "key": "guardianPhone",
+            "type": "tel",
+            "label": "监护人电话",
+            "required": false,
+            "help": "演示字段，请勿填写真实个人信息。"
+          },
+          {
+            "key": "relation",
+            "type": "radio",
+            "label": "与申请人关系",
+            "required": false,
+            "options": [
+              {
+                "value": "v1",
+                "label": "本人"
+              },
+              {
+                "value": "v2",
+                "label": "配偶"
+              },
+              {
+                "value": "v3",
+                "label": "子女"
+              },
+              {
+                "value": "v4",
+                "label": "其他"
+              }
+            ],
+            "help": "请选择一项。"
+          },
+          {
+            "key": "enrollmentDate",
+            "type": "date",
+            "label": "入学日期",
+            "required": true,
+            "help": "请按年-月-日填写。"
+          },
+          {
+            "key": "archiveNo",
+            "type": "text",
+            "label": "档案编号",
+            "required": true,
+            "help": "演示字段，请勿填写真实个人信息。"
+          },
+          {
+            "key": "archiveLocation",
+            "type": "text",
+            "label": "档案存放位置",
+            "required": true,
+            "help": "演示字段，请勿填写真实个人信息。"
+          },
+          {
+            "key": "materials",
+            "type": "checkbox",
+            "label": "已交材料",
+            "required": false,
+            "options": [
+              {
+                "value": "v1",
+                "label": "录取通知书"
+              },
+              {
+                "value": "v2",
+                "label": "成绩单"
+              },
+              {
+                "value": "v3",
+                "label": "体检表"
+              }
+            ],
+            "help": "可以选一项或多项。"
+          },
+          {
+            "key": "cohabitStart",
+            "type": "date",
+            "label": "共同居住起始时间",
+            "required": false,
+            "help": "请按年-月-日填写。"
+          },
+          {
+            "key": "materialNo",
+            "type": "text",
+            "label": "材料编号",
+            "required": false,
+            "help": "演示字段，请勿填写真实个人信息。"
+          },
+          {
+            "key": "hometown",
+            "type": "text",
+            "label": "籍贯",
+            "required": false,
+            "help": "演示字段，请勿填写真实个人信息。"
+          },
+          {
+            "key": "dorm",
+            "type": "text",
+            "label": "宿舍号",
+            "required": false,
+            "help": "演示字段，请勿填写真实个人信息。"
+          },
+          {
+            "key": "emergencyContact",
+            "type": "text",
+            "label": "紧急联系人",
+            "required": false,
+            "help": "演示字段，请勿填写真实个人信息。"
+          },
+          {
+            "key": "emergencyPhone",
+            "type": "tel",
+            "label": "紧急联系人电话",
+            "required": false,
+            "help": "演示字段，请勿填写真实个人信息。"
+          },
+          {
+            "key": "disability",
+            "type": "text",
+            "label": "残疾情况",
+            "required": false,
+            "help": "演示字段，请勿填写真实个人信息。"
+          },
+          {
+            "key": "remarks",
+            "type": "textarea",
+            "label": "备注",
+            "required": false,
+            "help": "演示字段，请勿填写真实个人信息。",
+            "rows": 3
+          },
+          {
+            "key": "submitDate",
+            "type": "date",
+            "label": "填表日期",
+            "required": false,
+            "help": "请按年-月-日填写。"
+          },
+          {
+            "key": "counselor",
+            "type": "text",
+            "label": "辅导员",
+            "required": false,
+            "help": "演示字段，请勿填写真实个人信息。"
+          },
+          {
+            "key": "schoolYear",
+            "type": "text",
+            "label": "学年",
+            "required": false,
+            "help": "演示字段，请勿填写真实个人信息。"
+          },
+          {
+            "key": "archiveStatus",
+            "type": "radio",
+            "label": "档案状态",
+            "required": false,
+            "options": [
+              {
+                "value": "v1",
+                "label": "在读"
+              },
+              {
+                "value": "v2",
+                "label": "毕业"
+              },
+              {
+                "value": "v3",
+                "label": "转出"
+              }
+            ],
+            "help": "请选择一项。"
+          }
+        ]
+      },
+      "published": true,
+      "fixed_issues": 0,
+      "created_at": "2026-12-05T14:55:52.416Z",
+      "updated_at": "2026-12-05T14:55:52.416Z"
+    },
+    {
+      "id": "lib-demo-gaoling",
+      "title": "山东省80-99周岁低保老年人高龄津贴申请表",
+      "schema": {
+        "schema_version": "1.0-demo",
+        "generated_by": "明路演示表单库（虚构数据）",
+        "form": {
+          "id": "shandong-gaoling-demo",
+          "title": "山东省80-99周岁低保老年人高龄津贴申请表",
+          "description": "高龄津贴申请演示表。",
+          "privacy": "这是演示表，请不要填写真实身份证、银行卡、手机号或其他个人信息。",
+          "submit": {
+            "button_label": "提交（演示）",
+            "result_wording": "演示填写完成"
+          }
+        },
+        "fields": [
+          {
+            "key": "name",
+            "type": "text",
+            "label": "姓名",
+            "required": true,
+            "help": "演示字段，请勿填写真实个人信息。",
+            "radar": {
+              "enabled": true,
+              "materialTypes": [
+                "id_card"
+              ],
+              "targetLabels": [
+                "姓名",
+                "公民身份号码",
+                "身份证号"
+              ],
+              "valueType": "text",
+              "format": {
+                "minLength": 2,
+                "maxLength": 20,
+                "message": "姓名应为 2 到 20 个字符。"
+              },
+              "minRegion": "label_block",
+              "forbiddenContent": [
+                "id_number",
+                "bank_number",
+                "phone",
+                "address",
+                "photo",
+                "other_fields"
+              ],
+              "minConfidence": "high",
+              "blockOnConflict": true
+            }
+          },
+          {
+            "key": "idNo",
+            "type": "text",
+            "label": "身份证号",
+            "required": true,
+            "help": "演示字段，请勿填写真实个人信息。",
+            "radar": {
+              "enabled": true,
+              "materialTypes": [
+                "id_card"
+              ],
+              "targetLabels": [
+                "公民身份号码",
+                "身份证号",
+                "证件号码"
+              ],
+              "valueType": "id_number",
+              "format": {
+                "pattern": "^\\d{17}[\\dXx]$",
+                "minLength": 18,
+                "maxLength": 18,
+                "message": "身份证号应为 18 位，末位可能是 X。"
+              },
+              "minRegion": "label_block",
+              "forbiddenContent": [
+                "name",
+                "address",
+                "phone",
+                "bank_number",
+                "photo",
+                "other_fields"
+              ],
+              "minConfidence": "high",
+              "blockOnConflict": true
+            }
+          },
+          {
+            "key": "gender",
+            "type": "radio",
+            "label": "性别",
+            "required": true,
+            "options": [
+              {
+                "value": "v1",
+                "label": "男"
+              },
+              {
+                "value": "v2",
+                "label": "女"
+              }
+            ],
+            "help": "请选择一项。"
+          },
+          {
+            "key": "birthDate",
+            "type": "date",
+            "label": "出生日期",
+            "required": true,
+            "help": "请按年-月-日填写。"
+          },
+          {
+            "key": "address",
+            "type": "textarea",
+            "label": "居住地址",
+            "required": true,
+            "help": "演示字段，请勿填写真实个人信息。",
+            "rows": 3
+          },
+          {
+            "key": "phone",
+            "type": "tel",
+            "label": "联系电话",
+            "required": true,
+            "help": "演示字段，请勿填写真实个人信息。"
+          },
+          {
+            "key": "bankCard",
+            "type": "text",
+            "label": "收款账户",
+            "required": true,
+            "help": "演示字段，请勿填写真实个人信息。",
+            "radar": {
+              "enabled": true,
+              "materialTypes": [
+                "bank_card"
+              ],
+              "targetLabels": [
+                "卡号",
+                "银行卡号",
+                "收款账户",
+                "账号"
+              ],
+              "valueType": "bank_number",
+              "format": {
+                "pattern": "^\\d{16,19}$",
+                "minLength": 16,
+                "maxLength": 19,
+                "message": "银行卡号应为 16 至 19 位数字。"
+              },
+              "minRegion": "label_block",
+              "forbiddenContent": [
+                "name",
+                "id_number",
+                "phone",
+                "address",
+                "photo",
+                "other_fields"
+              ],
+              "minConfidence": "high",
+              "blockOnConflict": true
+            }
+          },
+          {
+            "key": "householdType",
+            "type": "radio",
+            "label": "低保类型",
+            "required": true,
+            "options": [
+              {
+                "value": "v1",
+                "label": "城市低保"
+              },
+              {
+                "value": "v2",
+                "label": "农村低保"
+              }
+            ],
+            "help": "请选择一项。"
+          },
+          {
+            "key": "income",
+            "type": "text",
+            "label": "家庭月收入",
+            "required": true,
+            "help": "演示字段，请勿填写真实个人信息。"
+          },
+          {
+            "key": "disability",
+            "type": "radio",
+            "label": "残疾情况",
+            "required": true,
+            "options": [
+              {
+                "value": "v1",
+                "label": "无"
+              },
+              {
+                "value": "v2",
+                "label": "有"
+              }
+            ],
+            "help": "请选择一项。"
+          },
+          {
+            "key": "age",
+            "type": "text",
+            "label": "年龄",
+            "required": true,
+            "help": "演示字段，请勿填写真实个人信息。"
+          },
+          {
+            "key": "cohabit",
+            "type": "radio",
+            "label": "共同居住情况",
+            "required": true,
+            "options": [
+              {
+                "value": "v1",
+                "label": "独居"
+              },
+              {
+                "value": "v2",
+                "label": "与家人同住"
+              },
+              {
+                "value": "v3",
+                "label": "其他"
+              }
+            ],
+            "help": "请选择一项。"
+          },
+          {
+            "key": "careLevel",
+            "type": "radio",
+            "label": "照护等级",
+            "required": true,
+            "options": [
+              {
+                "value": "v1",
+                "label": "无需照护"
+              },
+              {
+                "value": "v2",
+                "label": "部分照护"
+              },
+              {
+                "value": "v3",
+                "label": "全天照护"
+              }
+            ],
+            "help": "请选择一项。"
+          },
+          {
+            "key": "materials",
+            "type": "checkbox",
+            "label": "已交材料",
+            "required": true,
+            "options": [
+              {
+                "value": "v1",
+                "label": "身份证"
+              },
+              {
+                "value": "v2",
+                "label": "低保证"
+              },
+              {
+                "value": "v3",
+                "label": "银行卡"
+              }
+            ],
+            "help": "可以选一项或多项。"
+          },
+          {
+            "key": "applicationDate",
+            "type": "date",
+            "label": "申请日期",
+            "required": true,
+            "help": "请按年-月-日填写。"
+          },
+          {
+            "key": "remarks",
+            "type": "textarea",
+            "label": "备注",
+            "required": false,
+            "help": "演示字段，请勿填写真实个人信息。",
+            "rows": 3
+          }
+        ]
+      },
+      "published": true,
+      "fixed_issues": 0,
+      "created_at": "2026-12-05T14:55:52.416Z",
+      "updated_at": "2026-12-05T14:55:52.416Z"
+    }
+  ],
+  "updated_at": "2026-12-05T14:55:52.416Z"
+}
