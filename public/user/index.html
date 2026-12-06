@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>明路个人端 · 无障碍表单陪填助手</title>
+<title>个人侧陪填台 · 明路</title>
 <link rel="stylesheet" href="../assets/minglu.css">
 </head>
 <body>
@@ -42,54 +42,9 @@
     </div>
 
     <!-- ================= 选择表单（原有选表 + 陪填流程整体归位） ================= -->
-    <section class="view" data-view="forms" aria-labelledby="blindwayTitle">
+    <section class="view" data-view="forms" aria-labelledby="title-picker">
 
-      <!-- 数字盲道：低视力、视障和刚开始用智能手机的人，打开就知道从哪里开始 -->
-      <div class="blindway" id="blindway">
-        <div class="blindway-copy">
-          <p class="blindway-brand"><strong>明路</strong><span>个人端</span></p>
-          <p class="blindway-kicker">无障碍表单陪填助手</p>
-          <h1 class="blindway-title" id="blindwayTitle" tabindex="-1" aria-describedby="blindwayEntryHint">路已经铺好，我们慢慢来。</h1>
-          <p class="visually-hidden" id="blindwayEntryHint">明路个人端。主要操作：开始填表。</p>
-          <p class="blindway-sub">看不清没关系。明路会把表格一项一项讲给你听。</p>
-          <button type="button" class="btn blindway-start" id="blindwayStart">开始填表</button>
-          <button type="button" class="blindway-voice" id="blindwayVoice" aria-pressed="false">进入后可全程语音操作</button>
-          <ul class="blindway-promises" aria-label="明路的三条承诺">
-            <li><span class="blindway-check" aria-hidden="true"></span>每一步都能听</li>
-            <li><span class="blindway-check" aria-hidden="true"></span>不会可以先放着</li>
-            <li><span class="blindway-check" aria-hidden="true"></span>本人确认才写入</li>
-          </ul>
-          <div class="blindway-resume" id="blindwayResume" hidden>
-            <button type="button" class="btn secondary" id="blindwayResumeBtn">继续上次填写</button>
-            <p>上次的填写进度还在，选回那张表会自动恢复。</p>
-          </div>
-        </div>
-
-        <div class="blindway-visual">
-          <p class="visually-hidden" id="blindwayPathDesc">填写会按四步进行：先听清楚，慢慢填写，不会的有人接住，最后由你确认完成。</p>
-          <ol class="blindway-path" id="blindwayPath" aria-describedby="blindwayPathDesc" data-animated="0">
-            <span class="blindway-glow" aria-hidden="true"></span>
-            <li class="blindway-step" data-step="1">
-              <span class="blindway-dot" aria-hidden="true"></span>
-              <span class="blindway-step-text"><strong>先听清楚</strong><small>先听整张表要填什么</small></span>
-            </li>
-            <li class="blindway-step" data-step="2">
-              <span class="blindway-dot" aria-hidden="true"></span>
-              <span class="blindway-step-text"><strong>慢慢填写</strong><small>一项一项来，不着急</small></span>
-            </li>
-            <li class="blindway-step" data-step="3">
-              <span class="blindway-dot" aria-hidden="true"></span>
-              <span class="blindway-step-text"><strong>有人接住</strong><small>不会的可以先放着，问可信的人</small></span>
-            </li>
-            <li class="blindway-step" data-step="4">
-              <span class="blindway-dot" aria-hidden="true"></span>
-              <span class="blindway-step-text"><strong>事情办成</strong><small>最后由你确认，再提交</small></span>
-            </li>
-          </ol>
-        </div>
-      </div>
-
-      <div id="formPicker" hidden>
+      <div id="formPicker">
         <h1 class="view-title" id="title-picker" tabindex="-1">选择表单</h1>
         <p class="view-desc">这些是机构检查修复后发布的表。选一张，先听整表清单，再一项一项填。</p>
         <div class="form-grid" id="formCardGrid"></div>
@@ -311,7 +266,7 @@
     </section>
 
 <!-- ================= 无障碍设置 ================= -->
-    <section class="view" data-view="access" aria-labelledby="title-access">
+    <section class="view" data-view="access" hidden aria-labelledby="title-access">
       <h1 class="view-title" id="title-access" tabindex="-1">无障碍设置</h1>
       <p class="view-desc">这些设置只改变这台设备上的提示方式，不会改变表格内容，也不会上传。</p>
 
@@ -327,12 +282,6 @@
         </label>
         <button type="button" class="btn secondary" id="hapticsTest" hidden>试一下震动</button>
         <p class="access-note" id="hapticsNote" role="status" aria-live="polite"></p>
-      </section>
-
-      <section class="access-card" aria-labelledby="motionTitle">
-        <h2 id="motionTitle">动态效果</h2>
-        <p>首页的四步光路只在第一次进入时点亮一次，不会循环播放，也不挡“开始填表”按钮。</p>
-        <p class="access-note">跟随系统“减少动态效果”：<strong id="reducedMotionState">检测中…</strong></p>
       </section>
 
       <section class="access-card" aria-labelledby="voiceTitle">
@@ -600,7 +549,6 @@
     idx: 0,
     source: "default",     // default | published | imported
     submitted: false,
-    blindwayDismissed: false,
     radarCandidate: null,
     lastRadarWrite: null,
     journey: null,
@@ -630,22 +578,6 @@
     return Haptics.emit(eventName, { id: id });
   }
 
-  function hasSavedDraft() {
-    try {
-      return !!(window.MingluDeferStore && MingluDeferStore.hasAnyDraft && MingluDeferStore.hasAnyDraft());
-    } catch (e) {
-      return false;
-    }
-  }
-
-  function prefersReducedMotion() {
-    try {
-      return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-    } catch (e) {
-      return false;
-    }
-  }
-
   /* ---------- 头部控件 ---------- */
   var fontBtn = $("#fontBtn");
   var fontBtnLg = $("#fontBtnLg");
@@ -669,99 +601,8 @@
     Minglu.setTTS(on);
     ttsBtn.textContent = on ? "开启" : "关闭";
     ttsBtn.setAttribute("aria-pressed", String(on));
-    syncBlindwayVoice(on);
     if (on) { Minglu.speak("朗读已开启"); }
   });
-
-  /* ---------- 数字盲道：唯一主操作 + 一次性光路 ---------- */
-  var blindway = $("#blindway");
-  var formPicker = $("#formPicker");
-  var blindwayVoiceBtn = $("#blindwayVoice");
-
-  function syncBlindwayVoice(on) {
-    if (!blindwayVoiceBtn) { return; }
-    blindwayVoiceBtn.setAttribute("aria-pressed", String(!!on));
-    blindwayVoiceBtn.textContent = on ? "语音已开启，点一下关闭" : "进入后可全程语音操作";
-  }
-
-  function updateBlindwayResume() {
-    var box = $("#blindwayResume");
-    if (!box) { return; }
-    box.hidden = !hasSavedDraft();
-  }
-
-  function dismissBlindway() {
-    state.blindwayDismissed = true;
-    if (blindway) { blindway.hidden = true; }
-    var formsView = document.querySelector('.view[data-view="forms"]');
-    if (formsView) { formsView.setAttribute("aria-labelledby", "title-picker"); }
-    if (formPicker) { formPicker.hidden = false; }
-  }
-
-  function beginFill(withResume) {
-    haptic("ACTION_RECEIVED", withResume ? "blindway-resume" : "blindway-start");
-    dismissBlindway();
-    var title = $("#title-picker");
-    if (title) { try { title.focus(); } catch (e) { /* ignore */ } }
-    Minglu.speak(withResume
-      ? "请选上次那张表。选好后，上次的填写进度会自动恢复。"
-      : "先选一张要填的表。");
-  }
-
-  function initBlindway() {
-    if (!blindway) { return; }
-    updateBlindwayResume();
-    syncBlindwayVoice(Minglu.isTTS());
-    var resumeRequested = /(?:^|[?&])resume=1(?:&|$)/.test(location.search || "");
-    if (resumeRequested) {
-      dismissBlindway();
-    } else {
-      blindway.hidden = false;
-      if (formPicker) { formPicker.hidden = true; }
-      var formsView = document.querySelector('.view[data-view="forms"]');
-      if (formsView) { formsView.setAttribute("aria-labelledby", "blindwayTitle"); }
-      var path = $("#blindwayPath");
-      if (path) {
-        if (prefersReducedMotion()) {
-          path.setAttribute("data-animated", "done");
-        } else {
-          var startPath = function () {
-            if (document.querySelector("dialog[open]")) {
-              setTimeout(startPath, 350);
-              return;
-            }
-            path.setAttribute("data-animated", "playing");
-            setTimeout(function () { path.setAttribute("data-animated", "done"); }, 3200);
-          };
-          startPath();
-        }
-      }
-      setTimeout(function () {
-        if (document.querySelector("dialog[open]")) { return; }
-        var title = $("#blindwayTitle");
-        if (title) { try { title.focus(); } catch (e) { /* ignore */ } }
-      }, 60);
-    }
-    var startBtn = $("#blindwayStart");
-    if (startBtn) {
-      startBtn.addEventListener("click", function () { beginFill(false); });
-    }
-    var resumeBtn = $("#blindwayResumeBtn");
-    if (resumeBtn) {
-      resumeBtn.addEventListener("click", function () { beginFill(true); });
-    }
-    if (blindwayVoiceBtn) {
-      blindwayVoiceBtn.addEventListener("click", function () {
-        var on = !Minglu.isTTS();
-        Minglu.setTTS(on);
-        ttsBtn.textContent = on ? "开启" : "关闭";
-        ttsBtn.setAttribute("aria-pressed", String(on));
-        syncBlindwayVoice(on);
-        if (on) { Minglu.speak("数字盲道语音提示已开启。"); }
-        else { Minglu.speak("语音已关闭。"); }
-      });
-    }
-  }
 
   /* ---------- AI 状态（用户端只显示能不能用，不暴露任何配置） ---------- */
   function setAiChip(text, ok) {
@@ -849,8 +690,6 @@
   function applySchema(schema, source) {
     // 切换表单前，先把旧表进度存回它自己的 formFingerprint
     if (state.defer.formFingerprint) { persistDeferDraft(); }
-    state.blindwayDismissed = true;
-    if (blindway) { blindway.hidden = true; }
     state.radarCandidate = null;
     state.lastRadarWrite = null;
     stopOwnerPolling(true);
@@ -972,8 +811,6 @@
   /* ---------- 表单库选表（卡片列表；点一张再进入原有陪填流程） ---------- */
   var libraryEntries = [];
   function enterFlow() {
-    state.blindwayDismissed = true;
-    if (blindway) { blindway.hidden = true; }
     $("#formPicker").hidden = true;
     $("#fillFlow").hidden = false;
     var formsView = document.querySelector('.view[data-view="forms"]');
@@ -1025,11 +862,10 @@
     }
     html += formCard("《社区公益活动报名》", "示例表 · 演示用，随时可试", "sample", "示例");
     grid.innerHTML = html;
-    var keepBlindway = !!(blindway && !blindway.hidden && !state.blindwayDismissed);
-    $("#formPicker").hidden = keepBlindway;
+    $("#formPicker").hidden = false;
     var formsView = document.querySelector('.view[data-view="forms"]');
     if (formsView) {
-      formsView.setAttribute("aria-labelledby", keepBlindway ? "blindwayTitle" : "title-picker");
+      formsView.setAttribute("aria-labelledby", "title-picker");
     }
     $("#fillFlow").hidden = true;
     $("#overviewArea").innerHTML = "";
@@ -1038,8 +874,7 @@
     var deferChipInPicker = $("#deferChip");
     if (deferChipInPicker) { deferChipInPicker.hidden = true; }
     $("#sourceChip").textContent = "表单库 · 先选一张表";
-    updateBlindwayResume();
-    if (!keepBlindway) { Minglu.speak("先选一张要填的表。"); }
+    Minglu.speak("先选一张要填的表。");
   }
   $("#formCardGrid").addEventListener("click", function (e) {
     var pf = e.target.closest("[data-prefill]");
@@ -4359,7 +4194,6 @@ if (result && result.revision) { deferHelpSession.revision = result.revision; }
   function advance() {
     var f = currentField();
     if (!f) { return; }
-    haptic("ACTION_RECEIVED", "next:" + f.key + ":" + state.idx);
     setJourney("FIELD_SAVE", {});
     var v = readAnswer();
     var item = pendingItem(f.key);
@@ -4822,19 +4656,6 @@ var VIEW_NAMES = ["forms", "notice", "tasks", "profile", "access"];
     });
     window.scrollTo(0, 0);
     if (name === "notice") { loadUserNotices(); }
-    if (name === "forms" && blindway) {
-      var flowOpen = !$("#fillFlow").hidden;
-      if (flowOpen) {
-        blindway.hidden = true;
-      } else if (!state.blindwayDismissed) {
-        blindway.hidden = false;
-        if (formPicker) { formPicker.hidden = true; }
-      } else {
-        blindway.hidden = true;
-        if (formPicker) { formPicker.hidden = false; }
-      }
-      updateBlindwayResume();
-    }
     var heads = document.querySelectorAll('.view[data-view="' + name + '"] h1');
     for (var i = 0; i < heads.length; i++) {
       if (heads[i].offsetParent !== null) { try { heads[i].focus(); } catch (e) {} break; }
@@ -5118,27 +4939,12 @@ var VIEW_NAMES = ["forms", "notice", "tasks", "profile", "access"];
     }
     if (Haptics && typeof Haptics.subscribe === "function") { Haptics.subscribe(render); }
     render();
-    var rm = $("#reducedMotionState");
-    if (rm) {
-      rm.textContent = prefersReducedMotion() ? "已开启（光路直接显示最终状态）" : "未开启（首次进入点亮一次）";
-      if (window.matchMedia) {
-        try {
-          var mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-          if (mq.addEventListener) {
-            mq.addEventListener("change", function () {
-              rm.textContent = prefersReducedMotion() ? "已开启（光路直接显示最终状态）" : "未开启（首次进入点亮一次）";
-            });
-          }
-        } catch (e) { /* ignore */ }
-      }
-    }
   }
 
   initSchema();
   loadUserNotices();
   refreshContacts();
   renderProfileForm();
-  initBlindway();
   initAccessSettings();
   initRadar();
 })();

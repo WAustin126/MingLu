@@ -2,7 +2,7 @@
 
 /*
   三感体验浏览器 E2E：
-  - 数字盲道首屏、主操作与触觉反馈
+  - 触觉反馈、字段校验与保存
   - 材料雷达 mock 全流程：确认前不写入、确认后写入、可撤销
   - 摄像头拒绝/永久拒绝/不支持时的降级与“先放着”
   - 刷新后从真实草稿恢复
@@ -264,22 +264,12 @@ after(async () => {
   if (profileDir) { try { fs.rmSync(profileDir, { recursive: true, force: true }); } catch (e) { /* ignore */ } }
 });
 
-test("数字盲道 → 触觉错误/保存 → 材料雷达确认 → 撤销 → 刷新恢复", async (t) => {
+test("触觉错误/保存 → 材料雷达确认 → 撤销 → 刷新恢复", async (t) => {
   if (!cdp) { t.skip("未找到 Chrome/Edge，跳过浏览器场景"); return; }
   const page = await cdp.page(base + "/user/");
-  await page.waitFor("document.querySelector('#blindwayTitle')");
+  await page.waitFor("document.querySelector('#title-picker')");
   await dismissGreet(page);
-  await sleep(150);
-  assert.equal(await page.eval("document.activeElement && document.activeElement.id"), "blindwayTitle", "问候结束后焦点应回到主标题");
-
-  assert.equal(await page.eval("!document.querySelector('#blindway').hidden"), true);
-  assert.match(await page.eval("document.querySelector('#blindwayTitle').textContent"), /路已经铺好/);
-  assert.equal(await page.eval("document.querySelectorAll('#blindwayPath .blindway-step').length"), 4);
-  assert.equal(await page.eval("document.querySelectorAll('#blindwayPath button').length"), 0);
   await stubHaptics(page);
-
-  await page.click("#blindwayStart");
-  await page.waitFor("!document.querySelector('#formPicker').hidden");
 
   // 先用示例表验证“空必填项长震一次”；示例表带 non_empty 校验
   await page.click("#pickerSample");
@@ -326,10 +316,8 @@ test("数字盲道 → 触觉错误/保存 → 材料雷达确认 → 撤销 →
   await page.waitFor("window.__ml.answers.idNo === undefined", 5000);
   assert.equal(await page.eval("document.querySelector('#answer').value"), "", "撤销后恢复写入前的空值");
 
-  // 刷新后应看到“继续上次填写”，选回同一张表恢复真实答案
+  // 刷新后应回到选表页，选回同一张表恢复真实答案
   await page.navigate(base + "/user/");
-  await page.waitFor("document.querySelector('#blindwayResume') && !document.querySelector('#blindwayResume').hidden", 8000);
-  await page.click("#blindwayResumeBtn");
   await page.waitFor("document.querySelector('.form-card-hit[data-pick=\"0\"]')", 8000);
   await page.click('.form-card-hit[data-pick="0"]');
   await page.waitFor("!document.querySelector('#fillFlow').hidden", 8000);
@@ -341,10 +329,9 @@ test("数字盲道 → 触觉错误/保存 → 材料雷达确认 → 撤销 →
 test("摄像头被拒绝时降级为手动填写/先放着，并把非敏感失败原因写进待问项", async (t) => {
   if (!cdp) { t.skip("未找到 Chrome/Edge，跳过浏览器场景"); return; }
   const page = await cdp.page(base + "/user/");
-  await page.waitFor("document.querySelector('#blindwayTitle')");
+  await page.waitFor("document.querySelector('#title-picker')");
   await page.eval("localStorage.clear();");
   await dismissGreet(page);
-  await page.click("#blindwayStart");
   await openFirstPublishedForm(page);
   await page.waitFor("document.querySelector('#radarOpen')", 6000);
 
@@ -366,39 +353,12 @@ test("摄像头被拒绝时降级为手动填写/先放着，并把非敏感失�
   await page.close();
 });
 
-test("320px 窄屏无横向溢出，减少动态时光路直接静态显示", async (t) => {
-  if (!cdp) { t.skip("未找到 Chrome/Edge，跳过浏览器场景"); return; }
-  const page = await cdp.page(base + "/user/");
-  await page.waitFor("document.querySelector('#blindwayTitle')");
-  await dismissGreet(page);
-
-  await cdp.send("Emulation.setDeviceMetricsOverride", {
-    width: 320, height: 800, deviceScaleFactor: 1, mobile: true
-  }, page.session);
-  await sleep(200);
-  const layout = await page.eval("(() => { const d=document.documentElement; const b=document.querySelector('#blindwayStart').getBoundingClientRect(); const v=document.querySelector('#blindwayVoice').getBoundingClientRect(); return {scrollWidth:d.scrollWidth, innerWidth:window.innerWidth, startW:b.width, startH:b.height, voiceH:v.height}; })()");
-  assert.ok(layout.scrollWidth <= layout.innerWidth + 1, "320px 不应出现横向溢出：" + JSON.stringify(layout));
-  assert.ok(layout.startW >= 44 && layout.startH >= 44, "主按钮至少 44×44");
-  assert.ok(layout.voiceH >= 44, "语音入口至少 44 高");
-
-  await cdp.send("Emulation.setEmulatedMedia", {
-    features: [{ name: "prefers-reduced-motion", value: "reduce" }]
-  }, page.session);
-  await page.navigate(base + "/user/");
-  await dismissGreet(page);
-  assert.equal(await page.eval("document.querySelector('#blindwayPath').getAttribute('data-animated')"), "done");
-  const animation = await page.eval("getComputedStyle(document.querySelector('.blindway-step')).animationName");
-  assert.equal(animation, "none");
-  await page.close();
-});
-
 test("永久拒绝与不支持摄像头都给出手动填写出口，不形成死路", async (t) => {
   if (!cdp) { t.skip("未找到 Chrome/Edge，跳过浏览器场景"); return; }
   const page = await cdp.page(base + "/user/");
-  await page.waitFor("document.querySelector('#blindwayTitle')");
+  await page.waitFor("document.querySelector('#title-picker')");
   await page.eval("localStorage.clear();");
   await dismissGreet(page);
-  await page.click("#blindwayStart");
   await openFirstPublishedForm(page);
   await page.waitFor("document.querySelector('#radarOpen')", 6000);
 
