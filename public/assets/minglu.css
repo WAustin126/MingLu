@@ -2157,3 +2157,68 @@ dialog.info-dialog::backdrop { background: var(--scrim); }
   .entry-card-desc { line-height: 1.6; margin-bottom: 18px; }
   .entry-foot { margin-top: 24px; font-size: .88rem; }
 }
+
+/* ===== 机构端栏目合并（2026-12-06）：发布方式切换 + 统计并入工作台 ===== */
+.pub-tabs {
+  display: flex; gap: 4px; flex-wrap: wrap;
+  background: var(--wash); border-radius: var(--radius-sm);
+  padding: 4px; margin: 0 0 20px;
+}
+.pub-tab {
+  flex: 1 1 0; min-height: 48px; padding: 0 14px;
+  border: none; border-radius: 9px; background: transparent;
+  font: inherit; font-size: 1rem; font-weight: 700; color: var(--muted);
+  cursor: pointer; transition: background-color 300ms var(--motion), color 300ms var(--motion);
+}
+.pub-tab:hover { color: var(--ink); }
+.pub-tab:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.pub-tab[aria-pressed="true"] { background: var(--green); color: #fff; }
+.stats-block { margin-top: 36px; }
+
+/* ===== 机构端手机版排版（2026-12-06 定版）：底部五标签栏 + 顶部细栏 + 工具条一行 ===== */
+@media (max-width: 720px) {
+  .org-app::before {
+    content: ""; position: fixed; top: 0; left: 0; right: 0; height: 56px;
+    background: var(--glass-bg);
+    -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+    border-bottom: 1px solid var(--line); z-index: 58;
+  }
+  .org-app { padding-top: 56px; }
+  .org-app .side-brand {
+    position: fixed; top: 0; left: 0; height: 56px; padding: 0 0 0 14px;
+    display: flex; align-items: center; gap: 9px; z-index: 59;
+  }
+  .org-app .side-mark { width: 34px; height: 34px; font-size: 1.05rem; border-radius: 9px; }
+  .org-app .side-name { display: block; font-size: .98rem; font-weight: 700; }
+  .org-app .side-logout {
+    position: fixed; top: 0; right: 12px; height: 56px; margin: 0;
+    display: flex; align-items: center; z-index: 59; font-size: .92rem;
+  }
+  .org-app .side {
+    position: fixed; top: auto; bottom: 0; left: 0; right: 0; height: auto;
+    flex-direction: row; align-items: stretch; gap: 0;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    border-right: none; border-top: 1px solid var(--line); z-index: 60;
+    background: rgba(255, 255, 255, .94);
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  .org-app .side-nav { flex: 1 1 auto; flex-direction: row; gap: 2px; overflow: visible; }
+  .org-app .side-nav a {
+    position: relative; flex: 1 1 0; flex-direction: column; justify-content: center;
+    gap: 2px; min-height: 52px; padding: 4px 2px; font-size: .8rem;
+    white-space: nowrap; text-align: center; border-left: none; border-radius: 10px;
+  }
+  .org-app .side-nav a.active { background: var(--green); color: #fff; }
+  .org-app .side-nav .badge {
+    display: inline-flex; position: absolute; top: 2px; right: 4px; margin: 0;
+    min-width: 20px; padding: 0 6px; font-size: .72rem;
+  }
+  .org-app .side-nav .nav-ico { display: block; width: 22px; height: 22px; }
+  .org-app .workspace { padding-bottom: 96px; }
+  .org-app .work-top {
+    flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start;
+    padding: 10px 12px; gap: 8px; scrollbar-width: none;
+  }
+  .org-app .work-top::-webkit-scrollbar { display: none; }
+  .org-app .work-top > * { flex: 0 0 auto; }
+}
