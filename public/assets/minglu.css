@@ -667,6 +667,7 @@ dialog.lib-dialog::backdrop { background: var(--scrim); }
 .side-name small { font-size: .85rem; color: var(--muted); }
 
 .side-nav { display: flex; flex-direction: column; gap: 4px; }
+.side-nav .nav-ico { display: none; }
 .side-nav a {
   display: flex; align-items: center; gap: 10px;
   min-height: 54px; padding: 0 14px;
@@ -2135,4 +2136,6 @@ dialog.info-dialog::backdrop { background: var(--scrim); }
   }
   .user-app .work-top::-webkit-scrollbar { display: none; }
   .user-app .work-top > * { flex: 0 0 auto; }
+  .user-app .side-nav .nav-ico { display: block; width: 22px; height: 22px; }
+  .user-app #fontBtnLg { display: none; }
 }

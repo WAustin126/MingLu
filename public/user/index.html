@@ -18,11 +18,11 @@
     </div>
 
     <nav class="side-nav" aria-label="功能菜单">
-      <a href="#forms" data-view="forms" class="active" aria-current="page">选择表单</a>
-      <a href="#notice" data-view="notice">公告栏<span class="badge" id="noticeBadge">1</span></a>
-      <a href="#tasks" data-view="tasks">我的办件</a>
-      <a href="#profile" data-view="profile">我的信息</a>
-      <a href="#access" data-view="access">无障碍设置</a>
+      <a href="#forms" data-view="forms" class="active" aria-current="page"><svg class="nav-ico" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v4h4"/><path d="M9.5 12h6M9.5 16h6"/></svg>选择表单</a>
+      <a href="#notice" data-view="notice"><svg class="nav-ico" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>公告栏<span class="badge" id="noticeBadge">1</span></a>
+      <a href="#tasks" data-view="tasks"><svg class="nav-ico" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.2l2.4 2.4 4.6-5"/></svg>我的办件</a>
+      <a href="#profile" data-view="profile"><svg class="nav-ico" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5"/></svg>我的信息</a>
+      <a href="#access" data-view="access"><svg class="nav-ico" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="15" cy="7" r="2.1" fill="var(--bg)"/><circle cx="9" cy="12" r="2.1" fill="var(--bg)"/><circle cx="17" cy="17" r="2.1" fill="var(--bg)"/></svg>无障碍设置</a>
     </nav>
 
     <button type="button" class="side-help" id="helpBtn">需要帮助</button>
@@ -531,10 +531,25 @@
     fontBtnLg.setAttribute("aria-pressed", String(level === 3));
     reflectAccessFont(level);
     try { localStorage.setItem(FONT_KEY, String(level)); } catch (e) {}
+    if (window.matchMedia("(max-width: 720px)").matches) {
+      fontBtn.textContent = level === 3 ? "更大" : level === 2 ? "大" : "标准";
+      fontBtn.setAttribute("aria-label", "字号：" + fontBtn.textContent + "，点一下切换");
+    }
   }
   fontBtn.addEventListener("click", function () {
+    if (window.matchMedia("(max-width: 720px)").matches) {
+      var cur = document.documentElement.classList.contains("fs-3") ? 3 : document.documentElement.classList.contains("fs-2") ? 2 : 0;
+      setFontLevel(cur === 0 ? 2 : cur === 2 ? 3 : 0);
+      return;
+    }
     setFontLevel(document.documentElement.classList.contains("fs-2") ? 0 : 2);
   });
+  var _mqFont = window.matchMedia("(max-width: 720px)");
+  if (_mqFont.addEventListener) {
+    _mqFont.addEventListener("change", function () {
+      if (!_mqFont.matches) { fontBtn.textContent = "大"; fontBtn.removeAttribute("aria-label"); }
+    });
+  }
   fontBtnLg.addEventListener("click", function () {
     setFontLevel(document.documentElement.classList.contains("fs-3") ? 0 : 3);
   });
