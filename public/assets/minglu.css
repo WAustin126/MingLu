@@ -91,10 +91,10 @@ button, input, textarea, select { font: inherit; -webkit-tap-highlight-color: tr
 .notice {
   min-height: 37px; padding: 8px 24px;
   display: flex; align-items: center; justify-content: center; gap: 10px;
-  background: #e8eddf; color: #42553a;
+  background: var(--wash); color: var(--muted);
   font-size: .78rem; line-height: 1.6; text-align: center;
 }
-.notice-dot { width: 6px; height: 6px; flex-shrink: 0; background: #51663f; border-radius: 50%; }
+.notice-dot { width: 6px; height: 6px; flex-shrink: 0; background: var(--green); border-radius: 50%; }
 
 /* ---------- 布局 ---------- */
 .page { max-width: 1100px; margin: 0 auto; padding: 0 28px 64px; }
@@ -216,10 +216,10 @@ button, input, textarea, select { font: inherit; -webkit-tap-highlight-color: tr
   width: 27px; height: 27px; border-radius: 50%;
   border: 1px solid var(--line); font-size: .75rem; font-weight: 700;
 }
-.stepbar li.active { background: var(--wash); border-color: #afc6ad; color: var(--green); font-weight: 700; }
+.stepbar li.active { background: var(--wash); border-color: var(--line); color: var(--green); font-weight: 700; }
 .stepbar li.active .no { background: var(--green); color: #fff; border-color: var(--green); }
 .stepbar li.done { color: var(--green); }
-.stepbar li.done .no { background: var(--wash); color: var(--green); border-color: #afc6ad; }
+.stepbar li.done .no { background: var(--wash); color: var(--green); border-color: var(--line); }
 
 .step-panel { margin-top: 4px; }
 .step-title { font-size: 1.85rem; letter-spacing: -.03em; margin-bottom: 10px; }
@@ -237,7 +237,7 @@ button, input, textarea, select { font: inherit; -webkit-tap-highlight-color: tr
   border: 1px solid var(--line); background: var(--paper);
 }
 .big-result .num { font-size: 2.4rem; font-weight: 800; line-height: 1.15; letter-spacing: -.02em; }
-.big-result.ok { background: var(--ok-bg); border-color: #b6cbb2; }
+.big-result.ok { background: var(--ok-bg); border-color: var(--line); }
 .big-result.ok .num { color: var(--green); }
 .big-result.bad { background: var(--error-bg); border-color: #e0b3ae; }
 .big-result.bad .num { color: var(--error); }
@@ -279,7 +279,7 @@ button, input, textarea, select { font: inherit; -webkit-tap-highlight-color: tr
   display: flex; align-items: center; gap: 10px; font-size: .9rem;
 }
 .fixlog li.doing { border-color: var(--green); background: var(--wash); }
-.fixlog li.ok { border-color: #b6cbb2; }
+.fixlog li.ok { border-color: var(--line); }
 .fixlog li.skip { color: var(--muted); background: var(--soft); }
 .fixlog .mark { font-weight: 700; }
 
@@ -335,8 +335,8 @@ button, input, textarea, select { font: inherit; -webkit-tap-highlight-color: tr
   border: 1px solid transparent; font-weight: 600; font-size: .9rem; line-height: 1.8;
 }
 .alert-err { background: var(--error-bg); border-color: var(--error); color: var(--error); }
-.alert-ok { background: var(--ok-bg); border-color: #b6cbb2; color: var(--green); }
-.alert-info { background: var(--wash); border-color: #dce5d8; color: var(--green); }
+.alert-ok { background: var(--ok-bg); border-color: var(--line); color: var(--green); }
+.alert-info { background: var(--wash); border-color: var(--line); color: var(--green); }
 
 /* ---------- 查错清单 / 收尾清单 ---------- */
 .check-list { list-style: none; padding: 0; margin: 12px 0; }
