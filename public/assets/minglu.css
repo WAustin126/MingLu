@@ -2242,3 +2242,16 @@ dialog.info-dialog::backdrop { background: var(--scrim); }
   .org-app .work-top::-webkit-scrollbar { display: none; }
   .org-app .work-top > * { flex: 0 0 auto; }
 }
+
+/* ===== 机构端登录页：演示账号显著标注（2026-12 追加；色值走 :root 变量） ===== */
+.demo-account {
+  margin: 0 0 20px;
+  padding: 14px 18px;
+  border: 2px solid var(--green);
+  border-radius: var(--radius-sm);
+  background: var(--wash);
+  color: var(--ink);
+  font-size: 1.05rem;
+  line-height: 1.7;
+}
+.demo-account strong { color: var(--green-deep); font-weight: 800; }
