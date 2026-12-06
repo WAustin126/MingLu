@@ -436,7 +436,13 @@ table.plain th { background: var(--soft); color: var(--green); }
    ============================================================ */
 
 /* ---------- 入口页 ---------- */
-.entry-page { background: radial-gradient(720px 480px at 12% -6%, rgba(23, 92, 71, .13), rgba(23, 92, 71, 0) 62%), radial-gradient(820px 560px at 96% 108%, rgba(214, 239, 145, .34), rgba(214, 239, 145, 0) 64%), radial-gradient(560px 380px at 88% -10%, rgba(234, 241, 231, .9), rgba(234, 241, 231, 0) 60%), var(--bg); background-attachment: fixed; }
+.entry-page { background: var(--bg); }
+/* 入口页背景：视障用户手机填表实景图，半虚化压在内容之下（2026-12-06 老板定版） */
+.entry-page::before {
+  content: ""; position: fixed; inset: 0; z-index: -1;
+  background: url("entry-bg.jpg") center 72% / cover no-repeat;
+  filter: blur(4px); opacity: .62; transform: scale(1.06);
+}
 .entry-top { background: var(--green); color: #fff; }
 .entry-top-inner {
   max-width: 1180px; margin: 0 auto; padding: 18px 28px;
