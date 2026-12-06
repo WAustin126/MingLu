@@ -2012,3 +2012,29 @@ dialog.info-dialog::backdrop { background: var(--scrim); }
   .bar-row { grid-template-columns: 1fr; gap: 6px; }
   .bar-val { justify-self: start; }
 }
+/* ============ 无障碍设置（个人端，2026-12 追加；色值全部走 :root 变量） ============ */
+.access-group { margin: 0 0 28px; }
+.access-h2 { font-size: 1.12rem; margin: 0 0 4px; }
+.access-note { margin: 0 0 14px; color: var(--muted); font-size: 1rem; line-height: 1.7; }
+.access-opts { display: flex; flex-wrap: wrap; gap: 12px; }
+.access-opt {
+  display: inline-flex; align-items: center; gap: 10px;
+  min-height: 48px; padding: 0 22px;
+  font: inherit; font-size: 1.05rem; font-weight: 700;
+  color: var(--ink);
+  background: var(--paper);
+  border: 2px solid var(--line);
+  border-radius: 999px; cursor: pointer;
+}
+.access-opt:hover { border-color: var(--green); }
+.access-opt:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.access-opt.is-on {
+  color: var(--green-deep);
+  background: var(--wash);
+  border-color: var(--green);
+  font-weight: 800;
+}
+.sel-tag {
+  min-width: 2.5em; font-size: .82rem; font-weight: 800;
+  color: var(--green-deep); text-align: center;
+}
