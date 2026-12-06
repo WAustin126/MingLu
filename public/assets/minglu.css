@@ -2303,3 +2303,8 @@ dialog.info-dialog::backdrop { background: var(--scrim); }
     display: flex; align-items: center; z-index: 59; font-size: .95rem; padding: 0 4px;
   }
 }
+
+/* ===== 折叠区（2026-12-06）：明细与边界默认收起，点开才看 ===== */
+.fold { margin-top: 10px; }
+.fold > summary { cursor: pointer; font-weight: 700; color: var(--green); padding: 10px 4px; font-size: 1rem; }
+.fold > summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }

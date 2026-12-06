@@ -309,7 +309,7 @@
           <h2 class="sim-h2" id="simTitle">发布前预听：模拟视障用户会听到什么</h2>
           <button type="button" class="btn secondary" id="simStart">开始预听</button>
         </div>
-        <p class="sim-desc">按焦点顺序把这张表念一遍，念着别扭的地方，视障用户多半也会卡住。</p>
+        <p class="sim-desc">把这张表按顺序念一遍，听听顺不顺。</p>
         <p class="sim-note" id="simNote">系统朗读模拟，不等于真机读屏测试；正式使用前建议用 VoiceOver / TalkBack 复核。</p>
         <p class="sim-status" id="simStatus" role="status"></p>
         <ol class="sim-list" id="simList" hidden></ol>
@@ -317,15 +317,7 @@
       </div>
 
       <div class="card" id="deliverBox">
-        <h2 class="u-1">修好的表单和报告（每件都能复查）</h2>
-        <table class="plain">
-          <thead><tr><th>产物</th><th>用途</th><th>怎么复查</th></tr></thead>
-          <tbody>
-            <tr><td>issues.json</td><td>问题清单：每条问题、等级、定位与证据</td><td>逐条对照本页报告与原表行号</td></tr>
-            <tr><td>form.schema.json</td><td>内容清单：每一项、类型、必填、顺序、分组</td><td>项数可与第 1 步的内容清单核对</td></tr>
-            <tr><td>fixed.html</td><td>修复版表单：可预览、可下载、可发布到个人端</td><td>用同一扫描器复扫验证</td></tr>
-          </tbody>
-        </table>
+        <h2 class="u-1">报告与发布</h2>
         <div class="btn-row u-19">
           <button type="button" class="btn secondary" id="dlRecheck">下载复检报告 JSON</button>
           <button type="button" class="btn secondary" id="dlFixed">下载 fixed.html</button>
@@ -335,15 +327,17 @@
       </div>
 
       <div class="card u-10">
-        <h2 class="u-14">边界（主动写明，不冒充全能）</h2>
-        <ul class="u-20">
-          <li><b>只检结构与格式</b>：标签关联、必填标识、报错说明、字段完整性；<b>不判业务内容真假</b>。</li>
-          <li><b>不收集真实个人信息</b>：不收集、不保存；演示与测试数据全部虚构。</li>
-          <li><b>拿不准不硬判</b>：无法确定的项标成「需要你拍板」，由机构人员逐项决定，不自动修复。</li>
-          <li><b>极端异形表单</b>：结构太特殊时进「需要你拍板」，或建议走线下窗口，不硬检、不硬修。</li>
-          <li><b>修复可回退</b>：修复生成新文件、原表不动；不满意可回退重来。</li>
-          <li><b>数字口径</b>：示例表的「13 类 / 16 处」为 <code>a11y_scan.py</code> 对 original.html 的扫描结果，修复后 0 类 / 0 处为同一扫描器复扫；导入的表单由浏览器按结构规则现场扫描与复扫，数字以本页报告为准，仅适用于当前这张表。</li>
-        </ul>
+        <details class="fold">
+          <summary>使用边界（主动写明，不冒充全能）</summary>
+          <ul class="u-20">
+            <li><b>只检结构与格式</b>：标签关联、必填标识、报错说明、字段完整性；<b>不判业务内容真假</b>。</li>
+            <li><b>不收集真实个人信息</b>：不收集、不保存；演示与测试数据全部虚构。</li>
+            <li><b>拿不准的项</b>：按公示的建议规则自动处理，结果写进复检报告；机构发布前可查，不满意可退回重来。</li>
+            <li><b>极端异形表单</b>：结构太特殊时提示走线下窗口，不硬检、不硬修。</li>
+            <li><b>修复可回退</b>：修复生成新文件、原表不动；不满意可回退重来。</li>
+            <li><b>数字口径</b>：示例表数字为 <code>a11y_scan.py</code> 对原表的扫描与复扫结果；导入表由浏览器按结构规则现场扫描，数字以本页报告为准。</li>
+          </ul>
+        </details>
       </div>
 
       <div class="btn-row">
@@ -622,6 +616,8 @@
     $("#title-" + n).focus();
     if (n === 0 && typeof renderBench === "function") { renderBench(); }
     if (n === 1) { setProcessing(false); }
+    var ps = document.querySelector(".publish-status");
+    if (ps) { ps.hidden = (n === 4); }
     window.scrollTo(0, 0);
   }
 
@@ -1545,9 +1541,8 @@
           '<div class="cap">结构复扫（同一套结构规则，浏览器现场执行）：0 类 / 0 处；' +
           rescan.passed_checks.length + " 项结构检查通过。" +
           (ignoredN ? "<br>另有 " + ignoredN + " 类经你确认保留，不计入未通过。" : "") + "</div></div>";
-        $("#recheckDetail").innerHTML =
-          '<div class="alert alert-ok">这张导入表单的结构问题已清零，可以发布——发布的就是修复后的这张表。</div>';
-        $("#deliverGate").innerHTML = '<div class="alert alert-ok">复检清零（0 类 / 0 处），可以交付。</div>';
+        $("#recheckDetail").innerHTML = "";
+        $("#deliverGate").innerHTML = "";
       } else {
         $("#recheckResult").innerHTML =
           '<div class="big-result bad"><div class="num">修复后仍剩 ' + remaining.length + " 类 / " + remInst + " 处</div>" +
@@ -1587,21 +1582,20 @@
 
       $("#recheckResult").innerHTML =
         '<div class="big-result ok"><div class="num">修复前 ' + before + " 处 → 修复后 " + AUTH_RECHECK.instances + " 处</div>" +
-        '<div class="cap">权威复扫：' + esc(AUTH_RECHECK.tool) + "，0 类 / 0 处，" +
-        AUTH_RECHECK.passed + " 项检查通过（扫于 " + esc(AUTH_RECHECK.scanned_at) + "）" +
-        "<br>浏览器快速复检：" + results.length + " 项基础规则，" +
-        (failed ? "<b>" + failed + " 项未通过</b>" : "全部通过") + "（与权威版互为独立核对）</div></div>";
+        '<div class="cap">权威复扫 0 类 / 0 处 · 浏览器复检 ' + results.length + " 项" +
+        (failed ? "，<b>" + failed + " 项未通过</b>" : "全部通过") + "</div></div>";
 
       var rows = results.map(function (r) {
         return "<tr><td>" + (r.pass ? "✓ 通过" : "<b>✗ 未通过</b>") + "</td><td>" +
           esc(r.name) + "</td><td>" + esc(r.note || "—") + "</td></tr>";
       }).join("");
       $("#recheckDetail").innerHTML =
+        '<details class="fold"><summary>查看 ' + results.length + ' 项检查明细</summary>' +
         '<table class="plain"><thead><tr><th>结果</th><th>检查项</th><th>备注</th></tr></thead><tbody>' +
-        rows + "</tbody></table>";
+        rows + "</tbody></table></details>";
 
       $("#deliverGate").innerHTML = (failed === 0 && AUTH_RECHECK.total === 0)
-        ? '<div class="alert alert-ok">复检清零（0 类 / 0 处），可以交付。</div>'
+        ? ""
         : '<div class="alert alert-err">复检未清零，按设计不发布、不导出。</div>';
 
       renderPublishPreview();
