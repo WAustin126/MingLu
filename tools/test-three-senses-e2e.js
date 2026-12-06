@@ -202,6 +202,11 @@ async function dismissGreet(page) {
 }
 
 async function openFirstPublishedForm(page) {
+  const dpVisible = await page.eval("Boolean(document.querySelector('#digitalPath') && !document.querySelector('#digitalPath').hidden)");
+  if (dpVisible) {
+    await page.click("#dpStart");
+    await page.waitFor("!document.querySelector('#formPicker').hidden", 6000);
+  }
   await page.waitFor("document.querySelector('.form-card-hit[data-pick=\"0\"]')", 10000);
   await page.click('.form-card-hit[data-pick="0"]');
   await page.waitFor("!document.querySelector('#fillFlow').hidden");
@@ -264,12 +269,94 @@ after(async () => {
   if (profileDir) { try { fs.rmSync(profileDir, { recursive: true, force: true }); } catch (e) { /* ignore */ } }
 });
 
+test("数字盲道：信息架构、键盘主操作、320 布局与一次性动画", async (t) => {
+  if (!cdp) { t.skip("未找到 Chrome/Edge，跳过浏览器场景"); return; }
+  const page = await cdp.page(base + "/user/");
+  await cdp.send("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-reduced-motion", value: "no-preference" }]
+  }, page.session);
+  await page.eval("sessionStorage.removeItem('minglu.digitalPath.seen.v1')");
+  await page.navigate(base + "/user/");
+  await page.waitFor("document.querySelector('#dpTitle')");
+  await dismissGreet(page);
+
+  assert.equal(await page.eval("!document.querySelector('#digitalPath').hidden"), true);
+  assert.match(await page.eval("document.querySelector('#dpTitle').textContent"), /路已经铺好/);
+  assert.equal(await page.eval("document.querySelectorAll('#dpPath .dp-step').length"), 4);
+  assert.equal(await page.eval("document.querySelectorAll('#dpPath button').length"), 0);
+  assert.equal(await page.eval("document.querySelector('.dp-brand').querySelectorAll('button').length"), 0);
+  assert.equal(await page.eval("document.querySelectorAll('#digitalPath h1').length"), 1);
+
+  // 动画只播放一次；结束后保持静态
+  await page.waitFor("document.querySelector('#dpPath').getAttribute('data-animated') === 'done'", 6000);
+  assert.equal(await page.eval("sessionStorage.getItem('minglu.digitalPath.seen.v1')"), "1");
+
+  await cdp.send("Emulation.setDeviceMetricsOverride", {
+    width: 320, height: 800, deviceScaleFactor: 1, mobile: false
+  }, page.session);
+  await sleep(250);
+  const layout = await page.eval("(() => { const d=document.documentElement; const b=document.querySelector('#dpStart').getBoundingClientRect(); const v=document.querySelector('#dpVoice').getBoundingClientRect(); return {scrollWidth:d.scrollWidth, innerWidth:window.innerWidth, top:Math.round(b.top), w:Math.round(b.width), h:Math.round(b.height), voiceH:Math.round(v.height)}; })()");
+  assert.ok(layout.scrollWidth <= layout.innerWidth + 1, "320px 不应横向溢出：" + JSON.stringify(layout));
+  assert.ok(layout.top < 800, "320px 首屏应能找到主按钮");
+  assert.ok(layout.w >= 44 && layout.h >= 44, "主按钮至少 44×44");
+  assert.ok(layout.voiceH >= 44, "语音入口至少 44 高");
+  assert.equal(await page.eval("document.querySelector('#dpPath').getAttribute('data-animated')"), "done", "改变视口不能重播动画");
+
+  for (const [w, h] of [[640, 900], [1280, 900], [640, 360]]) {
+    await cdp.send("Emulation.setDeviceMetricsOverride", {
+      width: w, height: h, deviceScaleFactor: 1, mobile: false
+    }, page.session);
+    await sleep(180);
+    const sw = await page.eval("document.documentElement.scrollWidth");
+    assert.ok(sw <= w + 1, w + "px 不应横向溢出，实际 " + sw);
+  }
+  await cdp.send("Emulation.setDeviceMetricsOverride", {
+    width: 320, height: 800, deviceScaleFactor: 1, mobile: false
+  }, page.session);
+  await sleep(180);
+
+  // 键盘 Enter 触发唯一主操作
+  await page.eval("document.querySelector('#dpStart').focus()");
+  assert.equal(await page.eval("document.activeElement && document.activeElement.id"), "dpStart");
+  await cdp.send("Input.dispatchKeyEvent", {
+    type: "keyDown", key: "Enter", code: "Enter",
+    text: "\r", unmodifiedText: "\r",
+    windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13
+  }, page.session);
+  await cdp.send("Input.dispatchKeyEvent", {
+    type: "keyUp", key: "Enter", code: "Enter",
+    windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13
+  }, page.session);
+  await page.waitFor("!document.querySelector('#formPicker').hidden", 6000);
+
+  // 再次进入时动画不重播
+  await page.navigate(base + "/user/");
+  await dismissGreet(page);
+  await page.waitFor("document.querySelector('#dpPath').getAttribute('data-animated') === 'done'", 4000);
+
+  // 减少动态：清掉已播放标记后重新进入，仍直接静态显示
+  await page.eval("sessionStorage.removeItem('minglu.digitalPath.seen.v1')");
+  await cdp.send("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-reduced-motion", value: "reduce" }]
+  }, page.session);
+  await page.navigate(base + "/user/");
+  await dismissGreet(page);
+  await page.waitFor("document.querySelector('#dpPath').getAttribute('data-animated') === 'done'", 4000);
+  assert.equal(await page.eval("getComputedStyle(document.querySelector('.dp-spark')).display"), "none");
+  await page.close();
+});
+
 test("触觉错误/保存 → 材料雷达确认 → 撤销 → 刷新恢复", async (t) => {
   if (!cdp) { t.skip("未找到 Chrome/Edge，跳过浏览器场景"); return; }
   const page = await cdp.page(base + "/user/");
   await page.waitFor("document.querySelector('#title-picker')");
   await dismissGreet(page);
   await stubHaptics(page);
+
+  // 数字盲道唯一主操作：进入原有选表流程
+  await page.waitFor("document.querySelector('#digitalPath') && !document.querySelector('#digitalPath').hidden");
+  await page.click("#dpStart");
+  await page.waitFor("!document.querySelector('#formPicker').hidden");
 
   // 先用示例表验证“空必填项长震一次”；示例表带 non_empty 校验
   await page.click("#pickerSample");
@@ -316,11 +403,11 @@ test("触觉错误/保存 → 材料雷达确认 → 撤销 → 刷新恢复", a
   await page.waitFor("window.__ml.answers.idNo === undefined", 5000);
   assert.equal(await page.eval("document.querySelector('#answer').value"), "", "撤销后恢复写入前的空值");
 
-  // 刷新后应回到选表页，选回同一张表恢复真实答案
+  // 刷新后应回到数字盲道，并显示“继续上次填写”
   await page.navigate(base + "/user/");
-  await page.waitFor("document.querySelector('.form-card-hit[data-pick=\"0\"]')", 8000);
-  await page.click('.form-card-hit[data-pick="0"]');
-  await page.waitFor("!document.querySelector('#fillFlow').hidden", 8000);
+  await page.waitFor("document.querySelector('#dpResume') && !document.querySelector('#dpResume').hidden", 8000);
+  assert.match(await page.eval("document.querySelector('#dpResumeText').textContent"), /上次填写的是/);
+  await openFirstPublishedForm(page);
   assert.equal(await page.eval("window.__ml.answers.name"), "张三");
   assert.equal(await page.eval("window.__ml.answers.idNo === undefined"), true);
   await page.close();

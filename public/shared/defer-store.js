@@ -567,6 +567,40 @@
     return false;
   }
 
+  /**
+   * 数字盲道只读汇总：有多少张草稿、其中有多少条“已回复但本人还没确认”的项。
+   * 不新建、不修改草稿；没有存储时返回全零。
+   */
+  function summarizeDrafts() {
+    var s = getStorage();
+    var result = { draftCount: 0, pendingReplies: 0, latestTitle: "", latestUpdatedAt: 0 };
+    if (!s) { return result; }
+    var keys = [];
+    try {
+      for (var i = 0; i < s.length; i++) {
+        var key = s.key(i);
+        if (key && key.indexOf(DRAFT_PREFIX) === 0) {
+          keys.push(key.slice(DRAFT_PREFIX.length));
+        }
+      }
+    } catch (e) { return result; }
+    keys.forEach(function (fp) {
+      var draft = loadDraft(fp);
+      if (!draft) { return; }
+      result.draftCount += 1;
+      (draft.pendingItems || []).forEach(function (item) {
+        if (item && item.reply && (item.state === "replied" || item.state === "confirming")) {
+          result.pendingReplies += 1;
+        }
+      });
+      if ((draft.updatedAt || 0) >= result.latestUpdatedAt) {
+        result.latestUpdatedAt = draft.updatedAt || 0;
+        result.latestTitle = draft.formTitle || "";
+      }
+    });
+    return result;
+  }
+
   function clearAllDrafts() {
     var s = getStorage();
     if (!s) { return 0; }
@@ -827,6 +861,7 @@
     saveDraft: saveDraft,
     removeDraft: removeDraft,
     hasAnyDraft: hasAnyDraft,
+    summarizeDrafts: summarizeDrafts,
     clearAllDrafts: clearAllDrafts,
     clearExpiredDrafts: clearExpiredDrafts,
     clearHelpSession: clearHelpSession,

@@ -12,6 +12,8 @@ const radarUi = fs.readFileSync(path.join(root, "public/shared/radar.js"), "utf8
 const haptics = fs.readFileSync(path.join(root, "public/shared/haptics.js"), "utf8");
 const radarLib = fs.readFileSync(path.join(root, "lib/radar.js"), "utf8");
 const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+const DeferCore = require(path.join(root, "public/shared/defer-core.js"));
+const DeferStore = require(path.join(root, "public/shared/defer-store.js"));
 const dataDir = path.join(root, "public/data");
 let library;
 try {
@@ -27,6 +29,103 @@ function slice(source, startText, endText) {
   assert.notEqual(end, -1, "缺少结束标记 " + endText);
   return source.slice(start, end);
 }
+
+test("数字盲道首屏信息架构与唯一主操作", () => {
+  const dp = slice(html, '<div class="dp" id="digitalPath">', '<div id="formPicker"');
+  for (const text of [
+    "明路", "个人端", "无障碍表单陪填助手",
+    "路已经铺好，我们慢慢来。",
+    "看不清没关系。明路会把表格一项一项讲给你听。",
+    "开始填表", "进入后可全程语音操作",
+    "每一步都能听", "不会可以先放着", "本人确认才写入"
+  ]) {
+    assert.ok(dp.includes(text), "首屏缺少：" + text);
+  }
+  assert.equal((dp.match(/<h1/g) || []).length, 1);
+  assert.match(dp, /id="dpStart"[\s\S]*?开始填表/);
+  const brand = slice(dp, '<p class="dp-brand">', "</p>");
+  assert.equal(brand.includes("<button"), false, "“个人端”是身份文本，不应是按钮");
+  assert.equal((dp.match(/class="dp-start"/g) || []).length, 1);
+});
+
+test("路径节点是等价说明而非可点击导航，装饰元素不进无障碍树", () => {
+  const dp = slice(html, '<div class="dp" id="digitalPath">', '<div id="formPicker"');
+  const path = slice(dp, '<ol class="dp-path"', "</ol>");
+  assert.match(path, /^<ol class="dp-path"[^>]*aria-hidden="true"/);
+  assert.equal(path.includes("<button"), false);
+  assert.match(path, /先听清楚[\s\S]*一句一句讲明白/);
+  assert.match(path, /慢慢填写[\s\S]*一次只做一件事/);
+  assert.match(path, /有人接住[\s\S]*不会的先记下来/);
+  assert.match(path, /事情办成[\s\S]*最终由本人确认完成/);
+  assert.ok(dp.includes("填写会按四步进行：先听清楚，慢慢填写，不会的有人接住，最后由你确认完成。"));
+});
+
+test("光路只播放一次，减少动态时直接静态显示", () => {
+  assert.match(html, /sessionStorage\.getItem\("minglu\.digitalPath\.seen\.v1"\)/);
+  assert.match(html, /sessionStorage\.setItem\("minglu\.digitalPath\.seen\.v1", "1"\)/);
+  assert.match(html, /prefersReducedMotion\(\)/);
+  assert.match(css, /\.dp-path\[data-animated="playing"\] \+ \.dp-spark/);
+  assert.match(css, /prefers-reduced-motion: reduce[\s\S]*\.dp-spark \{ display: none !important; \}/);
+  assert.match(css, /@media \(max-width: 560px\)[\s\S]*\.dp-start \{ width: 100%; \}/);
+});
+
+test("开始填表复用原选表与填表流程，不新增第二套业务入口", () => {
+  const fn = slice(html, "function dpEnter(reason)", "function dpStartAnimation");
+  assert.match(fn, /showPicker\(libraryEntries\)/);
+  assert.match(fn, /title-picker/);
+  assert.doesNotMatch(fn, /createCard|fetch\(|startFill/);
+  assert.match(html, /id="startFill"/);
+});
+
+test("恢复入口读取现有草稿摘要与回复数量，不硬编码", () => {
+  assert.match(html, /summarizeDrafts\(\)/);
+  assert.match(html, /id="dpResume"/);
+  assert.match(html, /id="dpReplyCount"/);
+  assert.match(html, /dpRefreshEntries\(\)/);
+});
+
+test("数字盲道恢复入口复用草稿数据：草稿数与待确认回复数来自现有存储", () => {
+  const map = new Map();
+  const storage = {
+    get length() { return map.size; },
+    key(i) { return Array.from(map.keys())[i] || null; },
+    getItem(k) { return map.has(k) ? map.get(k) : null; },
+    setItem(k, v) { map.set(k, String(v)); },
+    removeItem(k) { map.delete(k); }
+  };
+  const original = globalThis.localStorage;
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: storage });
+  try {
+    const now = Date.now();
+    const schema = {
+      form: { id: "dp-test", title: "数字盲道测试表" },
+      fields: [{ key: "name", type: "text", label: "姓名", required: true }]
+    };
+    const fp = DeferCore.formFingerprint(schema);
+    const item = DeferCore.createDeferredItem({
+      field: schema.fields[0], schema: schema, index: 0, now: now
+    });
+    item.state = "replied";
+    item.reply = { value: "测试值", from: "家人", at: now, rev: 1 };
+    item.replyUpdated = true;
+    const saved = DeferStore.saveDraft(fp, {
+      formTitle: "数字盲道测试表",
+      answers: {},
+      currentIndex: 0,
+      pendingItems: [item],
+      helpSession: null,
+      lastApplied: null
+    }, { now: now });
+    assert.ok(saved);
+    const summary = DeferStore.summarizeDrafts();
+    assert.equal(summary.draftCount, 1);
+    assert.equal(summary.pendingReplies, 1);
+    assert.equal(summary.latestTitle, "数字盲道测试表");
+  } finally {
+    if (original === undefined) { delete globalThis.localStorage; }
+    else { Object.defineProperty(globalThis, "localStorage", { configurable: true, value: original }); }
+  }
+});
 
 test("触觉事件、设置项和保存成功门槛都接在页面里", () => {
   for (const event of [

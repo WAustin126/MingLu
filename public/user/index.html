@@ -42,9 +42,112 @@
     </div>
 
     <!-- ================= 选择表单（原有选表 + 陪填流程整体归位） ================= -->
-    <section class="view" data-view="forms" aria-labelledby="title-picker">
+<section class="view" data-view="forms" aria-labelledby="dpTitle">
 
-      <div id="formPicker">
+      <!-- 数字盲道：只升级入口，不新增业务流程 -->
+      <div class="dp" id="digitalPath">
+        <header class="dp-top">
+          <span class="dp-mark" aria-hidden="true">明</span>
+          <p class="dp-brand"><strong>明路</strong><span>个人端</span></p>
+        </header>
+
+        <div class="dp-copy">
+          <p class="dp-kicker"><span aria-hidden="true"></span>无障碍表单陪填助手</p>
+          <h1 class="dp-title" id="dpTitle" tabindex="-1" aria-describedby="dpEntryHint">路已经铺好，我们慢慢来。</h1>
+          <p class="visually-hidden" id="dpEntryHint">明路个人端。主要操作：开始填表。</p>
+          <p class="dp-sub">看不清没关系。明路会把表格一项一项讲给你听。</p>
+
+          <div class="dp-actions">
+            <button type="button" class="dp-start" id="dpStart">
+              <span>开始填表</span>
+              <span class="dp-arrow" aria-hidden="true">→</span>
+            </button>
+            <button type="button" class="dp-voice" id="dpVoice" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M4 9.5h3.4L13 5.5v13l-5.6-4H4z"></path>
+                <path d="M16.5 8.2a5.2 5.2 0 0 1 0 7.6"></path>
+                <path d="M19 5.6a9 9 0 0 1 0 12.8"></path>
+              </svg>
+              <span id="dpVoiceText">进入后可全程语音操作</span>
+            </button>
+          </div>
+
+          <ul class="dp-promises" aria-label="明路的三条承诺">
+            <li>
+              <span class="dp-promise-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" focusable="false"><path d="M7 9a5 5 0 0 1 10 0c0 3-2 4-3.2 6.1-.9 1.6-.8 3.9-2.8 3.9a3 3 0 0 1-3-3"></path><path d="M10 9a2 2 0 0 1 4 0"></path></svg>
+              </span>
+              每一步都能听
+            </li>
+            <li>
+              <span class="dp-promise-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" focusable="false"><path d="M7 4h10v16l-5-4-5 4z"></path></svg>
+              </span>
+              不会可以先放着
+            </li>
+            <li>
+              <span class="dp-promise-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" focusable="false"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"></path><path d="M9 12l2 2 4-4"></path></svg>
+              </span>
+              本人确认才写入
+            </li>
+          </ul>
+
+          <div class="dp-resume" id="dpResume" hidden>
+            <button type="button" class="dp-secondary" id="dpResumeBtn">继续上次填写</button>
+            <p id="dpResumeText">上次的填写进度还在，选回那张表会自动恢复。</p>
+          </div>
+          <p class="dp-replies" id="dpReplies" hidden>
+            <button type="button" class="dp-secondary" id="dpRepliesBtn">有 <span id="dpReplyCount">0</span> 项回复等你确认</button>
+          </p>
+        </div>
+
+        <div class="dp-visual">
+          <p class="visually-hidden" id="dpPathDesc">填写会按四步进行：先听清楚，慢慢填写，不会的有人接住，最后由你确认完成。</p>
+          <div class="dp-card">
+            <span class="dp-line" aria-hidden="true"></span>
+            <ol class="dp-path" id="dpPath" aria-hidden="true" data-animated="0">
+              <li class="dp-step" data-step="1">
+                <span class="dp-dot" aria-hidden="true"></span>
+                <span class="dp-step-main">
+                  <span class="dp-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" focusable="false"><path d="M7 9a5 5 0 0 1 10 0c0 3-2 4-3.2 6.1-.9 1.6-.8 3.9-2.8 3.9a3 3 0 0 1-3-3"></path><path d="M10 9a2 2 0 0 1 4 0"></path></svg>
+                  </span>
+                  <span class="dp-step-text"><strong>先听清楚</strong><small>一句一句讲明白</small></span>
+                </span>
+              </li>
+              <li class="dp-step" data-step="2">
+                <span class="dp-dot" aria-hidden="true"></span>
+                <span class="dp-step-main">
+                  <span class="dp-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" focusable="false"><path d="M8 6h12M8 12h12M8 18h12"></path><circle cx="4" cy="6" r="1"></circle><circle cx="4" cy="12" r="1"></circle><circle cx="4" cy="18" r="1"></circle></svg>
+                  </span>
+                  <span class="dp-step-text"><strong>慢慢填写</strong><small>一次只做一件事</small></span>
+                </span>
+              </li>
+              <li class="dp-step" data-step="3">
+                <span class="dp-dot" aria-hidden="true"></span>
+                <span class="dp-step-main">
+                  <span class="dp-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" focusable="false"><path d="M8 12V7.2a1.9 1.9 0 0 1 3.8 0V11"></path><path d="M11.8 11V6a1.9 1.9 0 0 1 3.8 0v5"></path><path d="M15.6 11V8a1.9 1.9 0 0 1 3.8 0v6.6c0 3.8-2.7 6.4-6.4 6.4h-1.6l-4-4.6a1.7 1.7 0 0 1 2.6-2.2l2 2"></path></svg>
+                  </span>
+                  <span class="dp-step-text"><strong>有人接住</strong><small>不会的先记下来</small></span>
+                </span>
+              </li>
+              <li class="dp-step dp-goal" data-step="4">
+                <span class="dp-dot" aria-hidden="true"></span>
+                <span class="dp-goal-main">
+                  <span class="dp-goal-orb"><strong>事情办成</strong></span>
+                  <small>最终由本人确认完成</small>
+                </span>
+              </li>
+            </ol>
+            <span class="dp-spark" aria-hidden="true"></span>
+          </div>
+        </div>
+      </div>
+
+      <div id="formPicker" hidden>
         <h1 class="view-title" id="title-picker" tabindex="-1">选择表单</h1>
         <p class="view-desc">这些是机构检查修复后发布的表。选一张，先听整表清单，再一项一项填。</p>
         <div class="form-grid" id="formCardGrid"></div>
@@ -549,6 +652,8 @@
     idx: 0,
     source: "default",     // default | published | imported
     submitted: false,
+    dpDismissed: false,
+    dpEntering: false,
     radarCandidate: null,
     lastRadarWrite: null,
     journey: null,
@@ -601,8 +706,181 @@
     Minglu.setTTS(on);
     ttsBtn.textContent = on ? "开启" : "关闭";
     ttsBtn.setAttribute("aria-pressed", String(on));
+    dpSyncVoice(on);
     if (on) { Minglu.speak("朗读已开启"); }
   });
+
+  /* ---------- 数字盲道：入口视觉、一次性光路与恢复入口 ---------- */
+  var dpRoot = $("#digitalPath");
+  var dpPicker = $("#formPicker");
+  var dpVoiceBtn = $("#dpVoice");
+  var dpApp = document.querySelector(".user-app");
+
+  function prefersReducedMotion() {
+    try {
+      return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function dpSetMode(on) {
+    if (dpApp) { dpApp.classList.toggle("dp-mode", !!on); }
+  }
+
+  function dpSyncVoice(on) {
+    if (!dpVoiceBtn) { return; }
+    dpVoiceBtn.setAttribute("aria-pressed", String(!!on));
+    var text = $("#dpVoiceText");
+    if (text) { text.textContent = on ? "语音已开启，点一下关闭" : "进入后可全程语音操作"; }
+  }
+
+  function dpSummary() {
+    try {
+      if (window.MingluDeferStore && typeof MingluDeferStore.summarizeDrafts === "function") {
+        return MingluDeferStore.summarizeDrafts();
+      }
+      return {
+        draftCount: window.MingluDeferStore && MingluDeferStore.hasAnyDraft && MingluDeferStore.hasAnyDraft() ? 1 : 0,
+        pendingReplies: 0,
+        latestTitle: ""
+      };
+    } catch (e) {
+      return { draftCount: 0, pendingReplies: 0, latestTitle: "" };
+    }
+  }
+
+  function dpRefreshEntries() {
+    var summary = dpSummary();
+    var resume = $("#dpResume");
+    var replies = $("#dpReplies");
+    var resumeText = $("#dpResumeText");
+    if (resume) { resume.hidden = !summary.draftCount; }
+    if (resumeText && summary.latestTitle) {
+      resumeText.textContent = "上次填写的是《" + summary.latestTitle + "》，选回那张表会自动恢复。";
+    }
+    if (replies) {
+      var count = Number(summary.pendingReplies) || 0;
+      replies.hidden = count <= 0;
+      var countEl = $("#dpReplyCount");
+      if (countEl) { countEl.textContent = String(count); }
+    }
+  }
+
+  function dpDetach() {
+    state.dpDismissed = true;
+    dpSetMode(false);
+    if (dpRoot) { dpRoot.hidden = true; }
+    var formsView = document.querySelector('.view[data-view="forms"]');
+    if (formsView) { formsView.setAttribute("aria-labelledby", "title-picker"); }
+  }
+
+  function dpEnter(reason) {
+    if (state.dpEntering) { return; }
+    state.dpEntering = true;
+    var startBtn = $("#dpStart");
+    if (startBtn) {
+      startBtn.disabled = true;
+      startBtn.setAttribute("aria-busy", "true");
+    }
+    dpDetach();
+    showPicker(libraryEntries);
+    var title = $("#title-picker");
+    if (title) { try { title.focus(); } catch (e) { /* ignore */ } }
+    if (reason === "resume") {
+      Minglu.speak("请选上次那张表。选好后，上次的填写进度会自动恢复。");
+    } else if (reason === "replies") {
+      Minglu.speak("请选回那张表，再逐项确认联系人回复。");
+    } else {
+      Minglu.speak("先选一张要填的表。");
+    }
+    setTimeout(function () {
+      state.dpEntering = false;
+      if (startBtn) {
+        startBtn.disabled = false;
+        startBtn.removeAttribute("aria-busy");
+      }
+    }, 300);
+  }
+
+  function dpStartAnimation() {
+    var path = $("#dpPath");
+    if (!path) { return; }
+    if (prefersReducedMotion()) {
+      path.setAttribute("data-animated", "done");
+      return;
+    }
+    var seen = false;
+    try { seen = sessionStorage.getItem("minglu.digitalPath.seen.v1") === "1"; } catch (e) { seen = false; }
+    if (seen) {
+      path.setAttribute("data-animated", "done");
+      return;
+    }
+    try { sessionStorage.setItem("minglu.digitalPath.seen.v1", "1"); } catch (e) { /* ignore */ }
+    var start = function () {
+      if (document.querySelector("dialog[open]")) {
+        setTimeout(start, 400);
+        return;
+      }
+      path.setAttribute("data-animated", "playing");
+      setTimeout(function () { path.setAttribute("data-animated", "done"); }, 3200);
+    };
+    start();
+  }
+
+  function dpInit() {
+    if (!dpRoot) { return; }
+    dpRefreshEntries();
+    dpSyncVoice(Minglu.isTTS());
+    var resumeRequested = /(?:^|[?&])resume=1(?:&|$)/.test(location.search || "");
+    if (resumeRequested) {
+      state.dpDismissed = true;
+      dpSetMode(false);
+      dpRoot.hidden = true;
+      if (dpPicker) { dpPicker.hidden = false; }
+      var pickerSection = document.querySelector('.view[data-view="forms"]');
+      if (pickerSection) { pickerSection.setAttribute("aria-labelledby", "title-picker"); }
+      setTimeout(function () {
+        var title = $("#title-picker");
+        if (title) { try { title.focus(); } catch (e) { /* ignore */ } }
+      }, 60);
+    } else {
+      dpRoot.hidden = false;
+      dpSetMode(true);
+      if (dpPicker) { dpPicker.hidden = true; }
+      var formsView = document.querySelector('.view[data-view="forms"]');
+      if (formsView) { formsView.setAttribute("aria-labelledby", "dpTitle"); }
+      dpStartAnimation();
+      setTimeout(function () {
+        if (document.querySelector("dialog[open]")) { return; }
+        var title = $("#dpTitle");
+        if (title) { try { title.focus(); } catch (e) { /* ignore */ } }
+      }, 60);
+    }
+    var startBtn = $("#dpStart");
+    if (startBtn) {
+      startBtn.addEventListener("click", function () { dpEnter("start"); });
+    }
+    var resumeBtn = $("#dpResumeBtn");
+    if (resumeBtn) {
+      resumeBtn.addEventListener("click", function () { dpEnter("resume"); });
+    }
+    var repliesBtn = $("#dpRepliesBtn");
+    if (repliesBtn) {
+      repliesBtn.addEventListener("click", function () { dpEnter("replies"); });
+    }
+    if (dpVoiceBtn) {
+      dpVoiceBtn.addEventListener("click", function () {
+        var on = !Minglu.isTTS();
+        Minglu.setTTS(on);
+        ttsBtn.textContent = on ? "开启" : "关闭";
+        ttsBtn.setAttribute("aria-pressed", String(on));
+        dpSyncVoice(on);
+        if (on) { Minglu.speak("语音提示已开启。"); }
+        else { Minglu.speak("语音已关闭。"); }
+      });
+    }
+  }
 
   /* ---------- AI 状态（用户端只显示能不能用，不暴露任何配置） ---------- */
   function setAiChip(text, ok) {
@@ -690,6 +968,7 @@
   function applySchema(schema, source) {
     // 切换表单前，先把旧表进度存回它自己的 formFingerprint
     if (state.defer.formFingerprint) { persistDeferDraft(); }
+    dpDetach();
     state.radarCandidate = null;
     state.lastRadarWrite = null;
     stopOwnerPolling(true);
@@ -811,6 +1090,7 @@
   /* ---------- 表单库选表（卡片列表；点一张再进入原有陪填流程） ---------- */
   var libraryEntries = [];
   function enterFlow() {
+    dpDetach();
     $("#formPicker").hidden = true;
     $("#fillFlow").hidden = false;
     var formsView = document.querySelector('.view[data-view="forms"]');
@@ -862,10 +1142,12 @@
     }
     html += formCard("《社区公益活动报名》", "示例表 · 演示用，随时可试", "sample", "示例");
     grid.innerHTML = html;
-    $("#formPicker").hidden = false;
+    var keepDp = !!(dpRoot && !dpRoot.hidden && !state.dpDismissed);
+    dpSetMode(keepDp);
+    $("#formPicker").hidden = keepDp;
     var formsView = document.querySelector('.view[data-view="forms"]');
     if (formsView) {
-      formsView.setAttribute("aria-labelledby", "title-picker");
+      formsView.setAttribute("aria-labelledby", keepDp ? "dpTitle" : "title-picker");
     }
     $("#fillFlow").hidden = true;
     $("#overviewArea").innerHTML = "";
@@ -874,7 +1156,7 @@
     var deferChipInPicker = $("#deferChip");
     if (deferChipInPicker) { deferChipInPicker.hidden = true; }
     $("#sourceChip").textContent = "表单库 · 先选一张表";
-    Minglu.speak("先选一张要填的表。");
+    if (!keepDp) { Minglu.speak("先选一张要填的表。"); }
   }
   $("#formCardGrid").addEventListener("click", function (e) {
     var pf = e.target.closest("[data-prefill]");
@@ -4656,6 +4938,24 @@ var VIEW_NAMES = ["forms", "notice", "tasks", "profile", "access"];
     });
     window.scrollTo(0, 0);
     if (name === "notice") { loadUserNotices(); }
+    if (name === "forms" && dpRoot) {
+      var flowOpen = !$("#fillFlow").hidden;
+      if (flowOpen) {
+        dpRoot.hidden = true;
+        dpSetMode(false);
+      } else if (!state.dpDismissed) {
+        dpRoot.hidden = false;
+        dpSetMode(true);
+        if (dpPicker) { dpPicker.hidden = true; }
+      } else {
+        dpRoot.hidden = true;
+        dpSetMode(false);
+        if (dpPicker) { dpPicker.hidden = false; }
+      }
+      dpRefreshEntries();
+    } else {
+      dpSetMode(false);
+    }
     var heads = document.querySelectorAll('.view[data-view="' + name + '"] h1');
     for (var i = 0; i < heads.length; i++) {
       if (heads[i].offsetParent !== null) { try { heads[i].focus(); } catch (e) {} break; }
@@ -4947,6 +5247,7 @@ var VIEW_NAMES = ["forms", "notice", "tasks", "profile", "access"];
   renderProfileForm();
   initAccessSettings();
   initRadar();
+  dpInit();
 })();
 </script>
 <script src="../shared/greet.js"></script>
