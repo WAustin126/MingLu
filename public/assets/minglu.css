@@ -2325,3 +2325,27 @@ dialog.info-dialog::backdrop { background: var(--scrim); }
 .cs.todo .cs-lab { color: var(--muted); }
 .cs-sub { color: var(--muted); font-size: .88rem; }
 .my-case-status { margin: 8px 0 2px; color: var(--green); font-size: .98rem; }
+
+/* ===== 队员测试反馈三改 + 返回键加强（2026-12-07） ===== */
+.https-jump {
+  display: inline-block; margin: 2px 4px; padding: 6px 14px;
+  border: 2px solid var(--green); border-radius: 999px;
+  background: var(--wash); color: var(--green);
+  font-weight: 800; text-decoration: none;
+}
+.https-jump:hover, .https-jump:focus-visible { background: var(--accent); }
+.notice-speak { margin-top: 10px; }
+.side-back { background: var(--wash); border: 2px solid var(--green); }
+.side-back:hover, .side-back:focus-visible { background: var(--paper); color: var(--green); }
+.back-link {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 8px 18px;
+  border: 2px solid var(--green); border-bottom: 2px solid var(--green);
+  border-radius: 999px; background: var(--wash); color: var(--green);
+  font-weight: 700; text-decoration: none;
+}
+@media (max-width: 720px) {
+  .org-app .side-back, .user-app .side-back {
+    background: var(--wash); border: 2px solid var(--green); border-radius: 999px;
+    padding: 0 12px; height: 40px; min-height: 40px; top: 8px;
+  }
+}

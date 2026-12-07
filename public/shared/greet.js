@@ -29,7 +29,11 @@
     try { speechSynthesis.cancel(); } catch (e) {}
     var u = new SpeechSynthesisUtterance(text);
     u.lang = "zh-CN";
-    u.rate = 1.0;
+    u.rate = 1;
+    try {
+      var rv = Number(localStorage.getItem("minglu.speechRate"));
+      if (rv === 0.75 || rv === 1 || rv === 1.35) { u.rate = rv; }
+    } catch (e) {}
     var fin = false;
     function done() {
       if (fin) { return; }
