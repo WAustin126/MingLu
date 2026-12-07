@@ -2308,3 +2308,20 @@ dialog.info-dialog::backdrop { background: var(--scrim); }
 .fold { margin-top: 10px; }
 .fold > summary { cursor: pointer; font-weight: 700; color: var(--green); padding: 10px 4px; font-size: 1rem; }
 .fold > summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* ===== 我的办件·审核进程（2026-12-07） ===== */
+.my-case-row { display: block; }
+.my-case-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.case-steps { display: flex; list-style: none; margin: 18px 0 6px; padding: 14px 0 0; border-top: 2px solid var(--line); }
+.case-steps li { flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
+.case-steps li::before { content: ""; position: absolute; top: 17px; left: -50%; width: 100%; height: 4px; background: var(--line); }
+.case-steps li:first-child::before { display: none; }
+.case-steps li.done::before, .case-steps li.current::before { background: var(--green); }
+.cs-dot { position: relative; z-index: 1; width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: .95rem; background: var(--paper); border: 3px solid var(--line); color: var(--muted); }
+.cs.done .cs-dot { background: var(--green); border-color: var(--green); color: #fff; }
+.cs.current .cs-dot { background: var(--green); border-color: var(--green); }
+.cs.current .cs-dot::after { content: ""; width: 12px; height: 12px; border-radius: 50%; background: #fff; }
+.cs-lab { font-weight: 800; font-size: 1.02rem; }
+.cs.todo .cs-lab { color: var(--muted); }
+.cs-sub { color: var(--muted); font-size: .88rem; }
+.my-case-status { margin: 8px 0 2px; color: var(--green); font-size: .98rem; }

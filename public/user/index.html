@@ -4509,6 +4509,31 @@ function broadcastDraftUpdated() {
   /* ---------- 我的办件（2026-12 追加） ---------- */
   var MY_CASES_KEY = "minglu.my.cases";
   var MY_STATUS = { "new": "新提交", processing: "办理中", done: "已办结" };
+  var MY_STATUS_LINE = {
+    "new": "已提交，正在等待机构处理。机构有进展时，这里会自动更新。",
+    processing: "机构正在办理中。办结后，这里会显示已办结。",
+    done: "已办结。"
+  };
+
+  /* 办件审核进程：三步与机构端状态一一对应（new / processing / done） */
+  function caseStepsHtml(status) {
+    var steps = [
+      { lab: "已提交", sub: "已收到" },
+      { lab: "办理中", sub: "机构处理" },
+      { lab: "已办结", sub: "办结通知" }
+    ];
+    var doneN = status === "done" ? 3 : 1;
+    var curIdx = status === "processing" ? 1 : -1;
+    var lis = steps.map(function (st, i) {
+      var cls = i < doneN ? "done" : (i === curIdx ? "current" : "todo");
+      var dot = cls === "done" ? "✓" : (cls === "current" ? "" : String(i + 1));
+      var sr = cls === "done" ? "（已完成）" : (cls === "current" ? "（当前）" : "（未到）");
+      return '<li class="cs ' + cls + '"><span class="cs-dot" aria-hidden="true">' + dot + "</span>" +
+        '<span class="cs-lab">' + st.lab + '<span class="sr-only">' + sr + "</span></span>" +
+        '<span class="cs-sub">' + st.sub + "</span></li>";
+    }).join("");
+    return '<ol class="case-steps" aria-label="办理进度">' + lis + "</ol>";
+  }
 
   function readMyCodes() {
     try {
@@ -4540,10 +4565,22 @@ function broadcastDraftUpdated() {
         if (emptyTip) { emptyTip.hidden = items.length > 0; }
         if (!items.length) { list.innerHTML = ''; return; }
         list.innerHTML = items.map(function (s) {
-          return '<li class="my-case-row"><span class="my-case-code">' + Minglu.escapeHtml(s.code) + "</span>" +
+          return '<li class="my-case-row"><div class="my-case-head"><span class="my-case-code">' + Minglu.escapeHtml(s.code) + "</span>" +
             '<span class="my-case-form">《' + Minglu.escapeHtml(s.formTitle) + "》</span>" +
-            '<span class="my-case-tag ' + s.status + '">' + (MY_STATUS[s.status] || s.status) + "</span></li>";
+            '<span class="my-case-tag ' + s.status + '">' + (MY_STATUS[s.status] || s.status) + "</span></div>" +
+            caseStepsHtml(s.status) +
+            '<p class="my-case-status">状态：' + (MY_STATUS_LINE[s.status] || "") + "</p></li>";
         }).join("");
+        /* 进我的办件时播报最新一件的进度（朗读开着才播；不在本页时不播） */
+        var sec = document.querySelector('.view[data-view="tasks"]');
+        if (sec && !sec.hidden && Minglu.isTTS() && items.length) {
+          var first = items[0];
+          var line = "最新办件：《" + (first.formTitle || "") + "》，" + (MY_STATUS_LINE[first.status] || "");
+          setTimeout(function () {
+            var sec2 = document.querySelector('.view[data-view="tasks"]');
+            if (sec2 && !sec2.hidden && Minglu.isTTS()) { Minglu.speak(line); }
+          }, 1500);
+        }
       })
       .catch(function () {
         list.innerHTML = '<li class="my-case-empty">进度读取失败：请确认服务已启动。</li>';
