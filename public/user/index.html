@@ -194,7 +194,7 @@
           <button type="button" class="btn secondary" id="deferRepack" hidden>重新生成一张求助卡</button>
           <button type="button" class="btn ghost" id="deferUndo" hidden>撤销上一次填入</button>
           <button type="button" class="btn ghost" id="deferContactsBtn">联系人设置</button>
-          <button type="button" class="btn ghost" id="deferBackFill">返回继续填写</button>
+          <button type="button" class="btn secondary" id="deferBackFill">返回继续填写</button>
         </div>
         <div class="defer-panel-status" id="deferPanelStatus" role="status" aria-live="polite"></div>
       </section>
@@ -206,7 +206,7 @@
       <p class="visually-hidden" id="checkAnnounce" role="status" aria-live="polite"></p>
 
       <div class="btn-row">
-        <button type="button" class="btn ghost" id="checkBack">返回继续填写</button>
+        <button type="button" class="btn secondary" id="checkBack">返回继续填写</button>
         <button type="button" class="btn" id="toReview" disabled>下一步：核对并提交</button>
       </div>
     </section>
@@ -224,7 +224,7 @@
       <div id="submitStatus" aria-live="polite"></div>
 
       <div class="btn-row">
-        <button type="button" class="btn ghost" id="reviewBack">返回修改</button>
+        <button type="button" class="btn secondary" id="reviewBack">返回修改</button>
         <button type="button" class="btn" id="finalSubmit">提交</button>
       </div>
     </section>
@@ -1238,6 +1238,11 @@ if (pending && pending.state === "deferred") {
   /* ---------- 语音填表与选项播报 ---------- */
   var VoiceOK = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && (window.AudioContext || window.webkitAudioContext));
 
+  function httpsJumpHtml() {
+    var u = "https://47.93.151.236.sslip.io" + window.location.pathname + window.location.search;
+    return '<a class="https-jump" href="' + u + '">点这里用 https 打开这一页</a>';
+  }
+
   function speakNow(text) {
     Minglu.setTTS(true);
     var b = $("#ttsBtn");
@@ -1248,7 +1253,7 @@ if (pending && pending.state === "deferred") {
   /* ---------- 无障碍设置：朗读开关 / 语速 / 试听（2026-12 追加，纯新增） ---------- */
   var TTS_KEY = "minglu.tts";
   var RATE_KEY = "minglu.speechRate";
-  var RATE_MAP = { slow: 0.85, mid: 1, fast: 1.2 };
+  var RATE_MAP = { slow: 0.75, mid: 1, fast: 1.35 };
 
   function reflectAccessFont(level) {
     var map = { "0": "accessFontStd", "2": "accessFontBig", "3": "accessFontBigger" };
@@ -1265,11 +1270,11 @@ if (pending && pending.state === "deferred") {
 
   function getSpeechRate() {
     var r = Number(localStorage.getItem(RATE_KEY));
-    return (r === 0.85 || r === 1 || r === 1.2) ? r : 1;
+    return (r === 0.75 || r === 1 || r === 1.35) ? r : 1;
   }
   function reflectAccessRate() {
     var r = getSpeechRate();
-    var sel = r === 0.85 ? "accessRateSlow" : (r === 1.2 ? "accessRateFast" : "accessRateMid");
+    var sel = r === 0.75 ? "accessRateSlow" : (r === 1.35 ? "accessRateFast" : "accessRateMid");
     ["accessRateSlow", "accessRateMid", "accessRateFast"].forEach(function (id) {
       var b = document.getElementById(id);
       if (!b) { return; }
@@ -1365,7 +1370,7 @@ if (pending && pending.state === "deferred") {
   if (accessRateFast) { accessRateFast.addEventListener("click", function () { setSpeechRate("fast"); }); }
 
   var accessPreview = document.getElementById("accessPreview");
-  if (accessPreview) { accessPreview.addEventListener("click", function () { speakNow("这是试听。明路会把表格一项一项读给您听。"); }); }
+  if (accessPreview) { accessPreview.addEventListener("click", function () { speakNow("这是试听。明路会把表格一项一项读给您听，填错了会当场提醒您。"); }); }
 
   /* 恢复上次保存的设置（字号 / 朗读开关 / 语速） */
   var _savedFont = null;
@@ -1380,7 +1385,7 @@ if (pending && pending.state === "deferred") {
      用捕获阶段：点读先念，被点按钮自身逻辑（逐项朗读/回读/进度播报）随后的朗读会打断它，
      因此现有朗读流程一律不受影响；朗读关闭时 Minglu.speak 直接返回，点哪都不念。 */
   var POINT_MAX = 200;
-  var POINT_SKIP = ".opt-speak, #readAllOpts, #readProgressBtn, #voiceFillBtn, #vfCancel, #vfOk, #accessPreview, #ttsBtn, #accessTtsOn, #accessTtsOff";
+  var POINT_SKIP = ".opt-speak, .notice-speak, #readAllOpts, #readProgressBtn, #voiceFillBtn, #vfCancel, #vfOk, #accessPreview, #ttsBtn, #accessTtsOn, #accessTtsOff";
   var POINT_CARD = ".form-card, .notice-item, .my-case-row, .access-opt";
   var POINT_GENERIC = "h1, h2, h3, h4, h5, h6, p, li, label, .flabel";
 
@@ -1450,19 +1455,23 @@ if (pending && pending.state === "deferred") {
     var note = $("#voiceNote");
     if (!vbtn) { return; }
     if (!VoiceOK) {
-      if (note) { note.textContent = window.isSecureContext ? "这个浏览器不能录音，可以打字填。" : "语音录入按钮在下面，但现在用不了：这页是 http 地址打开的，浏览器不让用麦克风。换成 https 地址打开就能用，也可以先打字填。"; }
+      if (note) { if (window.isSecureContext) { note.textContent = "这个浏览器不能录音，可以打字填。"; } else { note.innerHTML = "语音录入按钮在下面，但现在用不了：这页是 http 地址，浏览器不让用麦克风。" + httpsJumpHtml() + "就能用；也可以先打字填。"; } }
       vbtn.addEventListener("click", function () {
-        var msg = window.isSecureContext ? "这个浏览器不能录音，可以打字填。" : "现在是 http 地址，浏览器不让用麦克风。请改用 https 地址打开这一页：47.93.151.236.sslip.io/minglu/user/ ，语音录入就能用；也可以先打字填。";
-        if (note) { note.textContent = msg; }
-        speakNow(msg);
+        if (window.isSecureContext) {
+          if (note) { note.textContent = "这个浏览器不能录音，可以打字填。"; }
+          speakNow("这个浏览器不能录音，可以打字填。");
+        } else {
+          if (note) { note.innerHTML = "现在是 http 地址，浏览器不让用麦克风。" + httpsJumpHtml() + "，语音录入就能用；也可以先打字填。"; }
+          speakNow("现在是 http 地址，浏览器不让用麦克风。点页面上的链接，用 https 打开这一页，语音录入就能用；也可以先打字填。");
+        }
       });
       return;
     }
     if (window.isSecureContext && note) { note.textContent = "点一下开始说话，再点一下结束。AI 会从你说的话里提取这一项要填的内容；也可以直接说「这项我先放着」。"; }
     vbtn.addEventListener("click", function () {
       if (!window.isSecureContext) {
-        if (note) { note.textContent = "语音填表需要 HTTPS 安全页面，这个公网地址暂时用不了；可以先打字填。"; }
-        speakNow("语音填表需要 HTTPS 安全页面，这个地址暂时用不了。可以先打字填。");
+        if (note) { note.innerHTML = "语音填表需要 HTTPS 安全页面。" + httpsJumpHtml() + "就能用；也可以先打字填。"; }
+        speakNow("语音填表需要 HTTPS 安全页面。点页面上的链接，用 https 打开这一页就能用；也可以先打字填。");
         return;
       }
       toggleVoice(f);
@@ -4747,9 +4756,16 @@ function broadcastDraftUpdated() {
           html += '<article class="notice-item">' +
             "<h2>" + Minglu.escapeHtml(it.title) + "</h2>" +
             '<p class="notice-body">' + Minglu.escapeHtml(it.body) + "</p>" +
+            '<button type="button" class="btn secondary notice-speak">朗读这条</button>' +
             '<p class="notice-time">发布于 ' + Minglu.escapeHtml(fmtNoticeTime(it.published_at)) + "</p></article>";
         });
         box.innerHTML = html;
+        Array.prototype.forEach.call(box.querySelectorAll(".notice-speak"), function (btn, i) {
+          btn.addEventListener("click", function () {
+            var it = items[i];
+            if (it) { speakNow(String(it.title || "") + "。" + String(it.body || "")); }
+          });
+        });
       })
       .catch(function () {
         box.innerHTML = '<div class="empty-state">公告读取失败：请确认服务已启动。</div>';

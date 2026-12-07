@@ -85,7 +85,11 @@
     speechSynthesis.cancel();
     var u = new SpeechSynthesisUtterance(text);
     u.lang = "zh-CN";
-    u.rate = 1.0;
+    u.rate = 1;
+    try {
+      var rv = Number(global.localStorage.getItem("minglu.speechRate"));
+      if (rv === 0.75 || rv === 1 || rv === 1.35) { u.rate = rv; }
+    } catch (e) {}
     speechSynthesis.speak(u);
   };
 
