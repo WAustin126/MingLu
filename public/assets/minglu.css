@@ -2349,3 +2349,16 @@ dialog.info-dialog::backdrop { background: var(--scrim); }
     padding: 0 12px; height: 40px; min-height: 40px; top: 8px;
   }
 }
+
+/* ===== 手机窄屏加固（2026-12-12 决赛前）：顶栏不挤、标签不截断、长标题不竖排 ===== */
+@media (max-width: 720px) {
+  .user-app .side-nav a, .org-app .side-nav a { font-size: 12px; }
+  .my-case-head { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+  .my-case-form { flex: 1 1 100%; order: -1; }
+}
+@media (max-width: 420px) {
+  .user-app .side-name { display: none; }
+  .user-app .side-back, .org-app .side-back { font-size: .85rem; padding: 0 8px; }
+  .user-app .side-back { right: 118px; }
+  .user-app .side-help { padding: 0 12px; }
+}
