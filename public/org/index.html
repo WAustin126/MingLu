@@ -2343,33 +2343,55 @@
         if (!d.submission) { return; }
         INBOX.current = d.submission;
         var s = d.submission;
-        var rows = (s.fields || []).map(function (f) {
-          var v = s.values ? s.values[f.key] : "";
-          if (Array.isArray(v)) { v = v.join("、"); }
-          v = (v === undefined || v === null || String(v).trim() === "") ? "（未填写）" : String(v);
-          return "<tr><th scope='row'>" + esc(f.label) + "</th><td>" + esc(v) + "</td></tr>";
-        }).join("");
         var body = document.getElementById("inboxDetailBody");
-        body.innerHTML =
-          '<div class="inbox-detail-head"><span class="inbox-code">' + esc(s.code) + "</span>" +
-          '<span class="inbox-tag ' + s.status + '">' + INBOX_LABEL[s.status] + "</span></div>" +
-          '<p class="view-note">《' + esc(s.formTitle) + "》 · 提交人 " + esc(s.nameMasked) + " · " + esc(s.phoneMasked) +
-          " · " + esc(fmtTimeInbox(s.submittedAt)) + "</p>" +
-          '<table class="data-table inbox-values"><tbody>' + rows + "</tbody></table>" +
-          '<div class="btn-row">' +
-          '<button type="button" class="btn secondary" data-set="processing">改为办理中</button>' +
-          '<button type="button" class="btn" data-set="done">改为已办结</button>' +
-          "</div>" +
-          '<p class="view-note" id="inboxSaveNote"></p>';
+        function maskSensitive(label, v) {
+          var t = String(v);
+          if (/身份证|证件|银行卡|银行账号|收款/.test(label)) {
+            return t.length > 8 ? t.slice(0, 4) + "****" + t.slice(-4) : "****";
+          }
+          if (/手机|电话/.test(label) || /^1[3-9]\d{9}$/.test(t)) {
+            return t.length >= 11 ? t.slice(0, 3) + "****" + t.slice(-4) : t;
+          }
+          if (/邮箱|邮件/.test(label) || t.indexOf("@") > 0) {
+            var at = t.indexOf("@");
+            return at > 1 ? t.slice(0, 1) + "***" + t.slice(at) : t;
+          }
+          return t;
+        }
+        function paintDetail(showFull) {
+          var rows = (s.fields || []).map(function (f) {
+            var v = s.values ? s.values[f.key] : "";
+            if (Array.isArray(v)) { v = v.join("、"); }
+            v = (v === undefined || v === null || String(v).trim() === "") ? "（未填写）" : String(v);
+            if (!showFull && v !== "（未填写）") { v = maskSensitive(f.label, v); }
+            return "<tr><th scope='row'>" + esc(f.label) + "</th><td>" + esc(v) + "</td></tr>";
+          }).join("");
+          body.innerHTML =
+            '<div class="inbox-detail-head"><span class="inbox-code">' + esc(s.code) + "</span>" +
+            '<span class="inbox-tag ' + s.status + '">' + INBOX_LABEL[s.status] + "</span></div>" +
+            '<p class="view-note">《' + esc(s.formTitle) + "》 · 提交人 " + esc(s.nameMasked) + " · " + esc(s.phoneMasked) +
+            " · " + esc(fmtTimeInbox(s.submittedAt)) + "</p>" +
+            (showFull ? "" : '<p class="view-note">证件号码、银行卡、手机号、邮箱已打码显示；办理需要时点「显示完整信息」。</p>') +
+            '<table class="data-table inbox-values"><tbody>' + rows + "</tbody></table>" +
+            '<div class="btn-row">' +
+            '<button type="button" class="btn secondary" data-toggle-mask="1">' + (showFull ? "隐藏敏感信息" : "显示完整信息") + "</button>" +
+            '<button type="button" class="btn secondary" data-set="processing">改为办理中</button>' +
+            '<button type="button" class="btn" data-set="done">改为已办结</button>' +
+            "</div>" +
+            '<p class="view-note" id="inboxSaveNote"></p>';
+          Array.prototype.forEach.call(body.querySelectorAll("[data-set]"), function (b2) {
+            b2.addEventListener("click", function () {
+              setInboxStatus(s.id, b2.getAttribute("data-set"));
+            });
+          });
+          var tg = body.querySelector("[data-toggle-mask]");
+          if (tg) { tg.addEventListener("click", function () { paintDetail(!showFull); }); }
+        }
+        paintDetail(false);
         var detail = document.getElementById("inboxDetail");
         var listBox = document.getElementById("inboxList");
         if (detail) { detail.hidden = false; }
         if (listBox) { listBox.hidden = true; }
-        Array.prototype.forEach.call(body.querySelectorAll("[data-set]"), function (b2) {
-          b2.addEventListener("click", function () {
-            setInboxStatus(s.id, b2.getAttribute("data-set"));
-          });
-        });
         var h = document.getElementById("title-inbox");
         if (h) { try { h.focus(); } catch (e) {} }
       });

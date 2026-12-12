@@ -1849,7 +1849,7 @@ const BUILD_FORM_PROMPT = [
   '严格遵守：',
   '1. 只输出 JSON，不要解释、不要 Markdown 代码块。',
   '2. 结构：{"title":"表单标题","description":"一句用途说明","fields":[{"key":"英文标识","type":"text|textarea|tel|email|number|date|radio|checkbox","label":"字段名（中文，读屏要念的）","required":true,"help":"一句填写说明，说清格式或例子","options":[{"value":"选项原文","label":"选项原文"}]}]}',
-  '3. type 只能取上面列出的八种；radio / checkbox 必须有 options（至少 2 个）。',
+  '3. type 只能取上面列出的八种；radio / checkbox 必须有 options（至少 2 个）。是非题的选项用中文「是」「否」，不要用 yes / no。',
   '4. 字段名要具体（写“申请人姓名”，不写“姓名1”）；help 要给格式或例子，例如“18 位，末位可能是 X”。',
   '5. 身份证、手机号、银行卡这类字段，type 用 text 或 tel，并在 help 里写清位数。',
   '6. 不要编造与描述无关的字段；用户没提的不要加。',
@@ -1876,7 +1876,9 @@ function cleanBuiltField(f, idx) {
   if (type === 'radio' || type === 'checkbox') {
     const opts = Array.isArray(f.options) ? f.options : [];
     out.options = opts.slice(0, 12).map((o, i) => {
-      const v = clip((o && (o.value || o.label)) || ('选项' + (i + 1)), 40);
+      let v = clip((o && (o.value || o.label)) || ('选项' + (i + 1)), 40);
+      if (/^(yes|true)$/i.test(v.trim())) { v = '是'; }
+      if (/^(no|false)$/i.test(v.trim())) { v = '否'; }
       return { value: v, label: v };
     }).filter((o) => o.value);
     if (out.options.length < 2) { out.options = [{ value: '是', label: '是' }, { value: '否', label: '否' }]; }

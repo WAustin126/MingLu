@@ -261,29 +261,7 @@
           <h2 class="profile-h2">常用信息</h2>
           <span class="profile-badge" id="profileCount">未预存</span>
         </div>
-        <p class="profile-note">只存在当前浏览器，不上传、不发给任何人；可以随时清空。</p>
-
-        <div class="profile-grid" id="profileFields"></div>
-        <p class="profile-msg" id="profileMsg" role="status"></p>
-
-        <div class="btn-row">
-          <button type="button" class="btn" id="profileSave">保存我的信息</button>
-          <button type="button" class="btn ghost" id="profileClear">清空我的信息</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- ================= 我的信息（预存 + 一键填入） ================= -->
-    <section class="view" data-view="profile" hidden aria-labelledby="title-profile">
-      <h1 class="view-title" id="title-profile" tabindex="-1">我的信息</h1>
-      <p class="view-desc">把这些常用信息存在这台设备里。以后打开新表格，可以一键带入，不用每一项都重新打。</p>
-
-      <div class="profile-card">
-        <div class="profile-head">
-          <h2 class="profile-h2">常用信息</h2>
-          <span class="profile-badge" id="profileCount">未预存</span>
-        </div>
-        <p class="profile-note">只存在当前浏览器，不上传、不发给任何人；可以随时清空。</p>
+        <p class="profile-note">证件号码、收款账户等敏感信息也只存在当前浏览器，不上传、不发给任何人；只有你确认带入并提交的那张表，机构才能看到。可以随时清空。</p>
 
         <div class="profile-grid" id="profileFields"></div>
         <p class="profile-msg" id="profileMsg" role="status"></p>
@@ -663,6 +641,16 @@
     if (pa) { pa.hidden = true; }
     state.schema = schema;
     var allFields = schema.fields || [];
+    allFields.forEach(function (f) {
+      if (Array.isArray(f.options)) {
+        f.options = f.options.map(function (o) {
+          var v = String((o && (o.value || o.label)) || "").trim();
+          if (/^(yes|true)$/i.test(v)) { return { value: "是", label: "是" }; }
+          if (/^(no|false)$/i.test(v)) { return { value: "否", label: "否" }; }
+          return o;
+        });
+      }
+    });
     state.staffFields = allFields.filter(isStaffOnly);
     state.fields = allFields.filter(function (f) { return !isStaffOnly(f); });
     if (!state.fields.length) { state.fields = allFields; state.staffFields = []; }
@@ -4375,9 +4363,9 @@ function broadcastDraftUpdated() {
 
     if (problems.length === 0) {
       html = '<div class="big-result ok"><div class="num">' +
-        (pending.length ? "填写内容暂时通过" : "全部通过") + "</div>" +
-        '<div class="cap">共检查 ' + state.fields.length + " 项，没有发现问题。" +
-        (uncertain.length ? "有 " + uncertain.length + " 项标为「待确认」，请在提交前自己再确认一遍。" : "") +
+        (pending.length ? "填写内容暂时通过" : (uncertain.length ? "还有 " + uncertain.length + " 项请确认" : "全部通过")) + "</div>" +
+        '<div class="cap">共检查 ' + state.fields.length + " 项，" +
+        (uncertain.length ? "其余没有发现问题；标为「待确认」的 " + uncertain.length + " 项，请在提交前自己再确认一遍。" : "没有发现问题。") +
         "</div></div>";
       $("#toReview").disabled = pending.length > 0;
     } else {
@@ -4404,11 +4392,11 @@ function broadcastDraftUpdated() {
         ? ""
         : (pending.length
           ? "填写内容暂时通过，还有 " + pending.length + " 项待问，处理完才能提交。"
-          : "检查完成，全部通过。");
+          : (uncertain.length ? "检查完成，还有 " + uncertain.length + " 项需要你自己确认，确认后可以提交。" : "检查完成，全部通过。"));
     }
 
     if (problems.length === 0 && !pending.length) {
-      Minglu.speak("检查完成，全部通过。" + (uncertain.length ? "有 " + uncertain.length + " 项需要你自己确认。" : ""));
+      Minglu.speak(uncertain.length ? "检查完成。还有 " + uncertain.length + " 项需要你自己确认，确认后可以提交。" : "检查完成，全部通过。");
     } else if (problems.length) {
       Minglu.speak("发现 " + problems.length + " 处要修改。第一处是" + problems[0].label + "。" +
         (pending.length ? "另外还有 " + pending.length + " 项待问。" : ""));
